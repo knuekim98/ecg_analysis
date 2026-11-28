@@ -39,7 +39,8 @@ class ECGAutoencoder(nn.Module):
         return reconstruction[..., :x.shape[-1]]
 
 
-class ECGTransformer(nn.Module):
+class ECGTransformerLegacy(nn.Module):
+    """Former patch-embedding Transformer, kept for reproducible comparisons."""
     def __init__(self, num_classes: int, in_channels: int = 12, d_model: int = 128,
                  nhead: int = 4, layers: int = 2, max_tokens: int = 256,
                  dropout: float = 0.25):
@@ -53,5 +54,28 @@ class ECGTransformer(nn.Module):
 
     def forward(self, x):
         tokens = self.patch(x).transpose(1, 2)
+        tokens = tokens + self.position[:, :tokens.shape[1]]
+        return self.head(self.encoder(tokens).mean(dim=1))
+
+
+class ECGTransformer(nn.Module):
+    def __init__(self, num_classes: int, in_channels: int = 12, d_model: int = 128,
+                 nhead: int = 4, layers: int = 2, max_tokens: int = 512,
+                 dropout: float = 0.25):
+        super().__init__()
+        self.stem = nn.Sequential(
+            nn.Conv1d(in_channels, 32, 7, stride=2, padding=3), nn.BatchNorm1d(32), nn.GELU(),
+            nn.Conv1d(32, 64, 5, stride=2, padding=2), nn.BatchNorm1d(64), nn.GELU(),
+            nn.Conv1d(64, 96, 5, stride=2, padding=2), nn.BatchNorm1d(96), nn.GELU(),
+            nn.Conv1d(96, d_model, 3, stride=2, padding=1), nn.BatchNorm1d(d_model), nn.GELU(),
+        )
+        self.position = nn.Parameter(torch.zeros(1, max_tokens, d_model))
+        block = nn.TransformerEncoderLayer(d_model, nhead, dim_feedforward=d_model * 2,
+                                           dropout=dropout, batch_first=True, norm_first=True)
+        self.encoder = nn.TransformerEncoder(block, num_layers=layers)
+        self.head = nn.Linear(d_model, num_classes)
+
+    def forward(self, x):
+        tokens = self.stem(x).transpose(1, 2)
         tokens = tokens + self.position[:, :tokens.shape[1]]
         return self.head(self.encoder(tokens).mean(dim=1))

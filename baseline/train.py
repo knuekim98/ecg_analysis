@@ -8,7 +8,7 @@ from torch import nn
 from sklearn.metrics import f1_score, fbeta_score, precision_score, recall_score
 from tqdm.auto import tqdm
 
-from models import ECGAutoencoder, ECGCNN, ECGTransformer
+from models import ECGAutoencoder, ECGCNN, ECGTransformer, ECGTransformerLegacy
 from preprocessing import DATA_DIR, SEED, build_dataloaders, seed_everything
 
 
@@ -158,6 +158,7 @@ def evaluate_classifier(model, loader, device, anomaly_model=None, threshold=Non
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", choices=["cnn", "ae-transformer"], default="cnn")
+    parser.add_argument("--transformer-arch", choices=["cnn-stem", "legacy"], default="cnn-stem")
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
     parser.add_argument("--output-dir", type=Path, default=Path("checkpoints"))
     parser.add_argument("--sampling-rate", type=int, choices=[100, 500], default=100)
@@ -182,15 +183,16 @@ def main():
                                          cache_dir=args.cache_dir,
                                          local_cache_dir=args.local_cache_dir)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint = args.output_dir / f"{args.model}_{args.sampling_rate}hz.pt"
+    checkpoint_name = (f"cnn_{args.sampling_rate}hz.pt" if args.model == "cnn" else
+                       f"ae-transformer-{args.transformer_arch}_{args.sampling_rate}hz.pt")
+    checkpoint = args.output_dir / checkpoint_name
 
     if args.eval_only:
         if args.model != "ae-transformer":
             parser.error("--eval-only currently supports only ae-transformer")
         state = torch.load(checkpoint, map_location=device, weights_only=False)
-        if state.get("classifier_training_data") != "all_records_with_zero_normal_targets":
-            raise RuntimeError("This checkpoint predates all-record classifier training. Set EVAL_ONLY=False to retrain.")
-        ae, transformer = ECGAutoencoder().to(device), ECGTransformer(len(classes)).to(device)
+        transformer_class = ECGTransformerLegacy if args.transformer_arch == "legacy" else ECGTransformer
+        ae, transformer = ECGAutoencoder().to(device), transformer_class(len(classes)).to(device)
         ae.load_state_dict(state["autoencoder"])
         transformer.load_state_dict(state["transformer"])
         val_scores, val_normal = reconstruction_scores(ae, loaders["val"], device)
@@ -202,6 +204,8 @@ def main():
         print(f"validation micro-F1 gate threshold: {pipeline_threshold:.6f}")
         print(f"validation anomaly F0.75 gate threshold: {recall_balanced_threshold:.6f}")
         print(f"validation anomaly F0.5 gate threshold: {precision_threshold:.6f}")
+        print("test (ungated Transformer):", evaluate_classifier(
+            transformer, loaders["test"], device, thresholds=class_thresholds))
         print("test (micro-F1 threshold):", evaluate_classifier(
             transformer, loaders["test"], device, ae, pipeline_threshold, class_thresholds))
         print("test (anomaly F0.75 threshold):", evaluate_classifier(
@@ -272,7 +276,8 @@ def main():
         threshold = best_anomaly_threshold(val_scores, val_normal)
         # Include normal records as all-zero diagnostic targets so false gate
         # positives can be rejected by the classifier.
-        transformer = ECGTransformer(len(classes)).to(device)
+        transformer_class = ECGTransformerLegacy if args.transformer_arch == "legacy" else ECGTransformer
+        transformer = transformer_class(len(classes)).to(device)
         train_classifier(transformer, loaders["train"], loaders["val"],
                          device, args.epochs, args.lr, args.patience)
         val_all_y, val_all_p = collect_predictions(transformer, loaders["val"], device)
@@ -284,13 +289,13 @@ def main():
                     "classes": classes, "threshold": threshold,
                     "recall_balanced_threshold": recall_balanced_threshold,
                     "precision_threshold": precision_threshold,
-                    "classifier_training_data": "all_records_with_zero_normal_targets",
-                    "transformer_config": {"d_model": 128, "layers": 2, "dropout": 0.25},
                     "class_thresholds": class_thresholds, "seed": args.seed,
                     "sampling_rate": args.sampling_rate}, checkpoint)
         print(f"validation micro-F1 gate threshold: {threshold:.6f}")
         print(f"validation anomaly F0.75 gate threshold: {recall_balanced_threshold:.6f}")
         print(f"validation anomaly F0.5 gate threshold: {precision_threshold:.6f}")
+        print("test (ungated Transformer):", evaluate_classifier(
+            transformer, loaders["test"], device, thresholds=class_thresholds))
         print("test (micro-F1 threshold):", evaluate_classifier(
             transformer, loaders["test"], device, ae, threshold, class_thresholds))
         print("test (anomaly F0.75 threshold):", evaluate_classifier(
