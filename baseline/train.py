@@ -1,13 +1,11 @@
 """Train/evaluate CNN or AE anomaly gate + Transformer classifier."""
 import argparse
-import ast
 from pathlib import Path
 
 import numpy as np
 import torch
 from torch import nn
-from torch.utils.data import DataLoader, Subset
-from sklearn.metrics import f1_score, precision_score, recall_score
+from sklearn.metrics import f1_score, fbeta_score, precision_score, recall_score
 from tqdm.auto import tqdm
 
 from models import ECGAutoencoder, ECGCNN, ECGTransformer
@@ -73,9 +71,10 @@ def f1_thresholds(labels, probs):
 
 def best_anomaly_threshold(scores, is_normal):
     is_anomaly = ~is_normal
-    candidates = np.quantile(scores, np.linspace(0.05, 0.95, 91))
-    f1s = [f1_score(is_anomaly, scores >= t, zero_division=0) for t in candidates]
-    return float(candidates[int(np.argmax(f1s))])
+    candidates = np.quantile(scores, np.linspace(0.01, 0.99, 99))
+    scores_f = [fbeta_score(is_anomaly, scores >= t, beta=0.5, zero_division=0)
+                for t in candidates]
+    return float(candidates[int(np.argmax(scores_f))])
 
 
 def best_pipeline_threshold(scores, labels, probs, class_thresholds):
@@ -170,6 +169,8 @@ def main():
                         help="Copy the packed cache here for faster training")
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--patience", type=int, default=5)
+    parser.add_argument("--eval-only", action="store_true",
+                        help="Re-evaluate a saved AE-Transformer checkpoint without retraining")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--lr", type=float, default=3e-4)
     args = parser.parse_args()
@@ -182,6 +183,26 @@ def main():
                                          local_cache_dir=args.local_cache_dir)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     checkpoint = args.output_dir / f"{args.model}_{args.sampling_rate}hz.pt"
+
+    if args.eval_only:
+        if args.model != "ae-transformer":
+            parser.error("--eval-only currently supports only ae-transformer")
+        state = torch.load(checkpoint, map_location=device, weights_only=False)
+        ae, transformer = ECGAutoencoder().to(device), ECGTransformer(len(classes)).to(device)
+        ae.load_state_dict(state["autoencoder"])
+        transformer.load_state_dict(state["transformer"])
+        val_scores, val_normal = reconstruction_scores(ae, loaders["val"], device)
+        val_y, val_p = collect_predictions(transformer, loaders["val"], device)
+        class_thresholds = state["class_thresholds"]
+        pipeline_threshold = best_pipeline_threshold(val_scores, val_y, val_p, class_thresholds)
+        precision_threshold = best_anomaly_threshold(val_scores, val_normal)
+        print(f"validation micro-F1 gate threshold: {pipeline_threshold:.6f}")
+        print(f"validation anomaly F0.5 gate threshold: {precision_threshold:.6f}")
+        print("test (micro-F1 threshold):", evaluate_classifier(
+            transformer, loaders["test"], device, ae, pipeline_threshold, class_thresholds))
+        print("test (anomaly F0.5 threshold):", evaluate_classifier(
+            transformer, loaders["test"], device, ae, precision_threshold, class_thresholds))
+        return
 
     if args.model == "cnn":
         model = ECGCNN(len(classes)).to(device)
@@ -243,37 +264,26 @@ def main():
         if not val_normal.any() or val_normal.all():
             raise RuntimeError("Validation split contains no NORM records; cannot set anomaly threshold.")
         threshold = best_anomaly_threshold(val_scores, val_normal)
-        # Transformer learns diagnostic labels on non-NORM training records.
-        train_ds = loaders["train"].dataset
-        abnormal_indices = [i for i, raw_codes in enumerate(train_ds.frame["scp_codes"])
-                            if "NORM" not in ast.literal_eval(raw_codes)]
-        val_ds = loaders["val"].dataset
-        abnormal_val_indices = [i for i, raw_codes in enumerate(val_ds.frame["scp_codes"])
-                                if "NORM" not in ast.literal_eval(raw_codes)]
-        abnormal_loader = DataLoader(Subset(train_ds, abnormal_indices), batch_size=args.batch_size,
-                                     shuffle=True, generator=torch.Generator().manual_seed(args.seed),
-                                     num_workers=args.num_workers,
-                                     pin_memory=torch.cuda.is_available(),
-                                     persistent_workers=args.num_workers > 0)
+        # Include normal records as all-zero diagnostic targets so false gate
+        # positives can be rejected by the classifier.
         transformer = ECGTransformer(len(classes)).to(device)
-        abnormal_val_loader = DataLoader(Subset(val_ds, abnormal_val_indices),
-                                         batch_size=args.batch_size, shuffle=False,
-                                         num_workers=args.num_workers,
-                                         pin_memory=torch.cuda.is_available(),
-                                         persistent_workers=args.num_workers > 0)
-        train_classifier(transformer, abnormal_loader, abnormal_val_loader,
+        train_classifier(transformer, loaders["train"], loaders["val"],
                          device, args.epochs, args.lr, args.patience)
-        val_y, val_p = collect_predictions(transformer, abnormal_val_loader, device)
-        class_thresholds = f1_thresholds(val_y, val_p)
         val_all_y, val_all_p = collect_predictions(transformer, loaders["val"], device)
+        class_thresholds = f1_thresholds(val_all_y, val_all_p)
         threshold = best_pipeline_threshold(val_scores, val_all_y, val_all_p, class_thresholds)
+        precision_threshold = best_anomaly_threshold(val_scores, val_normal)
         torch.save({"autoencoder": ae.state_dict(), "transformer": transformer.state_dict(),
                     "classes": classes, "threshold": threshold,
+                    "precision_threshold": precision_threshold,
                     "class_thresholds": class_thresholds, "seed": args.seed,
                     "sampling_rate": args.sampling_rate}, checkpoint)
-        print(f"validation-tuned pipeline threshold: {threshold:.6f}")
-        print("test:", evaluate_classifier(transformer, loaders["test"], device, ae, threshold,
-                                            class_thresholds))
+        print(f"validation micro-F1 gate threshold: {threshold:.6f}")
+        print(f"validation anomaly F0.5 gate threshold: {precision_threshold:.6f}")
+        print("test (micro-F1 threshold):", evaluate_classifier(
+            transformer, loaders["test"], device, ae, threshold, class_thresholds))
+        print("test (anomaly F0.5 threshold):", evaluate_classifier(
+            transformer, loaders["test"], device, ae, precision_threshold, class_thresholds))
     print(f"saved: {checkpoint}")
 
 
