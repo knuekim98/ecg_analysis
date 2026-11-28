@@ -13,11 +13,11 @@ python baseline/train.py --model cnn
 python baseline/train.py --model ae-transformer
 ```
 
-Options include `--sampling-rate 500`, `--epochs`, `--patience`, `--batch-size`, `--num-workers`, `--seed`, `--lr`, `--data-dir`, and `--output-dir`. The default learning rate is `3e-4`; default input is `data/ptb-xl/1.0.3`, and checkpoints go to `checkpoints/`.
+Options include `--sampling-rate 500`, `--epochs`, `--patience`, `--batch-size`, `--num-workers`, `--seed`, `--lr`, `--data-dir`, `--cache-dir`, `--local-cache-dir`, and `--output-dir`. The default learning rate is `3e-4`; default input is `data/ptb-xl/1.0.3`, and checkpoints go to `checkpoints/`.
 
 ## Google Colab
 
-Open `baseline/colab_train.ipynb` from this GitHub repository, select a GPU runtime, and run the cells. The notebook clones or pulls code into `/content/ecg_analysis`, reads waveforms from Drive, and saves checkpoints to Drive. Change `DRIVE_DATA` if the PTB-XL folder is stored elsewhere. It does not copy the tens of thousands of WFDB files; direct reads from Drive can be slower than local disk.
+Open `baseline/colab_train.ipynb` from this GitHub repository, select a GPU runtime, and run the cells. The notebook clones or pulls code into `/content/ecg_analysis`, caches normalized ECGs as one reusable float32 array in Drive, copies that single array to Colab local disk, and saves checkpoints to Drive. The first run reads every WFDB record from Drive and shows per-record progress; later runs only transfer the packed array. Change `DRIVE_DATA` if the PTB-XL folder is stored elsewhere.
 
 ## Files and data setup
 

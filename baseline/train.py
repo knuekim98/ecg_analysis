@@ -156,6 +156,10 @@ def main():
     parser.add_argument("--sampling-rate", type=int, choices=[100, 500], default=100)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--num-workers", type=int, default=0)
+    parser.add_argument("--cache-dir", type=Path, default=None,
+                        help="Persistent directory for a packed float16 ECG cache")
+    parser.add_argument("--local-cache-dir", type=Path, default=None,
+                        help="Copy the packed cache here for faster training")
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--patience", type=int, default=5)
     parser.add_argument("--seed", type=int, default=SEED)
@@ -165,7 +169,9 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     loaders, classes = build_dataloaders(args.data_dir, args.batch_size,
                                          args.sampling_rate, args.seed,
-                                         num_workers=args.num_workers)
+                                         num_workers=args.num_workers,
+                                         cache_dir=args.cache_dir,
+                                         local_cache_dir=args.local_cache_dir)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     checkpoint = args.output_dir / f"{args.model}_{args.sampling_rate}hz.pt"
 
