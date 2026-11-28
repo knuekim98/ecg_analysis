@@ -65,16 +65,39 @@ def collect_predictions(model, loader, device):
     return np.concatenate(labels), np.concatenate(probs)
 
 
-def f1_thresholds(labels, probs):
+def f1_thresholds(labels, probs, step=0.05):
     thresholds = []
     for i in range(labels.shape[1]):
         if labels[:, i].sum() == 0:
             thresholds.append(0.5)
             continue
-        candidates = np.arange(0.1, 0.91, 0.05)
+        candidates = np.arange(0.1, 0.901, step)
         scores = [f1_score(labels[:, i], probs[:, i] >= t, zero_division=0) for t in candidates]
         thresholds.append(float(candidates[int(np.argmax(scores))]))
     return np.asarray(thresholds)
+
+
+def micro_f1_thresholds(labels, probs, step=0.01):
+    """Coordinate-search per-class cutoffs against validation micro-F1."""
+    candidates = np.arange(0.1, 0.901, step)
+    thresholds = np.full(labels.shape[1], 0.5)
+    best = f1_score(labels, probs >= thresholds, average="micro", zero_division=0)
+    for _ in range(3):
+        improved = False
+        for i in range(labels.shape[1]):
+            scores = []
+            for candidate in candidates:
+                trial = thresholds.copy()
+                trial[i] = candidate
+                scores.append(f1_score(labels, probs >= trial, average="micro", zero_division=0))
+            j = int(np.argmax(scores))
+            if scores[j] > best:
+                thresholds[i] = candidates[j]
+                best = scores[j]
+                improved = True
+        if not improved:
+            break
+    return thresholds
 
 
 def best_anomaly_threshold(scores, is_normal, beta=0.5):
@@ -195,7 +218,8 @@ def main():
                                          local_cache_dir=args.local_cache_dir)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     checkpoint_name = (f"cnn_{args.sampling_rate}hz.pt" if args.model == "cnn" else
-                       f"ae-transformer-{args.transformer_arch}_{args.sampling_rate}hz.pt")
+                       f"ae-transformer-{args.transformer_arch}-mixup{args.mixup_alpha:g}_"
+                       f"{args.sampling_rate}hz.pt")
     checkpoint = args.output_dir / checkpoint_name
 
     if args.eval_only:
@@ -208,7 +232,7 @@ def main():
         transformer.load_state_dict(state["transformer"])
         val_scores, val_normal = reconstruction_scores(ae, loaders["val"], device)
         val_y, val_p = collect_predictions(transformer, loaders["val"], device)
-        class_thresholds = state["class_thresholds"]
+        class_thresholds = micro_f1_thresholds(val_y, val_p)
         pipeline_threshold = best_pipeline_threshold(val_scores, val_y, val_p, class_thresholds)
         recall_balanced_threshold = best_anomaly_threshold(val_scores, val_normal, beta=0.75)
         precision_threshold = best_anomaly_threshold(val_scores, val_normal)
@@ -292,7 +316,7 @@ def main():
         train_classifier(transformer, loaders["train"], loaders["val"],
                          device, args.epochs, args.lr, args.patience, args.mixup_alpha)
         val_all_y, val_all_p = collect_predictions(transformer, loaders["val"], device)
-        class_thresholds = f1_thresholds(val_all_y, val_all_p)
+        class_thresholds = micro_f1_thresholds(val_all_y, val_all_p)
         threshold = best_pipeline_threshold(val_scores, val_all_y, val_all_p, class_thresholds)
         recall_balanced_threshold = best_anomaly_threshold(val_scores, val_normal, beta=0.75)
         precision_threshold = best_anomaly_threshold(val_scores, val_normal)

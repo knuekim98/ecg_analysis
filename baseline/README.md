@@ -14,11 +14,11 @@ python baseline/train.py --model ae-transformer --transformer-arch cnn-stem
 python baseline/train.py --model ae-transformer --transformer-arch legacy
 ```
 
-Options include `--transformer-arch cnn-stem|legacy`, `--mixup-alpha` (default `0.2`, set `0` to disable for AE-TF), `--sampling-rate 500`, `--epochs`, `--patience`, `--batch-size`, `--num-workers`, `--seed`, `--lr`, `--data-dir`, `--cache-dir`, `--local-cache-dir`, and `--output-dir`. CNN-stem is the default. AE-TF checkpoints are architecture-specific: `ae-transformer-cnn-stem_100hz.pt` or `ae-transformer-legacy_100hz.pt`. The default learning rate is `3e-4`; default input is `data/ptb-xl/1.0.3`.
+Options include `--transformer-arch cnn-stem|legacy`, `--mixup-alpha` (default `0.2`, set `0` to disable for AE-TF), `--sampling-rate 500`, `--epochs`, `--patience`, `--batch-size`, `--num-workers`, `--seed`, `--lr`, `--data-dir`, `--cache-dir`, `--local-cache-dir`, and `--output-dir`. CNN-stem is the default. AE-TF checkpoints include architecture and MixUp strength, for example `ae-transformer-cnn-stem-mixup0.4_100hz.pt`. The default learning rate is `3e-4`; default input is `data/ptb-xl/1.0.3`.
 
 ## Google Colab
 
-Before using Colab, create the packed array locally and upload `data/cache/ptbxl_100hz_f32.npy` to `MyDrive/ecg_data/cache/`. Generate it with `pip install numpy pandas wfdb tqdm` followed by `python baseline/prepare_cache.py --sampling-rate 100 --output-dir data/cache`. The Colab notebook then clones or pulls code into `/content/ecg_analysis`, copies this single cache file to Colab local disk, and saves checkpoints to Drive. The initial local conversion shows per-record progress. Set `EVAL_ONLY = True` in the notebook to compare an ungated Transformer against micro-F1, anomaly F0.75, and anomaly F0.5 gate thresholds using a saved AE-Transformer checkpoint without retraining.
+Before using Colab, create the packed array locally and upload `data/cache/ptbxl_100hz_f32.npy` to `MyDrive/ecg_data/cache/`. Generate it with `pip install numpy pandas wfdb tqdm` followed by `python baseline/prepare_cache.py --sampling-rate 100 --output-dir data/cache`. The Colab notebook then clones or pulls code into `/content/ecg_analysis`, copies this single cache file to Colab local disk, and saves checkpoints to Drive. The initial local conversion shows per-record progress. Set `EVAL_ONLY = True` in the notebook to compare an ungated Transformer against gate thresholds using a saved AE-Transformer checkpoint without retraining; class cutoffs are recalibrated on validation to maximize micro-F1.
 
 ## Files and data setup
 
