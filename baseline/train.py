@@ -117,6 +117,7 @@ def evaluate_classifier(model, loader, device, anomaly_model=None, threshold=Non
                         thresholds=None):
     model.eval()
     true, pred = [], []
+    abnormal_true, abnormal_pred = [], []
     anomaly_true, anomaly_pred = [], []
     for x, y, is_normal in loader:
         x = x.to(device)
@@ -131,9 +132,13 @@ def evaluate_classifier(model, loader, device, anomaly_model=None, threshold=Non
         # Gated anomalies below threshold produce an all-zero label vector.
         cutoff = torch.tensor(0.5 if thresholds is None else thresholds,
                               device=device, dtype=logits.dtype)
-        p = (torch.sigmoid(logits) >= cutoff) & detected[:, None]
+        class_pred = torch.sigmoid(logits) >= cutoff
+        p = class_pred & detected[:, None]
         true.append(y.numpy())
         pred.append(p.cpu().numpy())
+        abnormal = ~is_normal.bool()
+        abnormal_true.extend(y[abnormal].numpy())
+        abnormal_pred.extend(class_pred[abnormal].cpu().numpy())
     y_true, y_pred = np.concatenate(true), np.concatenate(pred)
     metrics = {
         "micro_f1": f1_score(y_true, y_pred, average="micro", zero_division=0),
@@ -145,6 +150,9 @@ def evaluate_classifier(model, loader, device, anomaly_model=None, threshold=Non
         metrics["anomaly_precision"] = precision_score(anomaly_true, anomaly_pred, zero_division=0)
         metrics["anomaly_recall"] = recall_score(anomaly_true, anomaly_pred, zero_division=0)
         metrics["anomaly_f1"] = f1_score(anomaly_true, anomaly_pred, zero_division=0)
+    if abnormal_true:
+        metrics["abnormal_only_micro_f1"] = f1_score(abnormal_true, abnormal_pred,
+                                                       average="micro", zero_division=0)
     return metrics
 
 

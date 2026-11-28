@@ -40,13 +40,14 @@ class ECGAutoencoder(nn.Module):
 
 
 class ECGTransformer(nn.Module):
-    def __init__(self, num_classes: int, in_channels: int = 12, d_model: int = 128,
-                 nhead: int = 4, layers: int = 2, max_tokens: int = 256):
+    def __init__(self, num_classes: int, in_channels: int = 12, d_model: int = 64,
+                 nhead: int = 4, layers: int = 1, max_tokens: int = 256,
+                 dropout: float = 0.25):
         super().__init__()
         self.patch = nn.Conv1d(in_channels, d_model, kernel_size=20, stride=20)
         self.position = nn.Parameter(torch.zeros(1, max_tokens, d_model))
-        block = nn.TransformerEncoderLayer(d_model, nhead, dim_feedforward=256,
-                                           batch_first=True, norm_first=True)
+        block = nn.TransformerEncoderLayer(d_model, nhead, dim_feedforward=d_model * 2,
+                                           dropout=dropout, batch_first=True, norm_first=True)
         self.encoder = nn.TransformerEncoder(block, num_layers=layers)
         self.head = nn.Linear(d_model, num_classes)
 
