@@ -69,10 +69,10 @@ def f1_thresholds(labels, probs):
     return np.asarray(thresholds)
 
 
-def best_anomaly_threshold(scores, is_normal):
+def best_anomaly_threshold(scores, is_normal, beta=0.5):
     is_anomaly = ~is_normal
     candidates = np.quantile(scores, np.linspace(0.01, 0.99, 99))
-    scores_f = [fbeta_score(is_anomaly, scores >= t, beta=0.5, zero_division=0)
+    scores_f = [fbeta_score(is_anomaly, scores >= t, beta=beta, zero_division=0)
                 for t in candidates]
     return float(candidates[int(np.argmax(scores_f))])
 
@@ -188,6 +188,8 @@ def main():
         if args.model != "ae-transformer":
             parser.error("--eval-only currently supports only ae-transformer")
         state = torch.load(checkpoint, map_location=device, weights_only=False)
+        if state.get("classifier_training_data") != "all_records_with_zero_normal_targets":
+            raise RuntimeError("This checkpoint predates all-record classifier training. Set EVAL_ONLY=False to retrain.")
         ae, transformer = ECGAutoencoder().to(device), ECGTransformer(len(classes)).to(device)
         ae.load_state_dict(state["autoencoder"])
         transformer.load_state_dict(state["transformer"])
@@ -195,11 +197,15 @@ def main():
         val_y, val_p = collect_predictions(transformer, loaders["val"], device)
         class_thresholds = state["class_thresholds"]
         pipeline_threshold = best_pipeline_threshold(val_scores, val_y, val_p, class_thresholds)
+        recall_balanced_threshold = best_anomaly_threshold(val_scores, val_normal, beta=0.75)
         precision_threshold = best_anomaly_threshold(val_scores, val_normal)
         print(f"validation micro-F1 gate threshold: {pipeline_threshold:.6f}")
+        print(f"validation anomaly F0.75 gate threshold: {recall_balanced_threshold:.6f}")
         print(f"validation anomaly F0.5 gate threshold: {precision_threshold:.6f}")
         print("test (micro-F1 threshold):", evaluate_classifier(
             transformer, loaders["test"], device, ae, pipeline_threshold, class_thresholds))
+        print("test (anomaly F0.75 threshold):", evaluate_classifier(
+            transformer, loaders["test"], device, ae, recall_balanced_threshold, class_thresholds))
         print("test (anomaly F0.5 threshold):", evaluate_classifier(
             transformer, loaders["test"], device, ae, precision_threshold, class_thresholds))
         return
@@ -272,16 +278,23 @@ def main():
         val_all_y, val_all_p = collect_predictions(transformer, loaders["val"], device)
         class_thresholds = f1_thresholds(val_all_y, val_all_p)
         threshold = best_pipeline_threshold(val_scores, val_all_y, val_all_p, class_thresholds)
+        recall_balanced_threshold = best_anomaly_threshold(val_scores, val_normal, beta=0.75)
         precision_threshold = best_anomaly_threshold(val_scores, val_normal)
         torch.save({"autoencoder": ae.state_dict(), "transformer": transformer.state_dict(),
                     "classes": classes, "threshold": threshold,
+                    "recall_balanced_threshold": recall_balanced_threshold,
                     "precision_threshold": precision_threshold,
+                    "classifier_training_data": "all_records_with_zero_normal_targets",
+                    "transformer_config": {"d_model": 128, "layers": 2, "dropout": 0.25},
                     "class_thresholds": class_thresholds, "seed": args.seed,
                     "sampling_rate": args.sampling_rate}, checkpoint)
         print(f"validation micro-F1 gate threshold: {threshold:.6f}")
+        print(f"validation anomaly F0.75 gate threshold: {recall_balanced_threshold:.6f}")
         print(f"validation anomaly F0.5 gate threshold: {precision_threshold:.6f}")
         print("test (micro-F1 threshold):", evaluate_classifier(
             transformer, loaders["test"], device, ae, threshold, class_thresholds))
+        print("test (anomaly F0.75 threshold):", evaluate_classifier(
+            transformer, loaders["test"], device, ae, recall_balanced_threshold, class_thresholds))
         print("test (anomaly F0.5 threshold):", evaluate_classifier(
             transformer, loaders["test"], device, ae, precision_threshold, class_thresholds))
     print(f"saved: {checkpoint}")
