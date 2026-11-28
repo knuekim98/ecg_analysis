@@ -14,7 +14,7 @@ python baseline/train.py --model ae-transformer --transformer-arch cnn-stem
 python baseline/train.py --model ae-transformer --transformer-arch legacy
 ```
 
-Options include `--transformer-arch cnn-stem|legacy`, `--sampling-rate 500`, `--epochs`, `--patience`, `--batch-size`, `--num-workers`, `--seed`, `--lr`, `--data-dir`, `--cache-dir`, `--local-cache-dir`, and `--output-dir`. CNN-stem is the default. AE-TF checkpoints are architecture-specific: `ae-transformer-cnn-stem_100hz.pt` or `ae-transformer-legacy_100hz.pt`. The default learning rate is `3e-4`; default input is `data/ptb-xl/1.0.3`.
+Options include `--transformer-arch cnn-stem|legacy`, `--mixup-alpha` (default `0.2`, set `0` to disable for AE-TF), `--sampling-rate 500`, `--epochs`, `--patience`, `--batch-size`, `--num-workers`, `--seed`, `--lr`, `--data-dir`, `--cache-dir`, `--local-cache-dir`, and `--output-dir`. CNN-stem is the default. AE-TF checkpoints are architecture-specific: `ae-transformer-cnn-stem_100hz.pt` or `ae-transformer-legacy_100hz.pt`. The default learning rate is `3e-4`; default input is `data/ptb-xl/1.0.3`.
 
 ## Google Colab
 

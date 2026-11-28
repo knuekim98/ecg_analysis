@@ -13,7 +13,7 @@ from preprocessing import DATA_DIR, SEED, build_dataloaders, seed_everything
 
 
 def train_epoch(model, loader, optimizer, device, criterion, mode="classifier",
-                normal_only=False, progress="train"):
+                normal_only=False, progress="train", mixup_alpha=0.0):
     model.train()
     total, batches = 0.0, 0
     bar = tqdm(loader, desc=progress, leave=False)
@@ -24,7 +24,15 @@ def train_epoch(model, loader, optimizer, device, criterion, mode="classifier",
             if not len(x):
                 continue
         x = x.to(device, non_blocking=True)
-        target = x if mode == "ae" else y.to(device, non_blocking=True)
+        if mode == "ae":
+            target = x
+        else:
+            target = y.to(device, non_blocking=True)
+            if mixup_alpha > 0:
+                lam = float(np.random.beta(mixup_alpha, mixup_alpha))
+                perm = torch.randperm(x.size(0), device=device)
+                x = lam * x + (1 - lam) * x[perm]
+                target = lam * target + (1 - lam) * target[perm]
         optimizer.zero_grad(set_to_none=True)
         loss = criterion(model(x), target)
         loss.backward()
@@ -85,13 +93,14 @@ def best_pipeline_threshold(scores, labels, probs, class_thresholds):
     return float(candidates[int(np.argmax(f1s))])
 
 
-def train_classifier(model, loader, val_loader, device, epochs, lr, patience):
+def train_classifier(model, loader, val_loader, device, epochs, lr, patience, mixup_alpha):
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr)
     criterion = nn.BCEWithLogitsLoss()
     best_val, best_state, stale = float("inf"), None, 0
     for epoch in range(1, epochs + 1):
         loss = train_epoch(model, loader, optimizer, device, criterion,
-                           progress=f"Transformer {epoch}/{epochs}")
+                           progress=f"Transformer {epoch}/{epochs}",
+                           mixup_alpha=mixup_alpha)
         model.eval()
         val_loss, n = 0.0, 0
         with torch.no_grad():
@@ -170,6 +179,8 @@ def main():
                         help="Copy the packed cache here for faster training")
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--patience", type=int, default=5)
+    parser.add_argument("--mixup-alpha", type=float, default=0.2,
+                        help="MixUp strength for the AE-Transformer classifier; 0 disables it")
     parser.add_argument("--eval-only", action="store_true",
                         help="Re-evaluate a saved AE-Transformer checkpoint without retraining")
     parser.add_argument("--seed", type=int, default=SEED)
@@ -279,7 +290,7 @@ def main():
         transformer_class = ECGTransformerLegacy if args.transformer_arch == "legacy" else ECGTransformer
         transformer = transformer_class(len(classes)).to(device)
         train_classifier(transformer, loaders["train"], loaders["val"],
-                         device, args.epochs, args.lr, args.patience)
+                         device, args.epochs, args.lr, args.patience, args.mixup_alpha)
         val_all_y, val_all_p = collect_predictions(transformer, loaders["val"], device)
         class_thresholds = f1_thresholds(val_all_y, val_all_p)
         threshold = best_pipeline_threshold(val_scores, val_all_y, val_all_p, class_thresholds)
