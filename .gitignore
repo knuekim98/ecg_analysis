@@ -1,4 +1,6 @@
 /data
 /checkpoints
+/.venv/
 
+/.venv
 __pycache__

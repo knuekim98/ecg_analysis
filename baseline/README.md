@@ -17,7 +17,7 @@ Options include `--sampling-rate 500`, `--epochs`, `--patience`, `--batch-size`,
 
 ## Google Colab
 
-Open `baseline/colab_train.ipynb` from this GitHub repository, select a GPU runtime, and run the cells. The notebook clones or pulls code into `/content/ecg_analysis`, caches normalized ECGs as one reusable float32 array in Drive, copies that single array to Colab local disk, and saves checkpoints to Drive. The first run reads every WFDB record from Drive and shows per-record progress; later runs only transfer the packed array. Change `DRIVE_DATA` if the PTB-XL folder is stored elsewhere.
+Before using Colab, create the packed array locally and upload `data/cache/ptbxl_100hz_f32.npy` to `MyDrive/ecg_data/cache/`. Generate it with `pip install numpy pandas wfdb tqdm` followed by `python baseline/prepare_cache.py --sampling-rate 100 --output-dir data/cache`. The Colab notebook then clones or pulls code into `/content/ecg_analysis`, copies this single cache file to Colab local disk, and saves checkpoints to Drive. The initial local conversion shows per-record progress. Change `DRIVE_DATA` if the PTB-XL folder is stored elsewhere.
 
 ## Files and data setup
 

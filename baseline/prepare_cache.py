@@ -1,0 +1,27 @@
+"""Pack local PTB-XL WFDB records into one reusable NumPy array."""
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+from cache_utils import prepare_signal_cache
+
+DATA_DIR = Path(__file__).resolve().parents[1] / "data/ptb-xl/1.0.3"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
+    parser.add_argument("--output-dir", type=Path, default=Path("data/cache"))
+    parser.add_argument("--sampling-rate", type=int, choices=[100, 500], default=100)
+    args = parser.parse_args()
+
+    metadata = pd.read_csv(args.data_dir / "ptbxl_database.csv", index_col="ecg_id")
+    _, cache_path = prepare_signal_cache(
+        metadata, args.data_dir, args.sampling_rate, args.output_dir, None
+    )
+    print(f"Cache ready: {cache_path}")
+
+
+if __name__ == "__main__":
+    main()
