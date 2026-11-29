@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.metrics import average_precision_score, f1_score, precision_recall_curve, roc_auc_score
 from tqdm.auto import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -21,18 +21,37 @@ STAGE1 = ["global-cnn", "beat-mean", "fusion-mean", "fusion-uniform"]
 STAGE2 = ["beat-transformer", "beat-transformer-no-rr", "fusion-transformer"]
 
 
+def f1_diagnostics(labels, probabilities, fmax_threshold):
+    """Descriptive validation F1; per-class thresholds are fitted on these labels."""
+    per_class = []
+    for k in range(labels.shape[1]):
+        precision, recall, thresholds = precision_recall_curve(labels[:, k], probabilities[:, k])
+        scores = 2 * precision[:-1] * recall[:-1] / np.maximum(precision[:-1] + recall[:-1], 1e-12)
+        per_class.append(float(thresholds[np.argmax(scores)]))
+    rows = []
+    for policy, threshold in [("fixed_0.5", .5), ("validation_sample_Fmax", fmax_threshold),
+                              ("validation_per_class_F1", per_class)]:
+        predicted = probabilities >= threshold
+        rows.append({"threshold_policy": policy, "thresholds": threshold,
+                     "micro_f1": float(f1_score(labels, predicted, average="micro", zero_division=0)),
+                     "macro_f1": float(f1_score(labels, predicted, average="macro", zero_division=0))})
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--stage", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--checkpoint-dir", type=Path, default=ROOT / "checkpoints/approach_a")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
     parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args()
     args.output_dir = args.output_dir or ROOT / f"research/approach_a_stage{args.stage}"
-    names = STAGE1 + (STAGE2 if args.stage == 2 else [])
+    names = STAGE1 + (STAGE2 if args.stage >= 2 else [])
+    if args.stage == 3:
+        names += ["beat-mean-jitter"]
     args.output_dir.mkdir(parents=True, exist_ok=True)
     metadata = pd.read_csv(args.data_dir / "ptbxl_database.csv", index_col="ecg_id")
-    runs, predictions, aggregate, per_class, provenance = {}, {}, [], [], {}
+    runs, predictions, aggregate, per_class, provenance, f1_rows = {}, {}, [], [], {}, []
     reference = None
     for name in names:
         stem = f"a_{name}_qrs-v1_seed42"
@@ -57,6 +76,7 @@ def main():
         if any(not np.isclose(metrics[k], run["validation"][k], atol=1e-7) for k in metrics):
             raise ValueError(f"Exported predictions and metrics disagree: {name}")
         runs[name], predictions[name] = run, p
+        f1_rows.extend({"model": name, **row} for row in f1_diagnostics(y, p, metrics["fmax_threshold"]))
         aggregate.append({"model": name, "parameters": run["parameters"], "best_epoch": run["best_epoch"],
                           "training_seconds": run["training_seconds"], **metrics})
         for k, c in enumerate(CLASSES):
@@ -82,11 +102,13 @@ def main():
             samples[name].append(roc_auc_score(y[index], p[index], average="macro"))
     pairs = [("beat-mean", "global-cnn"), ("fusion-mean", "fusion-uniform"),
              ("fusion-mean", "beat-mean"), ("fusion-uniform", "global-cnn")]
-    if args.stage == 2:
+    if args.stage >= 2:
         pairs += [("beat-transformer", "beat-mean"),
                   ("beat-transformer-no-rr", "beat-mean"),
                   ("beat-transformer", "beat-transformer-no-rr"),
                   ("fusion-transformer", "fusion-mean")]
+    if args.stage == 3:
+        pairs += [("beat-mean-jitter", "beat-mean"), ("beat-mean-jitter", "global-cnn")]
     comparisons = []
     for a, b in pairs:
         delta = np.asarray(samples[a]) - np.asarray(samples[b])
@@ -101,6 +123,7 @@ def main():
     pd.DataFrame(aggregate).to_csv(args.output_dir / "comparison.csv", index=False)
     pd.DataFrame(comparisons).to_csv(args.output_dir / "paired_deltas.csv", index=False)
     pd.DataFrame(per_class).to_csv(args.output_dir / "class_metrics.csv", index=False)
+    pd.DataFrame(f1_rows).to_csv(args.output_dir / "f1_definitions.csv", index=False)
 
     fig, axes = plt.subplots(1, 3, figsize=(17, 4.5))
     for name in names:

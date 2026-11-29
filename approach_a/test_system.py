@@ -36,6 +36,18 @@ def records():
 
 
 class SystemChecks(unittest.TestCase):
+    def test_f1_definitions_are_not_interchangeable(self):
+        from approach_a.analyze_results import f1_diagnostics
+
+        labels = np.array([[1, 0], [1, 1], [0, 1]])
+        probabilities = np.array([[.9, .2], [.4, .8], [.7, .3]])
+        rows = f1_diagnostics(labels, probabilities, .3)
+        self.assertAlmostEqual(rows[0]["micro_f1"], 4 / 7)
+        self.assertAlmostEqual(rows[0]["macro_f1"], 7 / 12)
+        self.assertAlmostEqual(rows[1]["micro_f1"], 8 / 9)
+        self.assertAlmostEqual(rows[1]["macro_f1"], .9)
+        self.assertEqual(rows[2]["thresholds"], [.4, .3])
+
     def test_training_jitter_preserves_timing_voltage_count_and_clips_edges(self):
         raw = np.broadcast_to(np.arange(1000, dtype=np.float32), (12, 1000)).copy()
         tokens = extract_windows(raw, np.array([30, 500, 950]) * 5, 2.)
