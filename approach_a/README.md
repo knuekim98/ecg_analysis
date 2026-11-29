@@ -2,7 +2,7 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
-**Current decision: [stage-3 results and benchmark criteria](STAGE3_RESULTS.md).** Beat-Mean-Jitter is the Approach A reference: validation macro-AUROC 0.93118, Fmax 0.80697, with markedly reduced +/-20/40 ms crop sensitivity. Its clean AUROC gain over Beat-Mean is small and the paired patient interval includes zero. Fmax is distinct from micro/macro-F1. Before more A/B changes, establish a stronger global reference using the benchmark XResNet1d101 architecture and an explicitly documented training protocol. The stage-3 notebook remains available to reproduce the completed jitter experiment.
+**Next: [stage-4 beat aggregation](STAGE4_PLAN.md), using `colab_stage4.ipynb`.** Keep Beat-Mean-Jitter (validation macro-AUROC 0.93118/Fmax 0.80697) and train two lightweight gated attention pooling candidates with the same encoder, jitter and training recipe. One shares beat weights across diagnoses; the other learns diagnosis-specific weights. No XResNet control is built; literature scores are context, not fixed pass/fail targets. If pooling does not help, proceed to lead modelling (B) with the current system.
 
 ## Files
 
@@ -10,14 +10,16 @@ The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-
 - `prepare_cache.py`, `cache.py`: compact, resumable QRS cache with record/configuration checks.
 - `preprocessing.py`: raw cache loading, train-only scaling, window construction, batch padding/masks.
 - `models.py`: candidate models and the matched no-RR control; the archived CNN extractor is reused for global features.
+- `attention_pooling.py`: masked gated pooling, shared or diagnosis-specific, initialized as mean pooling.
 - `train.py`: AdamW/BCE, tqdm, early stopping by validation BCE, checkpoints and metrics.
 - `evaluate.py`: standalone validation evaluation with the saved scale and exact QRS cache.
 - `check_cache.py`: verify every cached train/validation window without training.
 - `colab_train.ipynb`: Drive paths, packed cache loading and sequential training.
 - `colab_stage2.ipynb`: the next three runs after stage-1 review; reuses the same caches.
 - `colab_stage3.ipynb`: train-only crop jitter control and fixed-weight alignment curves.
+- `colab_stage4.ipynb`: shared/class-specific beat weighting; reuses the completed jitter reference.
 - `check_alignment.py`: matched-token validation crop offsets; also verifies saved predictions.
-- `analyze_results.py`: verify stage-1/2/3 predictions and compute paired patient comparisons, F1 definitions and plots.
+- `analyze_results.py`: verify stage-1/2/3/4 predictions and compute paired patient comparisons, F1 definitions and plots.
 - `DESIGN.md`: model/input decisions and their limitations.
 
 ## Prepare QRS indices locally
@@ -63,6 +65,8 @@ Stage 3 (completed) trains `beat-mean-jitter` with the exact Beat-Mean architect
 
 All candidates start from scratch. Defaults are batch 128, AdamW lr=3e-4, weight decay 0.01, max 20 epochs, patience 5, no MixUp. Losses are averaged over records (including the final small batch). The global reference is rerun through this same loop to avoid differences in epoch selection caused by the baseline runner's batch-averaged losses.
 
+Stage 4 adds `beat-attention-jitter` (215,205 parameters) and `beat-class-attention-jitter` (215,461), compared with the completed 198,629-parameter Beat-Mean-Jitter. Both preserve the initial encoder/classifier weights and start with uniform attention. Only record-level labels supervise the five final logits. The notebook trains the two new candidates, preserves all existing checkpoints and compares the three models' matched-token alignment curves. Keep the Beat-Mean-Jitter checkpoint and its validation folder on Drive. Full details and the diagnostic evidence are in [STAGE4_PLAN.md](STAGE4_PLAN.md).
+
 Training uses one updating tqdm bar per model, refreshed at most about once a second, with epoch, train/val phase, running mean losses, best validation loss/epoch and ETA. Per-epoch print lines are replaced by the saved history in `run.json`.
 
 Individual command from the repository root:
@@ -105,6 +109,7 @@ Reproduce stage-2 statistics and the original fixed-weight robustness check:
 ```bash
 python approach_a/analyze_results.py --stage 2
 python approach_a/analyze_results.py --stage 3
+python approach_a/analyze_results.py --stage 4
 python approach_a/check_alignment.py --output-dir research/approach_a_stage2/alignment
 ```
 

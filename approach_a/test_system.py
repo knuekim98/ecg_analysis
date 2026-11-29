@@ -12,9 +12,10 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from approach_a.cache import PEAK_FILE, load_peak_cache, peak_manifest, read_metadata
+from approach_a.attention_pooling import GatedBeatPooling
 from approach_a.check_alignment import shifted_windows
 from approach_a.evaluate import evaluate_model
-from approach_a.models import MODEL_NAMES, ApproachAModel
+from approach_a.models import ATTENTION_NAMES, MODEL_NAMES, ApproachAModel
 from approach_a.preprocessing import build_dataloaders, collate_records
 from approach_a.tokenization import complete_mask, extract_windows, jitter_windows
 from approach_a.train import epoch_loss
@@ -36,6 +37,45 @@ def records():
 
 
 class SystemChecks(unittest.TestCase):
+    def test_attention_starts_as_mean_with_matching_encoder_and_classifier(self):
+        torch.manual_seed(42)
+        reference = ApproachAModel("beat-mean-jitter").eval()
+        batch = collate_records(records()[:3])
+        for name in ATTENTION_NAMES:
+            torch.manual_seed(42)
+            candidate = ApproachAModel(name).eval()
+            for key, value in reference.state_dict().items():
+                self.assertTrue(torch.equal(value, candidate.state_dict()[key]), (name, key))
+            with torch.no_grad():
+                torch.testing.assert_close(candidate(batch), reference(batch), atol=2e-6, rtol=2e-6)
+
+    def test_learned_attention_masks_padding_normalizes_and_is_permutation_invariant(self):
+        pooling = GatedBeatPooling(5)
+        with torch.no_grad():
+            pooling.score.weight.normal_()
+        encoded = torch.randn(3, 5, 128)
+        mask = torch.tensor([[1, 1, 0, 0, 0], [1, 1, 1, 1, 1], [0, 0, 0, 0, 0]], dtype=torch.bool)
+        pooled, weights = pooling(encoded, mask)
+        torch.testing.assert_close(weights.sum(1), mask.any(1)[:, None].expand(3, 5).float())
+        self.assertEqual(int(torch.count_nonzero(weights[~mask])), 0)
+        torch.testing.assert_close(pooled[2], torch.zeros(5, 128))
+        changed = encoded.clone()
+        changed[~mask] = 1e5
+        torch.testing.assert_close(pooling(changed, mask)[0], pooled)
+        order = torch.tensor([3, 0, 4, 2, 1])
+        torch.testing.assert_close(pooling(encoded[:, order], mask[:, order])[0], pooled)
+
+    def test_attention_query_and_encoder_have_record_loss_gradient_paths(self):
+        batch = collate_records(records()[:3])
+        for name in ATTENTION_NAMES:
+            model = ApproachAModel(name).eval()
+            loss = torch.nn.functional.binary_cross_entropy_with_logits(model(batch), batch["labels"])
+            loss.backward()  # Graph connectivity only; no optimizer/weight update.
+            for parameter in [model.attention.score.weight, model.head.weight,
+                              model.local.encoder.features[0].weight]:
+                self.assertTrue(torch.isfinite(parameter.grad).all(), name)
+                self.assertGreater(float(parameter.grad.abs().sum()), 0, name)
+
     def test_f1_definitions_are_not_interchangeable(self):
         from approach_a.analyze_results import f1_diagnostics
 

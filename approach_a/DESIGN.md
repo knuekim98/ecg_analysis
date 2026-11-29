@@ -4,7 +4,7 @@
 
 3-seed 전처리 재현 확인은 사용자 요청으로 보류한다. 현재 전압 보존 전처리를 공통 입력으로 두고, **QRS-centred fixed-time window → shared beat CNN → record-level aggregation → 필요시 global CNN fusion**을 실험한다.
 
-QRS 검출/토큰 추출, 전체 train/val peak cache 생성기, 데이터 로더, 후보 모델, 학습·평가 runner와 Colab 노트북을 구현했다. 학습은 Colab에서 진행하며 로컬에서는 데이터 캐시·검증·저장 모델 추론만 수행한다. [3단계 결과와 최신 결정](STAGE3_RESULTS.md): Transformer 확장은 중단하고 Beat-Mean-Jitter를 접근 A의 대표로 고정한다. Jitter는 validation AUROC 0.93118/Fmax 0.80697이며 작은 crop 이동의 민감도를 크게 줄였다. 다음에는 강한 global CNN 대조군을 확보한 뒤 접근 B의 유도 입력 비교를 진행한다.
+QRS 검출/토큰 추출, 전체 train/val peak cache 생성기, 데이터 로더, 후보 모델, 학습·평가 runner와 Colab 노트북을 구현했다. 학습은 Colab에서 진행하며 로컬에서는 데이터 캐시·검증·저장 모델 추론만 수행한다. [최신 결정](STAGE4_PLAN.md): XResNet 구축 없이, Beat-Mean-Jitter의 encoder를 유지하고 shared/class-specific gated attention pooling 두 후보를 Colab에서 비교한다. 문헌의 성능 수치는 참고로 사용하며 고정 수치의 통과선으로 삼지 않는다. Transformer 재확장과 jitter 크기 튜닝은 진행하지 않는다. Pooling 개선이 없으면 접근 B의 유도 표현으로 진행한다.
 
 ## 1. QRS 검출
 

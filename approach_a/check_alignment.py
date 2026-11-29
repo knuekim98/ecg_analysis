@@ -1,4 +1,4 @@
-"""Measure fixed Beat-Mean reference/jitter sensitivity on validation fold 9."""
+"""Measure fixed beat mean/attention crop sensitivity on validation fold 9."""
 import argparse
 import hashlib
 import json
@@ -15,7 +15,7 @@ from sklearn.metrics import roc_auc_score
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from approach_a.cache import PEAK_FILE, ROOT
 from approach_a.evaluate import move_batch, score_predictions
-from approach_a.models import ApproachAModel
+from approach_a.models import ATTENTION_NAMES, ApproachAModel
 from approach_a.preprocessing import build_dataloaders, collate_records
 from approach_a.tokenization import AFTER, BEFORE, extract_windows
 
@@ -72,8 +72,8 @@ def main():
     args.output_dir = args.output_dir or ROOT / "research/approach_a_alignment" / args.checkpoint.stem
     torch.set_num_threads(4)
     state = torch.load(args.checkpoint, map_location="cpu")
-    if state["model_name"] not in ("beat-mean", "beat-mean-jitter"):
-        raise ValueError("This crop-only check is defined for Beat-Mean reference/jitter models")
+    if state["model_name"] not in ("beat-mean", "beat-mean-jitter") + ATTENTION_NAMES:
+        raise ValueError("This crop-only check is defined for beat mean/attention models")
     if hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest() != state["qrs_cache_sha256"]:
         raise ValueError("Use the training QRS cache")
     loaders, classes, manifest = build_dataloaders(args.data_dir, args.cache_dir, batch_size=64,
@@ -131,7 +131,7 @@ def main():
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     matched = pd.DataFrame(rows).query("condition == 'matched_tokens'").sort_values("offset_ms")
     axes[0].plot(matched.offset_ms, matched.macro_auroc, marker="o")
-    axes[0].set(title="Fixed Beat-Mean: matched-token crops", ylabel="Macro-AUROC")
+    axes[0].set(title=f"{state['model_name']}: matched crops", ylabel="Macro-AUROC")
     for c, group in pd.DataFrame(class_rows).groupby("class", sort=False):
         group = group.sort_values("offset_ms")
         axes[1].plot(group.offset_ms, group.auroc, marker="o", label=c)

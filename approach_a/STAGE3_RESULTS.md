@@ -2,7 +2,7 @@
 
 ## 결정
 
-**Beat-Mean-Jitter를 접근 A의 대표 모델로 보존한다.** 원래 입력의 점수 상승은 작고 불확실하지만, 같은 파라미터 수에서 crop 위치 민감도를 크게 줄였다. Jitter 크기나 Transformer를 더 튜닝하기보다, 다음 우선순위를 **강한 global CNN 대조군의 확보**로 바꾼다. 그 이후 접근 B의 12/8유도 비교를 진행한다.
+**Beat-Mean-Jitter를 접근 A의 대표 모델로 보존한다.** 원래 입력의 점수 상승은 작고 불확실하지만, 같은 파라미터 수에서 crop 위치 민감도를 크게 줄였다. 다음 실험은 [4단계 집계 개선](STAGE4_PLAN.md)이다. XResNet은 문헌 참고로 두며 구축하지 않는다. Jitter 크기나 Transformer를 더 튜닝하지 않는다.
 
 ## 업로드 결과 확인
 
@@ -35,7 +35,7 @@ Validation 예측으로 지표를 재계산하고, QRS/모델 파일 hash와 위
 
 ## F1의 정의와 제안된 목표
 
-사용자가 제시한 AUROC >0.93, F1 >0.8은 **최소 진입 기준**으로 채택할 수 있다. 다만 두 논문의 F1 종류가 다르므로, 현재 benchmark의 기준은 **macro-AUROC >0.93, sample-centric Fmax >0.8**로 명시한다. Micro/macro-F1 >0.8이라는 기준을 충족했다는 뜻으로 쓰지 않는다.
+AUROC 0.93, F1 0.8은 **더 나은 성능을 지향한다는 참고 수준**이며, 후보를 채택하거나 탈락시키는 고정 기준이 아니다. 전체 성능과 취약 클래스, 안정성, 효율을 함께 평가한다. 현재 코드의 Fmax와 micro/macro-F1은 별도로 구분해 보고한다.
 
 | Jitter 모델의 validation threshold 정책 | Micro-F1 | Macro-F1 |
 | --- | ---: | ---: |
@@ -50,14 +50,14 @@ Validation 예측으로 지표를 재계산하고, QRS/모델 파일 hash와 위
 - [Strodthoff et al., 2020 benchmark](https://arxiv.org/pdf/2004.13701), Table II의 5-class super-diag에서 xresnet1d101은 **test macro-AUROC 0.928(06), Fmax 0.815(12)**다. 괄호는 bootstrap 구간의 최대 편차 표기다. 논문의 Fmax는 공통 threshold를 해당 평가 집합에서 최적화하는 sample-centric 지표로 현재 코드의 정의와 맞는다. 다만 우리는 fold 9 validation이며, 당시 dataset 버전과 학습 recipe도 다르므로 0.93118을 근거로 논문 모델을 능가했다고 주장할 수 없다. Fmax 0.80697도 문헌의 0.815보다 낮다.
 - [Mert et al., 2026 preprint](https://arxiv.org/html/2609.12803v1), Table I은 **fold 10 test**에서 ECGFounder AUROC 0.930 / macro-F1 0.749 / micro-F1 0.787, stacking 0.936 / 0.763 / 0.795를 보고한다. 이는 validation에서 클래스별 threshold를 선택한 F1이다. ECGFounder는 외부 사전학습과 500 Hz 입력을 사용하므로 현재 100 Hz 지도학습 모델과 입력/사전학습 비용도 다르다. 이 논문은 단일 seed이며, 최신 모든 방법의 SOTA를 확정하는 기준으로 사용하지 않는다.
 
-따라서 절대 수치는 후보 선별에 사용하고, 연구적 개선은 **같은 데이터·전처리·평가 방식으로 학습한 강한 대조군과의 차이**로 판단한다. 점수 차이가 작다면 파라미터/연산량, 정렬 안정성, HYP 등 취약 클래스의 개선도 함께 평가한다. 서로 다른 논문의 micro/macro-F1, Fmax를 한 열에 섞지 않는다.
+문헌 수치는 개선 방향을 가늠하는 참고로 사용한다. 현재 프로젝트의 기존 모델과 같은 데이터·전처리·평가 방식에서 비교하고, 파라미터/연산량, 정렬 안정성, HYP 등 취약 클래스의 개선도 함께 평가한다. 서로 다른 논문의 micro/macro-F1, Fmax를 한 열에 섞지 않는다. 외부 대조군의 재현을 다음 연구의 선행 조건으로 두지 않는다.
 
 ## 다음 연구 순서
 
-1. 현재 A 실험의 참조를 Beat-Mean-Jitter로 고정한다. 새 jitter 크기 탐색, Transformer 재확장, threshold를 통한 점수 추격은 하지 않는다.
-2. **XResNet1d101 global 대조군을 우선 구축한다.** 공식 [benchmark 코드](https://github.com/helme/ecg_ptbxl_benchmarking)의 구조/recipe를 확인하고, 현 프로젝트의 100 Hz·5-label·train RMS·환자 fold와 맞춰 Colab에서 평가할 수 있게 한다. 기존 작은 CNN의 AUROC 0.9177만을 기준으로 A의 우위를 주장하지 않는다. 논문의 random segment/overlapping-window inference/one-cycle 등 recipe까지 따르는 재현과, 현 10초 입력 프로토콜의 구조 비교는 구별해 기록한다.
-3. 그 global 대조군으로 12유도/8유도/8→12 고정 재구성을 비교하고, 결과를 보고 lead projection/attention을 추가한다. 새로운 물리 신호 캐시가 필요한 단계는 아니다.
-4. 강한 global과 A가 상보적 오류를 보일 때만 재결합한다. A가 정확도에서 앞서지 못하더라도, 비슷한 성능을 더 적은 연산으로 얻는지 별도로 평가할 수 있다. 3-seed 확인은 사용자가 보류한 상태를 유지한다.
+1. 현재 A의 참조를 Beat-Mean-Jitter로 유지한다. 새 jitter 크기 탐색, Transformer 재확장, threshold를 통한 점수 추격은 하지 않는다.
+2. **Shared/class-specific gated attention pooling**으로 고정 평균을 바꾸는 두 후보를 같은 조건에서 비교한다. [실험 계획](STAGE4_PLAN.md). XResNet은 구축하지 않는다.
+3. 집계 변경의 효과가 없다면 현재 모델을 출발점으로 B의 12유도/8유도/고정 재구성 및 lead projection/attention을 점검한다. 새로운 외부 대조군을 선행 조건으로 두지 않는다.
+4. 개선과 오류 상보성이 확인된 구성만 결합한다. 정확도와 연산량·안정성을 함께 평가한다. 3-seed 확인은 보류한 상태를 유지한다.
 
 ## 재현
 

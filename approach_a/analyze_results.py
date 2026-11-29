@@ -16,6 +16,7 @@ from tqdm.auto import tqdm
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from approach_a.cache import CLASSES, ROOT
 from approach_a.evaluate import score_predictions
+from approach_a.models import ATTENTION_NAMES
 
 STAGE1 = ["global-cnn", "beat-mean", "fusion-mean", "fusion-uniform"]
 STAGE2 = ["beat-transformer", "beat-transformer-no-rr", "fusion-transformer"]
@@ -40,15 +41,17 @@ def f1_diagnostics(labels, probabilities, fmax_threshold):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", type=int, choices=(1, 2, 3), default=1)
+    parser.add_argument("--stage", type=int, choices=(1, 2, 3, 4), default=1)
     parser.add_argument("--checkpoint-dir", type=Path, default=ROOT / "checkpoints/approach_a")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
     parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args()
     args.output_dir = args.output_dir or ROOT / f"research/approach_a_stage{args.stage}"
     names = STAGE1 + (STAGE2 if args.stage >= 2 else [])
-    if args.stage == 3:
+    if args.stage >= 3:
         names += ["beat-mean-jitter"]
+    if args.stage == 4:
+        names += list(ATTENTION_NAMES)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     metadata = pd.read_csv(args.data_dir / "ptbxl_database.csv", index_col="ecg_id")
     runs, predictions, aggregate, per_class, provenance, f1_rows = {}, {}, [], [], {}, []
@@ -107,8 +110,11 @@ def main():
                   ("beat-transformer-no-rr", "beat-mean"),
                   ("beat-transformer", "beat-transformer-no-rr"),
                   ("fusion-transformer", "fusion-mean")]
-    if args.stage == 3:
+    if args.stage >= 3:
         pairs += [("beat-mean-jitter", "beat-mean"), ("beat-mean-jitter", "global-cnn")]
+    if args.stage == 4:
+        pairs += [(name, "beat-mean-jitter") for name in ATTENTION_NAMES]
+        pairs += [("beat-class-attention-jitter", "beat-attention-jitter")]
     comparisons = []
     for a, b in pairs:
         delta = np.asarray(samples[a]) - np.asarray(samples[b])

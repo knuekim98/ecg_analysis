@@ -60,7 +60,7 @@ def main():
     args = parser.parse_args()
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0:
         parser.error("epochs, patience, batch size and learning rate must be positive")
-    jitter = 4 if args.model == "beat-mean-jitter" else 0
+    jitter = 4 if args.model.endswith("-jitter") else 0
     loaders, classes, manifest = build_dataloaders(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter)

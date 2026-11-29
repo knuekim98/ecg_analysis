@@ -3,9 +3,11 @@ import torch
 from torch import nn
 
 from baseline.cnn_model import ECGCNN
+from .attention_pooling import GatedBeatPooling
 
+ATTENTION_NAMES = ("beat-attention-jitter", "beat-class-attention-jitter")
 MODEL_NAMES = ("global-cnn", "beat-mean", "fusion-mean", "fusion-uniform",
-               "beat-transformer", "fusion-transformer", "beat-transformer-no-rr", "beat-mean-jitter")
+               "beat-transformer", "fusion-transformer", "beat-transformer-no-rr", "beat-mean-jitter") + ATTENTION_NAMES
 
 
 class BeatEncoder(nn.Module):
@@ -69,10 +71,20 @@ class ApproachAModel(nn.Module):
         else:
             self.missing = nn.Parameter(torch.zeros(128))
             self.head = nn.Linear(128, num_classes)
+        self.attention = None
+        if name in ATTENTION_NAMES:
+            self.attention = GatedBeatPooling(num_classes if name == "beat-class-attention-jitter" else 1)
 
     def forward(self, batch):
         if self.name == "global-cnn":
             return self.global_model(batch["signal"])
+        if self.attention is not None:
+            mask = batch["beat_mask"]
+            encoded = self.local.encoder(batch["beats"], mask)
+            pooled, _ = self.attention(encoded, mask)
+            pooled = torch.where(mask.any(dim=1)[:, None, None], pooled, self.missing[None, None, :])
+            # One shared representation or one representation per diagnostic class.
+            return (pooled * self.head.weight[None, :, :]).sum(dim=-1) + self.head.bias
         timing = batch["timing"]
         if self.no_rr:
             # Matched parameter count/init; remove explicit RR and its presence flags only.
