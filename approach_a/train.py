@@ -15,6 +15,7 @@ from approach_a.cache import PEAK_FILE, ROOT
 from approach_a.evaluate import evaluate_model, move_batch
 from approach_a.models import ApproachAModel, MODEL_NAMES
 from approach_a.preprocessing import build_dataloaders
+from approach_a.lr_study import MODELS as LR_MODELS, POLICIES, epoch_lr, checkpoint_stem
 
 
 def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
@@ -52,13 +53,18 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
     parser.add_argument("--cache-dir", type=Path, default=ROOT / "data/cache")
     parser.add_argument("--local-cache-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=ROOT / f"checkpoints/approach_{family}")
-    parser.add_argument("--epochs", type=int, default=20)
+    parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--lr-study", choices=POLICIES, default=None,
+                        help="Matched fixed-budget study; disables early stopping (default 40 epochs)")
     parser.add_argument("--patience", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
+    args.epochs = args.epochs if args.epochs is not None else (40 if args.lr_study else 20)
+    if args.lr_study and (family != "a" or args.model not in LR_MODELS or args.epochs <= 10):
+        parser.error("LR study requires an A mean/class-attention jitter model and epochs > 10")
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0:
         parser.error("epochs, patience, batch size and learning rate must be positive")
     jitter = 4 if args.model.endswith("-jitter") else 0
@@ -67,6 +73,11 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model_class(args.model).to(device)
+    initial_hash = hashlib.sha256()
+    if args.lr_study:
+        for key, value in model.state_dict().items():
+            initial_hash.update(key.encode())
+            initial_hash.update(value.detach().cpu().numpy().tobytes())
     parameters = sum(p.numel() for p in model.parameters())
     normalization = loaders["train"].dataset.normalization
     print(f"{args.model}: device={device}, parameters={parameters:,}, normalization={normalization}", flush=True)
@@ -79,6 +90,11 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
     maximum_batches = args.epochs * (len(loaders["train"]) + len(loaders["val"]))
     with tqdm(total=maximum_batches, unit="batch", mininterval=1, dynamic_ncols=True) as progress:
         for epoch in range(1, args.epochs + 1):
+            if args.lr_study:
+                applied_lr = epoch_lr(args.lr_study, epoch, args.epochs, args.lr)
+                for group in optimizer.param_groups:
+                    group["lr"] = applied_lr
+                postfix["lr"] = f"{applied_lr:.2e}"
             progress.set_description(f"{args.model} {epoch}/{args.epochs} train", refresh=False)
             train_loss = epoch_loss(model, loaders["train"], device, criterion, optimizer,
                                     progress, postfix, "train")
@@ -86,6 +102,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
             val_loss = epoch_loss(model, loaders["val"], device, criterion,
                                   progress=progress, postfix=postfix)
             history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss})
+            if args.lr_study:
+                history[-1]["lr"] = applied_lr
             if val_loss < best_loss:
                 best_loss, best_epoch, stale = val_loss, epoch, 0
                 best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -93,10 +111,10 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                 stale += 1
             postfix["best"] = f"{best_loss:.4f}@{best_epoch}"
             progress.set_postfix(postfix, refresh=False)
-            if stale >= args.patience:
+            if not args.lr_study and stale >= args.patience:
                 break
         progress.total = progress.n
-        status = "early stop" if stale >= args.patience else "done"
+        status = "early stop" if not args.lr_study and stale >= args.patience else "done"
         progress.set_description(f"{args.model} {status} {epoch}/{args.epochs}", refresh=False)
     model.load_state_dict(best_state)
     settings = {"family": family, "model_name": args.model, "classes": classes, "seed": args.seed,
@@ -108,8 +126,15 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                 "max_epochs": args.epochs, "patience": args.patience, "best_epoch": best_epoch,
                 "parameters": parameters, "training_seconds": time.perf_counter() - started,
                 "history": history, "torch_version": str(torch.__version__)}
+    if args.lr_study:
+        settings.update({"patience": None, "num_workers": args.num_workers,
+                         "initial_state_sha256": initial_hash.hexdigest(),
+                         "lr_study": {"policy": args.lr_study, "hold_epochs": 10, "min_lr_ratio": .01,
+                                      "selection": "minimum primary validation BCE", "early_stopping": False}})
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint = args.output_dir / f"{family}_{args.model}_qrs-v1_seed{args.seed}.pt"
+    stem = (checkpoint_stem(args.model, args.lr_study, args.seed) if args.lr_study else
+            f"{family}_{args.model}_qrs-v1_seed{args.seed}")
+    checkpoint = args.output_dir / (stem + ".pt")
     torch.save({"model": best_state, **settings}, checkpoint)
     report_dir = checkpoint.parent / (checkpoint.stem + "_validation")
     metrics = evaluate_model(model, loaders["val"], device, report_dir, show_progress=False)

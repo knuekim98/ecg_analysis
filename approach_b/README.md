@@ -2,7 +2,7 @@
 
 **B 1–4단계 분석 완료, 현재 B 튜닝 종료.** [4단계 결과](STAGE4_RESULTS.md): neighbor/scrambled AUROC는 0.931214/0.931972이며 A 대비 차이의 환자 구간이 0을 포함한다. Raw 경로로 CD 점수는 회복했지만 해부학적 이웃의 추가 이득은 미확인이다. 기존 A class-attention과 mean-jitter를 대표로 보존한다.
 
-[입력 문맥·오류 감사](../context_analysis/FINDINGS.md)는 보존하고, 미학습 상태의 subclass 보조 supervision 코드는 되돌렸다. 목표는 계속 5개 superclass 진단 성능 향상이다. [후속 후보와 우선순위](../approach_a/NEXT_STEPS.md)를 먼저 비교하며 새 실험 구현은 아직 하지 않는다. `colab_stage4.ipynb`는 B4 재현용으로 남긴다.
+[입력 문맥·오류 감사](../context_analysis/FINDINGS.md)는 보존하고, 미학습 상태의 subclass 보조 supervision 코드는 되돌렸다. 목표는 계속 5개 superclass 진단 성능 향상이다. [A의 오류·상보성 분석과 학습률 대조](../approach_a/LR_STUDY.md)를 준비했으며 새 학습은 Colab에서 수행한다. [다른 후속 후보](../approach_a/NEXT_STEPS.md)도 기록했다. `colab_stage4.ipynb`는 B4 재현용으로 남긴다.
 
 기존 [1단계 결과](STAGE1_RESULTS.md), [2단계 문헌·설계](STAGE2_PLAN.md), [3단계 설계](STAGE3_PLAN.md)와 각 노트북은 보존한다. 아래 네 모델 표는 2단계 기록이다.
 
@@ -54,7 +54,7 @@ V1–V6, I, II는 그대로 유지
 
 ## 실행 경로와 1단계 재현
 
-B4 재현은 **`approach_b/colab_stage4.ipynb`**이며 기존 raw/QRS cache를 재사용한다. B4 결과는 `approach_b/stage4/`에 저장한다. 후속 실험은 설계 검토 중이다. 아래 세 후보와 루트 출력 경로 설명은 1단계 기록이다.
+B4 재현은 **`approach_b/colab_stage4.ipynb`**이며 기존 raw/QRS cache를 재사용한다. B4 결과는 `approach_b/stage4/`에 저장한다. 새 A 학습률 대조는 **`approach_a/colab_lr_study.ipynb`**를 사용한다. 아래 세 후보와 루트 출력 경로 설명은 1단계 기록이다.
 
 - 데이터: `MyDrive/ecg_data`, cache: `MyDrive/ecg_data/cache`.
 - 새 결과: **`MyDrive/ecg_checkpoints/approach_b/`**.

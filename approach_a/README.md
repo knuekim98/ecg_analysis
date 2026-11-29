@@ -2,7 +2,9 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
-**Stage 4 is complete: [results](STAGE4_RESULTS.md).** Preserve Class-Attention (macro-AUROC 0.93170/Fmax 0.80849) and Mean-Jitter for HYP/crop stability. [B stages 1–4](../approach_b/STAGE4_RESULTS.md) found no clear anatomical-prior gain. The [context/subgroup audit](../context_analysis/FINDINGS.md) remains evidence for diagnosing errors, not a requirement to predict subclasses. The untrained subclass auxiliary experiment has been reverted. [Next-step proposals](NEXT_STEPS.md) focus on improving the same five superclass outputs; no new experiment is implemented yet. No XResNet control is built and literature scores remain context rather than fixed targets.
+**Next: [learning-rate study](LR_STUDY.md), [Colab notebook](colab_lr_study.ipynb).** Five-class error analysis found limited mean/class-attention complementarity (fixed-average AUROC 0.93216, uncertain gain over attention). Keep both architectures and compare constant versus delayed-cosine LR at the same 40-epoch budget. Four runs are prepared, not trained locally. Results go to `MyDrive/ecg_checkpoints/approach_a/lr_study/`.
+
+[A4 results](STAGE4_RESULTS.md), [B1–4 results](../approach_b/STAGE4_RESULTS.md), and the [input audit](../context_analysis/FINDINGS.md) remain archived. Subclass auxiliary training was reverted. [Broader proposals](NEXT_STEPS.md) retain the same five-superclass objective. No XResNet control is built and literature scores remain context rather than fixed targets.
 
 ## Files
 
