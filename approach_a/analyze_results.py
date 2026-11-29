@@ -1,4 +1,4 @@
-"""Compare uploaded first-stage predictions using paired validation patients."""
+"""Compare uploaded Approach A predictions using paired validation patients."""
 import argparse
 import hashlib
 import json
@@ -17,20 +17,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from approach_a.cache import CLASSES, ROOT
 from approach_a.evaluate import score_predictions
 
-NAMES = ["global-cnn", "beat-mean", "fusion-mean", "fusion-uniform"]
+STAGE1 = ["global-cnn", "beat-mean", "fusion-mean", "fusion-uniform"]
+STAGE2 = ["beat-transformer", "beat-transformer-no-rr", "fusion-transformer"]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stage", type=int, choices=(1, 2), default=1)
     parser.add_argument("--checkpoint-dir", type=Path, default=ROOT / "checkpoints/approach_a")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "research/approach_a_stage1")
+    parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args()
+    args.output_dir = args.output_dir or ROOT / f"research/approach_a_stage{args.stage}"
+    names = STAGE1 + (STAGE2 if args.stage == 2 else [])
     args.output_dir.mkdir(parents=True, exist_ok=True)
     metadata = pd.read_csv(args.data_dir / "ptbxl_database.csv", index_col="ecg_id")
     runs, predictions, aggregate, per_class, provenance = {}, {}, [], [], {}
     reference = None
-    for name in NAMES:
+    for name in names:
         stem = f"a_{name}_qrs-v1_seed42"
         folder = args.checkpoint_dir / (stem + "_validation")
         run = json.loads((folder / "run.json").read_text())
@@ -63,13 +67,13 @@ def main():
             (args.checkpoint_dir / (stem + ".pt")).read_bytes()).hexdigest()}
     for field in ["seed", "normalization", "qrs_cache_sha256", "batch_size", "lr", "weight_decay",
                   "max_epochs", "patience", "torch_version"]:
-        if any(runs[name][field] != runs[NAMES[0]][field] for name in NAMES):
+        if any(runs[name][field] != runs[names[0]][field] for name in names):
             raise ValueError(f"Unmatched training setting: {field}")
     patient_ids = metadata.loc[reference.index, "patient_id"].to_numpy()
     _, group = np.unique(patient_ids, return_inverse=True)
     members = [np.flatnonzero(group == i) for i in range(group.max() + 1)]
     rng = np.random.default_rng(42)
-    samples = {name: [] for name in NAMES}
+    samples = {name: [] for name in names}
     for _ in tqdm(range(500), desc="Paired patient bootstrap", mininterval=1):
         index = np.concatenate([members[i] for i in rng.integers(0, len(members), len(members))])
         if any(len(np.unique(y[index, k])) != 2 for k in range(5)):
@@ -78,6 +82,11 @@ def main():
             samples[name].append(roc_auc_score(y[index], p[index], average="macro"))
     pairs = [("beat-mean", "global-cnn"), ("fusion-mean", "fusion-uniform"),
              ("fusion-mean", "beat-mean"), ("fusion-uniform", "global-cnn")]
+    if args.stage == 2:
+        pairs += [("beat-transformer", "beat-mean"),
+                  ("beat-transformer-no-rr", "beat-mean"),
+                  ("beat-transformer", "beat-transformer-no-rr"),
+                  ("fusion-transformer", "fusion-mean")]
     comparisons = []
     for a, b in pairs:
         delta = np.asarray(samples[a]) - np.asarray(samples[b])
@@ -86,15 +95,15 @@ def main():
             "delta_macro_auroc": runs[a]["validation"]["macro_auroc"] - runs[b]["validation"]["macro_auroc"],
             "ci95_low": float(low), "ci95_high": float(high)})
     summary = {"split": "fold9", "records": len(y), "patients": len(members),
-               "paired_bootstrap_samples": len(samples[NAMES[0]]), "checkpoint_provenance": provenance,
+               "paired_bootstrap_samples": len(samples[names[0]]), "checkpoint_provenance": provenance,
                "aggregate": aggregate, "comparisons": comparisons}
     (args.output_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     pd.DataFrame(aggregate).to_csv(args.output_dir / "comparison.csv", index=False)
     pd.DataFrame(comparisons).to_csv(args.output_dir / "paired_deltas.csv", index=False)
     pd.DataFrame(per_class).to_csv(args.output_dir / "class_metrics.csv", index=False)
 
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
-    for name in NAMES:
+    fig, axes = plt.subplots(1, 3, figsize=(17, 4.5))
+    for name in names:
         history = runs[name]["history"]
         epochs = [v["epoch"] for v in history]
         axes[0].plot(epochs, [v["train_loss"] for v in history], label=name)
@@ -104,9 +113,9 @@ def main():
     for ax, title in zip(axes, ["Train BCE", "Validation BCE", "Per-class AUROC"]):
         ax.set_title(title)
         ax.grid(alpha=.2)
-    axes[0].legend(fontsize=8)
+    axes[0].legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(args.output_dir / "stage1_comparison.png", dpi=180)
+    fig.savefig(args.output_dir / f"stage{args.stage}_comparison.png", dpi=180)
     plt.close(fig)
     print(pd.DataFrame(aggregate).to_string(index=False))
     print(pd.DataFrame(comparisons).to_string(index=False))

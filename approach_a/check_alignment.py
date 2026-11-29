@@ -1,0 +1,150 @@
+"""Measure fixed Beat-Mean reference/jitter sensitivity on validation fold 9."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import pandas as pd
+import torch
+from torch.utils.data import DataLoader, Dataset
+from tqdm.auto import tqdm
+from sklearn.metrics import roc_auc_score
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from approach_a.cache import PEAK_FILE, ROOT
+from approach_a.evaluate import move_batch, score_predictions
+from approach_a.models import ApproachAModel
+from approach_a.preprocessing import build_dataloaders, collate_records
+from approach_a.tokenization import AFTER, BEFORE, extract_windows
+
+
+def shifted_windows(raw, qrs500, scale_mv, offset):
+    """Keep the same original tokens for every offset in [-4,+4] at 100 Hz."""
+    if offset not in (-4, -2, 0, 2, 4):
+        raise ValueError("The alignment check uses only -40/-20/0/+20/+40 ms")
+    tokens = extract_windows(raw, qrs500, scale_mv)
+    centres = tokens["centres100"]
+    keep = (centres >= BEFORE + 4) & (centres + AFTER + 4 <= raw.shape[1])
+    selected = centres[keep] + offset
+    beats = np.empty((len(selected), 12, BEFORE + AFTER), dtype=np.float32)
+    for i, centre in enumerate(selected):
+        beats[i] = raw[:, centre - BEFORE:centre + AFTER] / scale_mv
+    # This experiment changes the crop, not the physiological RR/timestamp.
+    return beats, tokens["timing"][keep]
+
+
+class ShiftedValidation(Dataset):
+    def __init__(self, base, offset):
+        self.base, self.offset = base, offset
+
+    def __len__(self):
+        return len(self.base)
+
+    def __getitem__(self, index):
+        row = self.base[index]
+        raw = self.base.signals[self.base.signal_indices[index]]
+        peaks = self.base.records[str(row["ecg_id"])]["qrs500"]
+        beats, timing = shifted_windows(raw, peaks, self.base.normalization["scale_mv"], self.offset)
+        return {**row, "beats": torch.from_numpy(beats), "timing": torch.from_numpy(timing)}
+
+
+@torch.inference_mode()
+def predict(model, loader, device, description):
+    probabilities, labels, ids, counts = [], [], [], []
+    for batch in tqdm(loader, desc=description, mininterval=1, leave=False):
+        probabilities.append(model(move_batch(batch, device)).sigmoid().cpu().numpy())
+        labels.append(batch["labels"].numpy())
+        ids.extend(batch["ecg_id"])
+        counts.extend(batch["beat_mask"].sum(1).tolist())
+    return np.concatenate(probabilities), np.concatenate(labels), ids, counts
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkpoint", type=Path, default=ROOT / "checkpoints/approach_a/a_beat-mean_qrs-v1_seed42.pt")
+    parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
+    parser.add_argument("--cache-dir", type=Path, default=ROOT / "data/cache")
+    parser.add_argument("--local-cache-dir", type=Path, default=None)
+    parser.add_argument("--output-dir", type=Path, default=None)
+    args = parser.parse_args()
+    args.output_dir = args.output_dir or ROOT / "research/approach_a_alignment" / args.checkpoint.stem
+    torch.set_num_threads(4)
+    state = torch.load(args.checkpoint, map_location="cpu")
+    if state["model_name"] not in ("beat-mean", "beat-mean-jitter"):
+        raise ValueError("This crop-only check is defined for Beat-Mean reference/jitter models")
+    if hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest() != state["qrs_cache_sha256"]:
+        raise ValueError("Use the training QRS cache")
+    loaders, classes, manifest = build_dataloaders(args.data_dir, args.cache_dir, batch_size=64,
+        local_cache_dir=args.local_cache_dir, seed=state["seed"], normalization=state["normalization"])
+    if classes != state["classes"] or manifest != state["qrs_manifest"]:
+        raise ValueError("Checkpoint data configuration differs")
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = ApproachAModel(state["model_name"]).to(device).eval()
+    model.load_state_dict(state["model"])
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    base = loaders["val"].dataset
+    original, labels, ids, original_counts = predict(model, loaders["val"], device, "Original windows")
+    saved = pd.read_csv(args.checkpoint.parent / (args.checkpoint.stem + "_validation") / "validation_predictions.csv")
+    if saved.ecg_id.tolist() != ids or not np.array_equal(saved[["true_" + c for c in classes]], labels):
+        raise ValueError("Saved validation records/labels differ")
+    error = float(np.max(np.abs(saved[["p_" + c for c in classes]].to_numpy() - original)))
+    if error > 2e-5:
+        raise ValueError(f"Checkpoint does not reproduce predictions: {error}")
+    rows = [{"condition": "original", "offset_ms": None, "windows": sum(original_counts),
+             "records_without_beats": int((np.asarray(original_counts) == 0).sum()),
+             **score_predictions(labels, original)}]
+    same_counts, class_rows = None, []
+    for offset in (0, -4, -2, 2, 4):
+        loader = DataLoader(ShiftedValidation(base, offset), batch_size=64, collate_fn=collate_records)
+        p, y, condition_ids, counts = predict(model, loader, device, f"Offset {offset * 10:+d} ms")
+        if condition_ids != ids or not np.array_equal(y, labels):
+            raise ValueError("Perturbation changed validation records/labels")
+        if same_counts is None:
+            same_counts = counts
+        if counts != same_counts:
+            raise ValueError("Perturbation changed token counts")
+        rows.append({"condition": "matched_tokens", "offset_ms": offset * 10,
+                     "windows": sum(counts), "records_without_beats": int((np.asarray(counts) == 0).sum()),
+                     **score_predictions(y, p)})
+        frame = pd.DataFrame({"ecg_id": ids, "n_beats": counts})
+        for k, c in enumerate(classes):
+            frame["true_" + c], frame["p_" + c] = y[:, k], p[:, k]
+            class_rows.append({"offset_ms": offset * 10, "class": c,
+                               "auroc": float(roc_auc_score(y[:, k], p[:, k]))})
+        frame.to_csv(args.output_dir / f"offset_{offset * 10:+d}ms.csv", index=False)
+    pd.DataFrame(rows).to_csv(args.output_dir / "comparison.csv", index=False)
+    pd.DataFrame(class_rows).to_csv(args.output_dir / "class_auroc.csv", index=False)
+    (args.output_dir / "summary.json").write_text(json.dumps({
+        "split": "fold9", "records": len(ids), "model": state["model_name"], "seed": state["seed"],
+        "checkpoint_sha256": hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
+        "max_checkpoint_replay_error": error, "conditions": rows,
+        "interpretation": "Fixed weights, shared crop offset within each condition; no detector accuracy claim. "
+                          "Compare shifts with matched_tokens offset 0, not the unfiltered original. "
+                          "All validation records retained; no model fitting or fold 10 evaluation."
+    }, indent=2), encoding="utf-8")
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    matched = pd.DataFrame(rows).query("condition == 'matched_tokens'").sort_values("offset_ms")
+    axes[0].plot(matched.offset_ms, matched.macro_auroc, marker="o")
+    axes[0].set(title="Fixed Beat-Mean: matched-token crops", ylabel="Macro-AUROC")
+    for c, group in pd.DataFrame(class_rows).groupby("class", sort=False):
+        group = group.sort_values("offset_ms")
+        axes[1].plot(group.offset_ms, group.auroc, marker="o", label=c)
+    axes[1].set(title="Per-class sensitivity", ylabel="AUROC")
+    axes[1].legend(fontsize=8)
+    for ax in axes:
+        ax.set_xlabel("QRS crop offset (ms)")
+        ax.grid(alpha=.2)
+    fig.tight_layout()
+    fig.savefig(args.output_dir / "alignment.png", dpi=180)
+    plt.close(fig)
+    print(pd.DataFrame(rows).to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()

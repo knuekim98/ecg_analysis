@@ -5,7 +5,7 @@ from torch import nn
 from baseline.cnn_model import ECGCNN
 
 MODEL_NAMES = ("global-cnn", "beat-mean", "fusion-mean", "fusion-uniform",
-               "beat-transformer", "fusion-transformer", "beat-transformer-no-rr")
+               "beat-transformer", "fusion-transformer", "beat-transformer-no-rr", "beat-mean-jitter")
 
 
 class BeatEncoder(nn.Module):

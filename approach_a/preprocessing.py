@@ -6,7 +6,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from .cache import CLASSES, PEAK_FILE, ROOT, load_peak_cache, read_metadata
-from .tokenization import WINDOW, extract_windows, uniform_control
+from .tokenization import WINDOW, extract_windows, jitter_windows, uniform_control
 
 from baseline.cache_utils import load_signal_cache
 from baseline.normalization import fit_train_rms, normalize_signal
@@ -24,7 +24,8 @@ def seed_everything(seed):
 
 
 class BeatDataset(Dataset):
-    def __init__(self, frame, labels, signal_indices, signal_path, records, normalization, uniform=False):
+    def __init__(self, frame, labels, signal_indices, signal_path, records, normalization,
+                 uniform=False, jitter=0):
         self.frame = frame
         self.labels = labels
         self.signal_indices = signal_indices
@@ -33,6 +34,9 @@ class BeatDataset(Dataset):
         self.records = records
         self.normalization = normalization
         self.uniform = uniform
+        if jitter not in (0, 4) or (jitter and uniform):
+            raise ValueError("Use crop jitter 0 or 4, only with QRS-aligned windows")
+        self.jitter = jitter
 
     def __len__(self):
         return len(self.frame)
@@ -47,6 +51,9 @@ class BeatDataset(Dataset):
         scale = self.normalization["scale_mv"]
         token = (uniform_control(raw, record["n_complete"], scale) if self.uniform else
                  extract_windows(raw, record["qrs500"], scale))
+        if self.jitter:
+            offsets = np.random.randint(-self.jitter, self.jitter + 1, size=len(token["beats"]))
+            token = jitter_windows(raw, token, scale, offsets)
         return {"signal": torch.from_numpy(normalize_signal(raw, self.normalization)),
                 "beats": torch.from_numpy(token["beats"]), "timing": torch.from_numpy(token["timing"]),
                 "labels": torch.from_numpy(self.labels[index]), "ecg_id": ecg_id,
@@ -77,7 +84,7 @@ def collate_records(records):
 
 def build_dataloaders(data_dir=ROOT / "data/ptb-xl/1.0.3", cache_dir=ROOT / "data/cache",
                       local_cache_dir=None, batch_size=128, seed=42, num_workers=0,
-                      uniform=False, normalization=None):
+                      uniform=False, normalization=None, train_jitter=0):
     seed_everything(seed)
     metadata, frame, labels = read_metadata(data_dir)
     peaks = load_peak_cache(cache_dir / PEAK_FILE, metadata, frame)
@@ -96,7 +103,8 @@ def build_dataloaders(data_dir=ROOT / "data/ptb-xl/1.0.3", cache_dir=ROOT / "dat
     loaders = {}
     for name, keep in [("train", train_mask), ("val", ~train_mask)]:
         dataset = BeatDataset(frame.loc[keep], labels[keep], indices[keep], signals.filename,
-                              peaks["records"], normalization, uniform)
+                              peaks["records"], normalization, uniform,
+                              jitter=train_jitter if name == "train" else 0)
         loaders[name] = DataLoader(dataset, batch_size=batch_size, shuffle=name == "train",
                                     generator=generator if name == "train" else None, **options)
     return loaders, CLASSES, peaks["manifest"]

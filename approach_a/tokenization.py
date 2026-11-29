@@ -105,3 +105,17 @@ def uniform_control(signal100, count, scale_mv):
     if len(np.unique(centres)) != count:
         raise ValueError("Too many windows for unique uniform centres")
     return extract_windows(signal100, centres * 5, scale_mv)
+
+
+def jitter_windows(signal100, tokens, scale_mv, offsets100):
+    """Move training crops only; retain every original token and its QRS timing."""
+    offsets = np.asarray(offsets100)
+    if (offsets.shape != tokens["centres100"].shape or not np.issubdtype(offsets.dtype, np.integer)
+            or np.any(np.abs(offsets) > 4)):
+        raise ValueError("Use one integer crop offset per beat in [-4,4] at 100 Hz")
+    # Clip rare edge crops rather than deleting beats or padding the waveform.
+    centres = np.clip(tokens["centres100"] + offsets, BEFORE, 1000 - AFTER)
+    beats = np.empty_like(tokens["beats"])
+    for i, centre in enumerate(centres):
+        beats[i] = signal100[:, centre - BEFORE:centre + AFTER] / scale_mv
+    return {**tokens, "beats": beats}

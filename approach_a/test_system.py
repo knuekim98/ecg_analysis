@@ -12,10 +12,11 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from approach_a.cache import PEAK_FILE, load_peak_cache, peak_manifest, read_metadata
+from approach_a.check_alignment import shifted_windows
 from approach_a.evaluate import evaluate_model
 from approach_a.models import MODEL_NAMES, ApproachAModel
 from approach_a.preprocessing import build_dataloaders, collate_records
-from approach_a.tokenization import complete_mask
+from approach_a.tokenization import complete_mask, extract_windows, jitter_windows
 from approach_a.train import epoch_loss
 from baseline.cache_utils import cache_manifest, cache_name
 
@@ -35,6 +36,46 @@ def records():
 
 
 class SystemChecks(unittest.TestCase):
+    def test_training_jitter_preserves_timing_voltage_count_and_clips_edges(self):
+        raw = np.broadcast_to(np.arange(1000, dtype=np.float32), (12, 1000)).copy()
+        tokens = extract_windows(raw, np.array([30, 500, 950]) * 5, 2.)
+        moved = jitter_windows(raw, tokens, 2., np.array([4, 2, -4]))
+        np.testing.assert_array_equal(moved["beats"][:, 0, 0], np.array([4, 472, 916]) / 2)
+        for key in ("timing", "centres100"):
+            np.testing.assert_array_equal(moved[key], tokens[key])
+        clipped = jitter_windows(raw, tokens, 2., np.array([-4, 0, 4]))
+        np.testing.assert_array_equal(clipped["beats"], tokens["beats"])
+        empty = extract_windows(raw, [], 2.)
+        self.assertEqual(jitter_windows(raw, empty, 2., np.array([], dtype=int))["beats"].shape, (0, 12, 80))
+        with self.assertRaises(ValueError):
+            jitter_windows(raw, tokens, 2., np.array([5, 0, 0]))
+
+    def test_jitter_model_has_same_initial_weights_and_forward_as_reference(self):
+        torch.manual_seed(42)
+        reference = ApproachAModel("beat-mean").eval()
+        torch.manual_seed(42)
+        jitter = ApproachAModel("beat-mean-jitter").eval()
+        self.assertTrue(all(torch.equal(v, jitter.state_dict()[k]) for k, v in reference.state_dict().items()))
+        batch = collate_records(records()[:3])
+        with torch.no_grad():
+            torch.testing.assert_close(reference(batch), jitter(batch), rtol=0, atol=0)
+
+    def test_alignment_offsets_use_matched_tokens_and_preserve_voltage(self):
+        raw = np.broadcast_to(np.arange(1000, dtype=np.float32), (12, 1000)).copy()
+        # 30 and 950 are complete but cannot support both +/-40-ms shifts.
+        peaks = np.array([30, 34, 500, 946, 950]) * 5
+        reference_timing = None
+        for offset in (-4, -2, 0, 2, 4):
+            beats, timing = shifted_windows(raw, peaks, 2., offset)
+            self.assertEqual(beats.shape, (3, 12, 80))
+            np.testing.assert_array_equal(beats[:, 0, 0], (np.array([34, 500, 946]) + offset - 30) / 2)
+            if reference_timing is None:
+                reference_timing = timing
+            np.testing.assert_array_equal(timing, reference_timing)
+        beats, timing = shifted_windows(raw, [], 2., 0)
+        self.assertEqual(beats.shape, (0, 12, 80))
+        self.assertEqual(timing.shape, (0, 5))
+
     def test_no_rr_control_matches_parameters_and_ignores_only_rr_inputs(self):
         torch.manual_seed(42)
         full = ApproachAModel("beat-transformer").eval()
@@ -118,7 +159,9 @@ class SystemChecks(unittest.TestCase):
                     "source": "consensus" if qrs else "few_or_no_beats", "n_complete": int(complete_mask(qrs).sum())}
             (path / PEAK_FILE).write_text(json.dumps({"manifest": peak_manifest(m, frame), "records": peaks}))
             loaders, _, _ = build_dataloaders(path, path, batch_size=2,
-                normalization={"method": "train_rms_v1", "scale_mv": 2.0})
+                normalization={"method": "train_rms_v1", "scale_mv": 2.0}, train_jitter=4)
+            self.assertEqual(loaders["train"].dataset.jitter, 4)
+            self.assertEqual(loaders["val"].dataset.jitter, 0)
             batch = next(iter(loaders["val"]))
             self.assertEqual(batch["ecg_id"], [10])
             torch.testing.assert_close(batch["signal"], torch.ones(1, 12, 1000))

@@ -60,9 +60,10 @@ def main():
     args = parser.parse_args()
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0:
         parser.error("epochs, patience, batch size and learning rate must be positive")
+    jitter = 4 if args.model == "beat-mean-jitter" else 0
     loaders, classes, manifest = build_dataloaders(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
-        args.num_workers, uniform=args.model == "fusion-uniform")
+        args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = ApproachAModel(args.model).to(device)
     parameters = sum(p.numel() for p in model.parameters())
@@ -98,6 +99,8 @@ def main():
         progress.set_description(f"{args.model} {status} {epoch}/{args.epochs}", refresh=False)
     model.load_state_dict(best_state)
     settings = {"model_name": args.model, "classes": classes, "seed": args.seed,
+                "augmentation": {"train_qrs_crop_jitter_samples_100hz": jitter,
+                                 "validation_jitter_samples": 0},
                 "normalization": normalization, "qrs_manifest": manifest,
                 "qrs_cache_sha256": hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest(),
                 "batch_size": args.batch_size, "lr": args.lr, "weight_decay": .01,

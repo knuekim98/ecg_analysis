@@ -2,6 +2,8 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
+**Current step: [stage-2 results and alignment sensitivity](STAGE2_RESULTS.md).** The three Transformer variants did not exceed Beat-Mean (macro-AUROC 0.9291). A fixed-weight check found substantial sensitivity to +/-20/40 ms crop offsets. Use **`colab_stage3.ipynb`** next: one matched-capacity Beat-Mean control with train-only crop jitter, followed by inference-only alignment checks. Existing caches/checkpoints are preserved; no new waveform upload is required. The planned lead-input comparisons follow this robustness check.
+
 ## Files
 
 - `tokenization.py`: 500 Hz XQRS consensus and fixed 12×80 windows (−0.30/+0.50 seconds).
@@ -13,7 +15,9 @@ The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-
 - `check_cache.py`: verify every cached train/validation window without training.
 - `colab_train.ipynb`: Drive paths, packed cache loading and sequential training.
 - `colab_stage2.ipynb`: the next three runs after stage-1 review; reuses the same caches.
-- `analyze_results.py`: verify first-stage predictions and compute paired patient comparisons/plots.
+- `colab_stage3.ipynb`: train-only crop jitter control and fixed-weight alignment curves.
+- `check_alignment.py`: matched-token validation crop offsets; also verifies saved predictions.
+- `analyze_results.py`: verify stage-1/2 predictions and compute paired patient comparisons/plots.
 - `DESIGN.md`: model/input decisions and their limitations.
 
 ## Prepare QRS indices locally
@@ -53,7 +57,9 @@ Default first-stage runs:
 
 After comparing those results, select `beat-transformer` and `fusion-transformer` in the notebook for the temporal candidates. They use d=128, 2 layers, 4 heads and explicit RR/timestamp features. The uniform control never consumes timing features. Default seed is 42; the deferred 3-seed experiment is not run by this notebook.
 
-Stage 1 is complete: Beat-Mean reached validation macro-AUROC 0.9291 versus 0.9177 for Global CNN. The controlled QRS-aligned fusion exceeded uniform fusion by 0.00836 AUROC. See [analysis and next decisions](STAGE1_RESULTS.md). **Use `colab_stage2.ipynb` next** for `beat-transformer`, `beat-transformer-no-rr`, and `fusion-transformer`. No-RR retains timestamps but zeros explicit RR values/presence flags without changing model parameter counts. The stage-2 notebook preserves stage-1 files and creates `comparison_stage2_seed42.csv`.
+Stage 1 is complete: Beat-Mean reached validation macro-AUROC 0.9291 versus 0.9177 for Global CNN. The controlled QRS-aligned fusion exceeded uniform fusion by 0.00836 AUROC. See [stage-1 analysis](STAGE1_RESULTS.md). Stage 2 compared `beat-transformer`, `beat-transformer-no-rr`, and `fusion-transformer`. No-RR retains timestamps but zeros explicit RR values/presence flags without changing model parameter counts. The archived stage-2 notebook preserves stage-1 files and creates `comparison_stage2_seed42.csv`.
+
+Stage 3 trains `beat-mean-jitter` with the exact Beat-Mean architecture/parameter count/initialization rules. Each training token receives an independently sampled integer crop offset in [-4,+4] samples at 100 Hz, shared across its leads. Edge crops are clipped to valid boundaries; original token counts, RR/timestamps, physical voltage and window length are retained. Validation and checkpoint selection use original crops. Both fixed models are then evaluated at -40/-20/0/+20/+40 ms using the same original tokens that support every offset. All validation records remain included. This stress check does not measure detector accuracy. Checkpoints/validation/alignment outputs and stage-3 comparison CSVs go into `MyDrive/ecg_checkpoints/approach_a/`.
 
 All candidates start from scratch. Defaults are batch 128, AdamW lr=3e-4, weight decay 0.01, max 20 epochs, patience 5, no MixUp. Losses are averaged over records (including the final small batch). The global reference is rerun through this same loop to avoid differences in epoch selection caused by the baseline runner's batch-averaged losses.
 
@@ -93,3 +99,12 @@ The QRS cache hash must match training. Preserve the cache JSON when sharing che
 ```
 
 Tests cover padding invariance, all-missing inputs, valid-only beat encoding, gradient connectivity without optimizer steps, record/cache alignment, saved scaling and complete validation exports. Local model fitting is not part of these checks.
+
+Reproduce stage-2 statistics and the original fixed-weight robustness check:
+
+```bash
+python approach_a/analyze_results.py --stage 2
+python approach_a/check_alignment.py --output-dir research/approach_a_stage2/alignment
+```
+
+These commands perform validation analysis/inference only. For the new run use `colab_stage3.ipynb`; it saves `a_beat-mean-jitter_qrs-v1_seed42.pt`. Keep the original Beat-Mean checkpoint and its validation folder on Drive for the paired alignment comparison. Seed, worker count and software/device conditions should be held fixed for reproducibility.
