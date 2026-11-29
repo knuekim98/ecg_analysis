@@ -1,4 +1,4 @@
-"""Pack local PTB-XL WFDB records into one reusable NumPy array."""
+"""Pack physical-unit PTB-XL records locally; upload .npy and .json to Drive."""
 import argparse
 from pathlib import Path
 
@@ -17,10 +17,9 @@ def main():
     args = parser.parse_args()
 
     metadata = pd.read_csv(args.data_dir / "ptbxl_database.csv", index_col="ecg_id")
-    _, cache_path = prepare_signal_cache(
-        metadata, args.data_dir, args.sampling_rate, args.output_dir, None
-    )
+    cache_path = prepare_signal_cache(metadata, args.data_dir, args.sampling_rate, args.output_dir)
     print(f"Cache ready: {cache_path}")
+    print(f"Upload metadata too: {cache_path.with_suffix('.json')}")
 
 
 if __name__ == "__main__":

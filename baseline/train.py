@@ -114,15 +114,19 @@ def main():
         args.data_dir, args.batch_size, args.sampling_rate, args.seed,
         args.num_workers, args.cache_dir, args.local_cache_dir,
     )
+    normalization = loaders["train"].dataset.normalization
+    print("preprocessing:", normalization)
+    settings = {"classes": classes, "sampling_rate": args.sampling_rate, "seed": args.seed,
+                "normalization": normalization, "batch_size": args.batch_size,
+                "lr": args.lr, "epochs": args.epochs, "patience": args.patience}
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     if args.model == "cnn":
         model = ECGCNN(len(classes)).to(device)
         fit(model, loaders["train"], loaders["val"], device, args.epochs,
             args.patience, args.lr, "CNN")
-        checkpoint = args.output_dir / f"cnn_superdiag5_{args.sampling_rate}hz.pt"
-        torch.save({"model": model.state_dict(), "classes": classes,
-                    "sampling_rate": args.sampling_rate, "seed": args.seed}, checkpoint)
+        checkpoint = args.output_dir / f"cnn_superdiag5_{args.sampling_rate}hz_train-rms-v1.pt"
+        torch.save({"model": model.state_dict(), **settings}, checkpoint)
     else:
         autoencoder = ECGAutoencoder().to(device)
         fit(autoencoder, loaders["train"], loaders["val"], device, args.epochs,
@@ -131,12 +135,11 @@ def main():
         fit(transformer, loaders["train"], loaders["val"], device, args.epochs,
             args.patience, args.lr, "Transformer", mixup_alpha=args.mixup_alpha)
         checkpoint = args.output_dir / (
-            f"ae_tf_superdiag5_{args.sampling_rate}hz_mixup{args.mixup_alpha:g}.pt"
+            f"ae_tf_superdiag5_{args.sampling_rate}hz_mixup{args.mixup_alpha:g}_train-rms-v1.pt"
         )
         torch.save({"autoencoder": autoencoder.state_dict(),
-                    "transformer": transformer.state_dict(), "classes": classes,
-                    "sampling_rate": args.sampling_rate, "mixup_alpha": args.mixup_alpha,
-                    "seed": args.seed}, checkpoint)
+                    "transformer": transformer.state_dict(), "mixup_alpha": args.mixup_alpha,
+                    **settings}, checkpoint)
         model = transformer
 
     print("validation:", validation_metrics(model, loaders["val"], device))

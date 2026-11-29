@@ -1,74 +1,94 @@
-"""Create a reusable packed signal array from PTB-XL WFDB records."""
+"""Versioned physical-unit ECG caches; training only loads prepared files."""
+import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
 from tqdm.auto import tqdm
-import wfdb
+
+LEADS = ["I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6"]
 
 
-def prepare_signal_cache(metadata, data_dir, sampling_rate, cache_dir, local_cache_dir=None):
-    samples = 1000 if sampling_rate == 100 else 5000
+def cache_name(sampling_rate):
+    return f"ptbxl_{sampling_rate}hz_raw_mv_v1.npy"
+
+
+def cache_manifest(metadata, sampling_rate):
+    column = "filename_lr" if sampling_rate == 100 else "filename_hr"
+    records = json.dumps([(str(i), str(value)) for i, value in metadata[column].items()],
+                         separators=(",", ":")).encode("utf-8")
+    return {"schema": "raw_mv_v1", "units": "mV", "leads": LEADS,
+            "sampling_rate": sampling_rate, "dtype": "float32",
+            "shape": [len(metadata), 12, sampling_rate * 10],
+            "record_order_sha256": hashlib.sha256(records).hexdigest()}
+
+
+def valid_cache(path, expected):
+    try:
+        if json.loads(path.with_suffix(".json").read_text(encoding="utf-8")) != expected:
+            return False
+        cached = np.load(path, mmap_mode="r")
+        return list(cached.shape) == expected["shape"] and cached.dtype == np.float32
+    except (OSError, ValueError):
+        return False
+
+
+def prepare_signal_cache(metadata, data_dir, sampling_rate, cache_dir):
+    """Run locally once, then upload both the .npy and .json to Drive."""
+    import wfdb
+
+    cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
-    if local_cache_dir is not None:
-        local_cache_dir.mkdir(parents=True, exist_ok=True)
-    persistent = cache_dir / f"ptbxl_{sampling_rate}hz_f32.npy"
-    shape = (len(metadata), 12, samples)
-
-    def valid_cache(path):
-        if not path.exists():
-            return False
-        try:
-            cached = np.load(path, mmap_mode="r")
-            valid = cached.shape == shape and cached.dtype == np.float32
-            del cached
-            return valid
-        except (OSError, ValueError):
-            return False
-
-    local = local_cache_dir / persistent.name if local_cache_dir is not None else None
-    persistent_valid = valid_cache(persistent)
-    local_valid = valid_cache(local) if local is not None else False
-    built_local = False
-
-    if not persistent_valid:
-        # Build on local disk, then write one large file back to Drive.
-        target = local if local is not None else persistent
-        partial = target.with_suffix(".partial.npy")
+    target = cache_dir / cache_name(sampling_rate)
+    expected = cache_manifest(metadata, sampling_rate)
+    if valid_cache(target, expected):
+        return target
+    if target.exists() or target.with_suffix(".json").exists():
+        raise ValueError(f"Invalid cache pair: {target}. Use a new output folder to rebuild.")
+    partial = target.with_suffix(".partial.npy")
+    signals = np.lib.format.open_memmap(partial, mode="w+", dtype=np.float32,
+                                      shape=tuple(expected["shape"]))
+    column = "filename_lr" if sampling_rate == 100 else "filename_hr"
+    try:
+        for i, (_, row) in enumerate(tqdm(metadata.iterrows(), total=len(metadata),
+                                        desc="Packing raw ECGs (mV)")):
+            signal, fields = wfdb.rdsamp(str(Path(data_dir) / row[column]))
+            if ([lead.upper() for lead in fields["sig_name"]] != LEADS
+                    or any(unit != "mV" for unit in fields["units"])
+                    or fields["fs"] != sampling_rate):
+                raise ValueError(f"Unexpected leads, units or sampling rate: {row[column]}")
+            if signal.shape != (sampling_rate * 10, 12) or not np.isfinite(signal).all():
+                raise ValueError(f"Invalid waveform: {row[column]}")
+            signals[i] = signal.T
+        signals.flush()
+    except BaseException:
+        del signals
         partial.unlink(missing_ok=True)
-        signals = np.lib.format.open_memmap(partial, mode="w+", dtype=np.float32, shape=shape)
-        file_col = "filename_lr" if sampling_rate == 100 else "filename_hr"
-        try:
-            for i, (_, row) in enumerate(tqdm(metadata.iterrows(), total=len(metadata), desc="Caching ECGs from Drive")):
-                signal, _ = wfdb.rdsamp(str(data_dir / row[file_col]))
-                signal = np.nan_to_num(signal.astype(np.float32))
-                signal = (signal - signal.mean(axis=0, keepdims=True)) / (signal.std(axis=0, keepdims=True) + 1e-6)
-                signals[i] = signal.T
-            signals.flush()
-            del signals
-            partial.replace(target)
-            built_local = local is not None
-        except Exception:
-            del signals
-            partial.unlink(missing_ok=True)
-            raise
+        raise
+    del signals
+    partial.replace(target)
+    target.with_suffix(".json").write_text(json.dumps(expected, indent=2), encoding="utf-8")
+    return target
 
-        if local is not None:
-            drive_partial = persistent.with_suffix(".partial.npy")
-            with local.open("rb") as src, drive_partial.open("wb") as dst:
-                with tqdm(total=local.stat().st_size, unit="B", unit_scale=True,
-                          desc="Saving packed cache to Drive") as bar:
-                    while chunk := src.read(8 * 1024 * 1024):
-                        dst.write(chunk)
-                        bar.update(len(chunk))
-            drive_partial.replace(persistent)
 
+def load_signal_cache(metadata, sampling_rate, cache_dir, local_cache_dir=None):
+    expected = cache_manifest(metadata, sampling_rate)
+    source = Path(cache_dir) / cache_name(sampling_rate)
+    if not valid_cache(source, expected):
+        raise ValueError(f"Missing/incompatible raw cache: {source}. Prepare it locally with "
+                         "baseline/prepare_cache.py and upload the .npy and .json together.")
+    target = source
     if local_cache_dir is not None:
-        if not built_local and not local_valid:
-            with persistent.open("rb") as src, local.open("wb") as dst:
-                with tqdm(total=persistent.stat().st_size, unit="B", unit_scale=True,
-                          desc="Loading cached array to Colab") as bar:
+        target = Path(local_cache_dir) / source.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not valid_cache(target, expected):
+            partial = target.with_suffix(".partial.npy")
+            with source.open("rb") as src, partial.open("wb") as dst:
+                with tqdm(total=source.stat().st_size, unit="B", unit_scale=True,
+                          desc="Copying packed raw cache to local disk") as bar:
                     while chunk := src.read(8 * 1024 * 1024):
                         dst.write(chunk)
                         bar.update(len(chunk))
-        return np.load(local, mmap_mode="r"), local
-    return np.load(persistent, mmap_mode="r"), persistent
+            partial.replace(target)
+            target.with_suffix(".json").write_text(json.dumps(expected, indent=2), encoding="utf-8")
+    return np.load(target, mmap_mode="r")

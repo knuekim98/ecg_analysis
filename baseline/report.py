@@ -29,11 +29,14 @@ def main():
 
     seed_everything(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    state = torch.load(args.checkpoint, map_location=device, weights_only=False)
+    if state["sampling_rate"] != args.sampling_rate:
+        raise ValueError("Sampling rate must match the checkpoint")
     loaders, classes = build_dataloaders(
         args.data_dir, batch_size=64, sampling_rate=args.sampling_rate, seed=args.seed,
         cache_dir=args.cache_dir, local_cache_dir=args.local_cache_dir,
+        normalization=state.get("normalization", {"method": "record_zscore"}),
     )
-    state = torch.load(args.checkpoint, map_location=device, weights_only=False)
     if state["classes"] != classes:
         raise ValueError(f"Checkpoint labels {state['classes']} do not match dataset labels {classes}")
 
@@ -56,7 +59,7 @@ def main():
     signal = x[0].numpy()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    prefix = args.model.replace("-", "_")
+    prefix = args.checkpoint.stem
     (args.output_dir / f"{prefix}_architecture.txt").write_text(architecture, encoding="utf-8")
     fig, axes = plt.subplots(12, 1, figsize=(14, 12), sharex=True)
     time = np.arange(signal.shape[1]) / args.sampling_rate

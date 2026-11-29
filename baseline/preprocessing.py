@@ -9,11 +9,12 @@ import numpy as np
 import pandas as pd
 import torch
 from torch.utils.data import DataLoader, Dataset
-import wfdb
-from cache_utils import prepare_signal_cache
+from cache_utils import load_signal_cache
+from normalization import fit_train_rms, normalize_signal
 
 SEED = 42
 DATA_DIR = Path(__file__).resolve().parents[1] / "data/ptb-xl/1.0.3"
+CACHE_DIR = Path(__file__).resolve().parents[1] / "data/cache"
 SUPERCLASSES = ["CD", "HYP", "MI", "NORM", "STTC"]
 
 
@@ -30,32 +31,21 @@ def seed_everything(seed: int = SEED) -> None:
 
 
 class PTBXLDataset(Dataset):
-    """Reads WFDB records on demand; labels are multi-hot diagnostic classes."""
-    def __init__(self, frame: pd.DataFrame, data_dir: Path, label_names: list[str],
-                 code_to_class: dict[str, str], sampling_rate: int = 100,
-                 signals=None, signal_indices=None):
+    """Read physical-unit cached records and apply the checkpoint's scaling."""
+    def __init__(self, frame, label_names, code_to_class, signals, signal_indices, normalization):
         self.frame = frame.reset_index(drop=True)
-        self.data_dir = data_dir
         self.label_names = label_names
         self.code_to_class = code_to_class
-        self.sampling_rate = sampling_rate
-        self.file_col = "filename_lr" if sampling_rate == 100 else "filename_hr"
         self.signals = signals
         self.signal_indices = signal_indices
+        self.normalization = normalization
 
     def __len__(self):
         return len(self.frame)
 
     def __getitem__(self, index):
         row = self.frame.iloc[index]
-        if self.signals is None:
-            signal, _ = wfdb.rdsamp(str(self.data_dir / row[self.file_col]))
-            # [time, leads] -> [leads, time]; per-record normalization is fit-free.
-            signal = np.nan_to_num(signal.astype(np.float32))
-            signal = (signal - signal.mean(axis=0, keepdims=True)) / (signal.std(axis=0, keepdims=True) + 1e-6)
-            signal = signal.T.copy()
-        else:
-            signal = np.asarray(self.signals[self.signal_indices[index]], dtype=np.float32)
+        signal = normalize_signal(self.signals[self.signal_indices[index]], self.normalization)
         codes = ast.literal_eval(row["scp_codes"])
         labels = np.zeros(len(self.label_names), dtype=np.float32)
         for code in codes:
@@ -70,7 +60,8 @@ class PTBXLDataset(Dataset):
 
 def build_dataloaders(data_dir: Path = DATA_DIR, batch_size: int = 64,
                       sampling_rate: int = 100, seed: int = SEED, num_workers: int = 0,
-                      cache_dir: Path | None = None, local_cache_dir: Path | None = None):
+                      cache_dir: Path | None = None, local_cache_dir: Path | None = None,
+                      normalization: dict | None = None):
     """Use folds 1-8 for training and 9 for validation; leave fold 10 untouched."""
     seed_everything(seed)
     metadata = pd.read_csv(data_dir / "ptbxl_database.csv", index_col="ecg_id")
@@ -84,18 +75,14 @@ def build_dataloaders(data_dir: Path = DATA_DIR, batch_size: int = 64,
     )
     metadata = metadata[labeled]
 
-    signals = None
-    signal_indices = None
-    if cache_dir is not None:
-        signals, _ = prepare_signal_cache(all_metadata, data_dir, sampling_rate,
-                                          Path(cache_dir), Path(local_cache_dir) if local_cache_dir else None)
-        signal_indices = all_metadata.index.get_indexer
-
     train_df = metadata[metadata.strat_fold <= 8]
     val_df = metadata[metadata.strat_fold == 9]
+    signals = load_signal_cache(all_metadata, sampling_rate, cache_dir or CACHE_DIR, local_cache_dir)
+    signal_indices = all_metadata.index.get_indexer
+    if normalization is None:
+        normalization = fit_train_rms(signals, signal_indices(train_df.index))
     def ds(df):
-        indices = signal_indices(df.index) if signals is not None else None
-        return PTBXLDataset(df, data_dir, classes, code_to_class, sampling_rate, signals, indices)
+        return PTBXLDataset(df, classes, code_to_class, signals, signal_indices(df.index), normalization)
     generator = torch.Generator().manual_seed(seed)
     loader_options = {
         "num_workers": num_workers,
