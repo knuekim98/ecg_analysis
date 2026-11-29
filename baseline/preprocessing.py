@@ -14,6 +14,7 @@ from cache_utils import prepare_signal_cache
 
 SEED = 42
 DATA_DIR = Path(__file__).resolve().parents[1] / "data/ptb-xl/1.0.3"
+SUPERCLASSES = ["CD", "HYP", "MI", "NORM", "STTC"]
 
 
 def seed_everything(seed: int = SEED) -> None:
@@ -70,24 +71,28 @@ class PTBXLDataset(Dataset):
 def build_dataloaders(data_dir: Path = DATA_DIR, batch_size: int = 64,
                       sampling_rate: int = 100, seed: int = SEED, num_workers: int = 0,
                       cache_dir: Path | None = None, local_cache_dir: Path | None = None):
-    """Use official strat_fold 1–8/9/10 (~80/10/10), patient-disjoint."""
+    """Use folds 1-8 for training and 9 for validation; leave fold 10 untouched."""
     seed_everything(seed)
     metadata = pd.read_csv(data_dir / "ptbxl_database.csv", index_col="ecg_id")
+    all_metadata = metadata
     statements = pd.read_csv(data_dir / "scp_statements.csv", index_col=0)
     diagnostic = statements[statements["diagnostic"] == 1]
     code_to_class = diagnostic["diagnostic_class"].dropna().astype(str).to_dict()
-    classes = sorted(set(code_to_class.values()) - {"NORM"})
+    classes = SUPERCLASSES
+    labeled = metadata["scp_codes"].map(
+        lambda value: any(code_to_class.get(code) in classes for code in ast.literal_eval(value))
+    )
+    metadata = metadata[labeled]
 
     signals = None
     signal_indices = None
     if cache_dir is not None:
-        signals, _ = prepare_signal_cache(metadata, data_dir, sampling_rate,
+        signals, _ = prepare_signal_cache(all_metadata, data_dir, sampling_rate,
                                           Path(cache_dir), Path(local_cache_dir) if local_cache_dir else None)
-        signal_indices = metadata.index.get_indexer
+        signal_indices = all_metadata.index.get_indexer
 
     train_df = metadata[metadata.strat_fold <= 8]
     val_df = metadata[metadata.strat_fold == 9]
-    test_df = metadata[metadata.strat_fold == 10]
     def ds(df):
         indices = signal_indices(df.index) if signals is not None else None
         return PTBXLDataset(df, data_dir, classes, code_to_class, sampling_rate, signals, indices)
@@ -101,7 +106,6 @@ def build_dataloaders(data_dir: Path = DATA_DIR, batch_size: int = 64,
         "train": DataLoader(ds(train_df), batch_size=batch_size, shuffle=True,
                             generator=generator, **loader_options),
         "val": DataLoader(ds(val_df), batch_size=batch_size, shuffle=False, **loader_options),
-        "test": DataLoader(ds(test_df), batch_size=batch_size, shuffle=False, **loader_options),
     }
     return loaders, classes
 
