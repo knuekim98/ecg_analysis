@@ -44,13 +44,14 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
     return total / count
 
 
-def main():
+def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=MODEL_NAMES, default="beat-mean")
+    parser.add_argument("--model", choices=model_names,
+                        default="beat-mean" if family == "a" else model_names[0])
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
     parser.add_argument("--cache-dir", type=Path, default=ROOT / "data/cache")
     parser.add_argument("--local-cache-dir", type=Path, default=None)
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "checkpoints/approach_a")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / f"checkpoints/approach_{family}")
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--patience", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=128)
@@ -65,7 +66,7 @@ def main():
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = ApproachAModel(args.model).to(device)
+    model = model_class(args.model).to(device)
     parameters = sum(p.numel() for p in model.parameters())
     normalization = loaders["train"].dataset.normalization
     print(f"{args.model}: device={device}, parameters={parameters:,}, normalization={normalization}", flush=True)
@@ -98,7 +99,7 @@ def main():
         status = "early stop" if stale >= args.patience else "done"
         progress.set_description(f"{args.model} {status} {epoch}/{args.epochs}", refresh=False)
     model.load_state_dict(best_state)
-    settings = {"model_name": args.model, "classes": classes, "seed": args.seed,
+    settings = {"family": family, "model_name": args.model, "classes": classes, "seed": args.seed,
                 "augmentation": {"train_qrs_crop_jitter_samples_100hz": jitter,
                                  "validation_jitter_samples": 0},
                 "normalization": normalization, "qrs_manifest": manifest,
@@ -108,7 +109,7 @@ def main():
                 "parameters": parameters, "training_seconds": time.perf_counter() - started,
                 "history": history, "torch_version": str(torch.__version__)}
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint = args.output_dir / f"a_{args.model}_qrs-v1_seed{args.seed}.pt"
+    checkpoint = args.output_dir / f"{family}_{args.model}_qrs-v1_seed{args.seed}.pt"
     torch.save({"model": best_state, **settings}, checkpoint)
     report_dir = checkpoint.parent / (checkpoint.stem + "_validation")
     metrics = evaluate_model(model, loaders["val"], device, report_dir, show_progress=False)

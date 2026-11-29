@@ -73,7 +73,7 @@ def evaluate_model(model, loader, device, output_dir, show_progress=True):
     return metrics
 
 
-def main():
+def main(model_class=ApproachAModel):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
@@ -96,7 +96,7 @@ def main():
     if manifest != state["qrs_manifest"]:
         raise ValueError("Checkpoint tokenization settings differ")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = ApproachAModel(state["model_name"]).to(device)
+    model = model_class(state["model_name"]).to(device)
     model.load_state_dict(state["model"])
     evaluate_model(model, loaders["val"], device,
                    args.output_dir or args.checkpoint.parent / (args.checkpoint.stem + "_validation"))

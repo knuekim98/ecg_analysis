@@ -2,7 +2,7 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
-**Next: [stage-4 beat aggregation](STAGE4_PLAN.md), using `colab_stage4.ipynb`.** Keep Beat-Mean-Jitter (validation macro-AUROC 0.93118/Fmax 0.80697) and train two lightweight gated attention pooling candidates with the same encoder, jitter and training recipe. One shares beat weights across diagnoses; the other learns diagnosis-specific weights. No XResNet control is built; literature scores are context, not fixed pass/fail targets. If pooling does not help, proceed to lead modelling (B) with the current system.
+**Stage 4 is complete: [results](STAGE4_RESULTS.md).** Class-Attention has the highest unshifted validation point estimate (macro-AUROC 0.93170/Fmax 0.80849), while Mean-Jitter retains better HYP and crop-shift scores. The small overall difference has a paired patient interval spanning zero. Preserve both models. Next use **[Approach B](../approach_b/README.md), `approach_b/colab_train.ipynb`**, to change lead input/weighting while retaining the class-attention backbone. No XResNet control is built and literature scores remain context rather than fixed targets.
 
 ## Files
 

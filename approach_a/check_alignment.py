@@ -61,18 +61,21 @@ def predict(model, loader, device, description):
     return np.concatenate(probabilities), np.concatenate(labels), ids, counts
 
 
-def main():
+def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-jitter") + ATTENTION_NAMES,
+         family="a"):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", type=Path, default=ROOT / "checkpoints/approach_a/a_beat-mean_qrs-v1_seed42.pt")
+    default_name = "beat-mean" if family == "a" else supported_names[0]
+    parser.add_argument("--checkpoint", type=Path, default=ROOT / f"checkpoints/approach_{family}" /
+                        f"{family}_{default_name}_qrs-v1_seed42.pt")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
     parser.add_argument("--cache-dir", type=Path, default=ROOT / "data/cache")
     parser.add_argument("--local-cache-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args()
-    args.output_dir = args.output_dir or ROOT / "research/approach_a_alignment" / args.checkpoint.stem
+    args.output_dir = args.output_dir or ROOT / f"research/approach_{family}_alignment" / args.checkpoint.stem
     torch.set_num_threads(4)
     state = torch.load(args.checkpoint, map_location="cpu")
-    if state["model_name"] not in ("beat-mean", "beat-mean-jitter") + ATTENTION_NAMES:
+    if state["model_name"] not in supported_names:
         raise ValueError("This crop-only check is defined for beat mean/attention models")
     if hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest() != state["qrs_cache_sha256"]:
         raise ValueError("Use the training QRS cache")
@@ -81,7 +84,7 @@ def main():
     if classes != state["classes"] or manifest != state["qrs_manifest"]:
         raise ValueError("Checkpoint data configuration differs")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = ApproachAModel(state["model_name"]).to(device).eval()
+    model = model_class(state["model_name"]).to(device).eval()
     model.load_state_dict(state["model"])
     args.output_dir.mkdir(parents=True, exist_ok=True)
     base = loaders["val"].dataset
