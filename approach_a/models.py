@@ -5,7 +5,7 @@ from torch import nn
 from baseline.cnn_model import ECGCNN
 
 MODEL_NAMES = ("global-cnn", "beat-mean", "fusion-mean", "fusion-uniform",
-               "beat-transformer", "fusion-transformer")
+               "beat-transformer", "fusion-transformer", "beat-transformer-no-rr")
 
 
 class BeatEncoder(nn.Module):
@@ -59,7 +59,8 @@ class ApproachAModel(nn.Module):
         if name == "global-cnn":
             self.global_model = ECGCNN(num_classes)
             return
-        self.local = BeatBranch(temporal=name.endswith("transformer"))
+        self.local = BeatBranch(temporal="transformer" in name)
+        self.no_rr = name.endswith("-no-rr")
         self.fusion = name.startswith("fusion")
         if self.fusion:
             self.global_encoder = ECGCNN(num_classes).features
@@ -72,7 +73,11 @@ class ApproachAModel(nn.Module):
     def forward(self, batch):
         if self.name == "global-cnn":
             return self.global_model(batch["signal"])
-        local, present = self.local(batch["beats"], batch["timing"], batch["beat_mask"])
+        timing = batch["timing"]
+        if self.no_rr:
+            # Matched parameter count/init; remove explicit RR and its presence flags only.
+            timing = timing * timing.new_tensor([0, 0, 1, 0, 0])
+        local, present = self.local(batch["beats"], timing, batch["beat_mask"])
         if self.fusion:
             global_features = self.global_encoder(batch["signal"])
             return self.head(torch.cat([global_features, local, present[:, None].to(local.dtype)], dim=1))

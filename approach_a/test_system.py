@@ -16,6 +16,7 @@ from approach_a.evaluate import evaluate_model
 from approach_a.models import MODEL_NAMES, ApproachAModel
 from approach_a.preprocessing import build_dataloaders, collate_records
 from approach_a.tokenization import complete_mask
+from approach_a.train import epoch_loss
 from baseline.cache_utils import cache_manifest, cache_name
 
 torch.set_num_threads(1)
@@ -34,6 +35,40 @@ def records():
 
 
 class SystemChecks(unittest.TestCase):
+    def test_no_rr_control_matches_parameters_and_ignores_only_rr_inputs(self):
+        torch.manual_seed(42)
+        full = ApproachAModel("beat-transformer").eval()
+        torch.manual_seed(42)
+        no_rr = ApproachAModel("beat-transformer-no-rr").eval()
+        self.assertTrue(all(torch.equal(v, no_rr.state_dict()[k]) for k, v in full.state_dict().items()))
+        batch = collate_records(records()[:3])
+        batch["timing"] = torch.rand_like(batch["timing"])
+        altered = dict(batch)
+        altered["timing"] = batch["timing"].clone()
+        altered["timing"][:, :, [0, 1, 3, 4]] += 10
+        with torch.no_grad():
+            torch.testing.assert_close(no_rr(batch), no_rr(altered))
+            self.assertGreater(float((full(batch) - full(altered)).abs().max()), 1e-4)
+
+    def test_shared_progress_counts_batches_and_preserves_weighted_validation_loss(self):
+        from unittest.mock import Mock
+
+        class ConstantModel(torch.nn.Module):
+            def forward(self, batch):
+                return torch.full_like(batch["labels"], -0.7)
+
+        loader = DataLoader(records(), batch_size=4, collate_fn=collate_records)
+        progress, postfix = Mock(), {"train": "0.1234"}
+        criterion = torch.nn.BCEWithLogitsLoss()
+        value = epoch_loss(ConstantModel(), loader, torch.device("cpu"), criterion,
+                            progress=progress, postfix=postfix)
+        expected = criterion(torch.full((10, 5), -.7), torch.stack([r["labels"] for r in records()])).item()
+        self.assertAlmostEqual(value, expected, places=6)
+        self.assertEqual(progress.update.call_count, 3)
+        self.assertEqual(postfix["train"], "0.1234")
+        self.assertEqual(postfix["val"], f"{value:.4f}")
+        self.assertTrue(all(call.kwargs == {"refresh": False} for call in progress.set_postfix.call_args_list))
+
     def test_models_ignore_padding_and_handle_all_missing_rows(self):
         batch = collate_records(records()[:3])
         padded = dict(batch)

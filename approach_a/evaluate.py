@@ -34,10 +34,11 @@ def score_predictions(labels, probabilities):
 
 
 @torch.inference_mode()
-def evaluate_model(model, loader, device, output_dir):
+def evaluate_model(model, loader, device, output_dir, show_progress=True):
     model.eval()
     labels, probabilities, ids, sources, counts = [], [], [], [], []
-    for batch in tqdm(loader, desc="Validation predictions", leave=False):
+    for batch in tqdm(loader, desc="Validation predictions", leave=False, mininterval=1,
+                       disable=not show_progress):
         probabilities.append(model(move_batch(batch, device)).sigmoid().cpu().numpy())
         labels.append(batch["labels"].numpy())
         ids.extend(batch["ecg_id"])

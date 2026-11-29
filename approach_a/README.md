@@ -7,11 +7,13 @@ The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-
 - `tokenization.py`: 500 Hz XQRS consensus and fixed 12×80 windows (−0.30/+0.50 seconds).
 - `prepare_cache.py`, `cache.py`: compact, resumable QRS cache with record/configuration checks.
 - `preprocessing.py`: raw cache loading, train-only scaling, window construction, batch padding/masks.
-- `models.py`: the six candidates below; the archived CNN extractor is reused for global features.
+- `models.py`: candidate models and the matched no-RR control; the archived CNN extractor is reused for global features.
 - `train.py`: AdamW/BCE, tqdm, early stopping by validation BCE, checkpoints and metrics.
 - `evaluate.py`: standalone validation evaluation with the saved scale and exact QRS cache.
 - `check_cache.py`: verify every cached train/validation window without training.
 - `colab_train.ipynb`: Drive paths, packed cache loading and sequential training.
+- `colab_stage2.ipynb`: the next three runs after stage-1 review; reuses the same caches.
+- `analyze_results.py`: verify first-stage predictions and compute paired patient comparisons/plots.
 - `DESIGN.md`: model/input decisions and their limitations.
 
 ## Prepare QRS indices locally
@@ -51,7 +53,11 @@ Default first-stage runs:
 
 After comparing those results, select `beat-transformer` and `fusion-transformer` in the notebook for the temporal candidates. They use d=128, 2 layers, 4 heads and explicit RR/timestamp features. The uniform control never consumes timing features. Default seed is 42; the deferred 3-seed experiment is not run by this notebook.
 
+Stage 1 is complete: Beat-Mean reached validation macro-AUROC 0.9291 versus 0.9177 for Global CNN. The controlled QRS-aligned fusion exceeded uniform fusion by 0.00836 AUROC. See [analysis and next decisions](STAGE1_RESULTS.md). **Use `colab_stage2.ipynb` next** for `beat-transformer`, `beat-transformer-no-rr`, and `fusion-transformer`. No-RR retains timestamps but zeros explicit RR values/presence flags without changing model parameter counts. The stage-2 notebook preserves stage-1 files and creates `comparison_stage2_seed42.csv`.
+
 All candidates start from scratch. Defaults are batch 128, AdamW lr=3e-4, weight decay 0.01, max 20 epochs, patience 5, no MixUp. Losses are averaged over records (including the final small batch). The global reference is rerun through this same loop to avoid differences in epoch selection caused by the baseline runner's batch-averaged losses.
+
+Training uses one updating tqdm bar per model, refreshed at most about once a second, with epoch, train/val phase, running mean losses, best validation loss/epoch and ETA. Per-epoch print lines are replaced by the saved history in `run.json`.
 
 Individual command from the repository root:
 

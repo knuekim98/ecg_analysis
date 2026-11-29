@@ -4,7 +4,7 @@
 
 3-seed 전처리 재현 확인은 사용자 요청으로 보류한다. 현재 전압 보존 전처리를 공통 입력으로 두고, **QRS-centred fixed-time window → shared beat CNN → record-level aggregation → 필요시 global CNN fusion**을 실험한다.
 
-QRS 검출/토큰 추출, 전체 train/val peak cache 생성기, 데이터 로더, 아래 여섯 모델, 학습·평가 runner와 Colab 노트북을 구현했다. 학습은 Colab에서 진행하며 로컬에서는 데이터 캐시와 동작 검증만 수행한다.
+QRS 검출/토큰 추출, 전체 train/val peak cache 생성기, 데이터 로더, 후보 모델, 학습·평가 runner와 Colab 노트북을 구현했다. 학습은 Colab에서 진행하며 로컬에서는 데이터 캐시와 동작 검증만 수행한다. 1단계 결과를 반영한 최신 실행 순서는 [STAGE1_RESULTS.md](STAGE1_RESULTS.md)의 2단계 실험을 따른다.
 
 ## 1. QRS 검출
 

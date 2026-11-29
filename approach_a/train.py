@@ -17,12 +17,14 @@ from approach_a.models import ApproachAModel, MODEL_NAMES
 from approach_a.preprocessing import build_dataloaders
 
 
-def epoch_loss(model, loader, device, criterion, optimizer=None, description="Validation"):
+def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
+               postfix=None, metric_name="val"):
     model.train(optimizer is not None)
     total, count = 0.0, 0
+    if postfix is None:
+        postfix = {}
     with torch.set_grad_enabled(optimizer is not None):
-        bar = tqdm(loader, desc=description, leave=False)
-        for batch in bar:
+        for batch in loader:
             batch = move_batch(batch, device)
             if optimizer is not None:
                 optimizer.zero_grad(set_to_none=True)
@@ -35,7 +37,10 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, description="Va
             n = len(batch["labels"])
             total += loss.item() * n
             count += n
-            bar.set_postfix(loss=f"{loss.item():.4f}")
+            if progress is not None:
+                postfix[metric_name] = f"{total / count:.4f}"
+                progress.set_postfix(postfix, refresh=False)
+                progress.update(1)
     return total / count
 
 
@@ -68,20 +73,29 @@ def main():
     best_loss, best_state, best_epoch, stale = float("inf"), None, 0, 0
     history = []
     started = time.perf_counter()
-    for epoch in range(1, args.epochs + 1):
-        train_loss = epoch_loss(model, loaders["train"], device, criterion, optimizer,
-                                 f"{args.model} {epoch}/{args.epochs}")
-        val_loss = epoch_loss(model, loaders["val"], device, criterion)
-        history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss})
-        print(f"epoch {epoch:02d}/{args.epochs}: train_loss={train_loss:.4f} val_loss={val_loss:.4f}", flush=True)
-        if val_loss < best_loss:
-            best_loss, best_epoch, stale = val_loss, epoch, 0
-            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-        else:
-            stale += 1
+    postfix = {}
+    maximum_batches = args.epochs * (len(loaders["train"]) + len(loaders["val"]))
+    with tqdm(total=maximum_batches, unit="batch", mininterval=1, dynamic_ncols=True) as progress:
+        for epoch in range(1, args.epochs + 1):
+            progress.set_description(f"{args.model} {epoch}/{args.epochs} train", refresh=False)
+            train_loss = epoch_loss(model, loaders["train"], device, criterion, optimizer,
+                                    progress, postfix, "train")
+            progress.set_description(f"{args.model} {epoch}/{args.epochs} val", refresh=False)
+            val_loss = epoch_loss(model, loaders["val"], device, criterion,
+                                  progress=progress, postfix=postfix)
+            history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss})
+            if val_loss < best_loss:
+                best_loss, best_epoch, stale = val_loss, epoch, 0
+                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            else:
+                stale += 1
+            postfix["best"] = f"{best_loss:.4f}@{best_epoch}"
+            progress.set_postfix(postfix, refresh=False)
             if stale >= args.patience:
-                print("early stopping", flush=True)
                 break
+        progress.total = progress.n
+        status = "early stop" if stale >= args.patience else "done"
+        progress.set_description(f"{args.model} {status} {epoch}/{args.epochs}", refresh=False)
     model.load_state_dict(best_state)
     settings = {"model_name": args.model, "classes": classes, "seed": args.seed,
                 "normalization": normalization, "qrs_manifest": manifest,
@@ -94,7 +108,7 @@ def main():
     checkpoint = args.output_dir / f"a_{args.model}_qrs-v1_seed{args.seed}.pt"
     torch.save({"model": best_state, **settings}, checkpoint)
     report_dir = checkpoint.parent / (checkpoint.stem + "_validation")
-    metrics = evaluate_model(model, loaders["val"], device, report_dir)
+    metrics = evaluate_model(model, loaders["val"], device, report_dir, show_progress=False)
     (report_dir / "run.json").write_text(json.dumps({**settings, "validation": metrics["overall"]}, indent=2),
                                          encoding="utf-8")
     print(f"saved: {checkpoint}", flush=True)
