@@ -18,7 +18,7 @@ from approach_a.preprocessing import build_dataloaders
 
 
 def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
-               postfix=None, metric_name="val"):
+               postfix=None, metric_name="val", batch_loss=None):
     model.train(optimizer is not None)
     total, count = 0.0, 0
     if postfix is None:
@@ -28,7 +28,7 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
             batch = move_batch(batch, device)
             if optimizer is not None:
                 optimizer.zero_grad(set_to_none=True)
-            loss = criterion(model(batch), batch["labels"])
+            loss = criterion(model(batch), batch["labels"]) if batch_loss is None else batch_loss(model, batch)
             if not torch.isfinite(loss):
                 raise ValueError("Non-finite loss")
             if optimizer is not None:
@@ -44,7 +44,7 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
     return total / count
 
 
-def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
+def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", setup=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=model_names,
                         default="beat-mean" if family == "a" else model_names[0])
@@ -66,7 +66,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = model_class(args.model).to(device)
+    model, batch_loss, extra = ((model_class(args.model), None, {}) if setup is None else setup(args, classes))
+    model = model.to(device)
     parameters = sum(p.numel() for p in model.parameters())
     normalization = loaders["train"].dataset.normalization
     print(f"{args.model}: device={device}, parameters={parameters:,}, normalization={normalization}", flush=True)
@@ -81,10 +82,10 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
         for epoch in range(1, args.epochs + 1):
             progress.set_description(f"{args.model} {epoch}/{args.epochs} train", refresh=False)
             train_loss = epoch_loss(model, loaders["train"], device, criterion, optimizer,
-                                    progress, postfix, "train")
+                                    progress, postfix, "train", batch_loss=batch_loss)
             progress.set_description(f"{args.model} {epoch}/{args.epochs} val", refresh=False)
             val_loss = epoch_loss(model, loaders["val"], device, criterion,
-                                  progress=progress, postfix=postfix)
+                                  progress=progress, postfix=postfix, batch_loss=batch_loss)
             history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss})
             if val_loss < best_loss:
                 best_loss, best_epoch, stale = val_loss, epoch, 0
@@ -108,6 +109,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                 "max_epochs": args.epochs, "patience": args.patience, "best_epoch": best_epoch,
                 "parameters": parameters, "training_seconds": time.perf_counter() - started,
                 "history": history, "torch_version": str(torch.__version__)}
+    settings.update(extra)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     checkpoint = args.output_dir / f"{family}_{args.model}_qrs-v1_seed{args.seed}.pt"
     torch.save({"model": best_state, **settings}, checkpoint)

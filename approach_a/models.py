@@ -75,14 +75,17 @@ class ApproachAModel(nn.Module):
         if name in ATTENTION_NAMES:
             self.attention = GatedBeatPooling(num_classes if name == "beat-class-attention-jitter" else 1)
 
+    def attention_features(self, batch):
+        mask = batch["beat_mask"]
+        encoded = self.local.encoder(batch["beats"], mask)
+        pooled, _ = self.attention(encoded, mask)
+        return torch.where(mask.any(dim=1)[:, None, None], pooled, self.missing[None, None, :])
+
     def forward(self, batch):
         if self.name == "global-cnn":
             return self.global_model(batch["signal"])
         if self.attention is not None:
-            mask = batch["beat_mask"]
-            encoded = self.local.encoder(batch["beats"], mask)
-            pooled, _ = self.attention(encoded, mask)
-            pooled = torch.where(mask.any(dim=1)[:, None, None], pooled, self.missing[None, None, :])
+            pooled = self.attention_features(batch)
             # One shared representation or one representation per diagnostic class.
             return (pooled * self.head.weight[None, :, :]).sum(dim=-1) + self.head.bias
         timing = batch["timing"]

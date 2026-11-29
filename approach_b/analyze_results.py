@@ -23,6 +23,7 @@ from approach_a.evaluate import score_predictions
 from approach_a.preprocessing import build_dataloaders
 from approach_b.geometry import STAGE2_NAMES as SPATIAL_NAMES, TIME_NAMES
 from approach_b.models import LeadBeatModel
+from approach_b.contrast import CONTRAST_NAMES
 
 RUNS = [("a", "beat-mean-jitter"), ("a", "beat-class-attention-jitter"),
         ("b", "beat-reconstructed-jitter")] + [("b", name) for name in SPATIAL_NAMES]
@@ -30,12 +31,12 @@ RUNS = [("a", "beat-mean-jitter"), ("a", "beat-class-attention-jitter"),
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", type=int, choices=(2, 3), default=2)
+    parser.add_argument("--stage", type=int, choices=(2, 3, 4), default=2)
     parser.add_argument("--checkpoint-dir", type=Path, default=ROOT / "checkpoints")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
     parser.add_argument("--cache-dir", type=Path, default=ROOT / "data/cache")
     parser.add_argument("--output-dir", type=Path, default=None)
-    parser.add_argument("--replay", action="store_true", help="Also replay all four weights and ablations; no fitting")
+    parser.add_argument("--replay", action="store_true", help="Also replay candidate weights and ablations; no fitting")
     args = parser.parse_args()
     args.output_dir = args.output_dir or ROOT / f"research/approach_b_stage{args.stage}"
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -44,6 +45,11 @@ def main():
         specs = [(name, "a", "approach_a", name) for _, name in RUNS[:2]]
         specs += [("stage2/" + name, "b", "approach_b", name) for name in SPATIAL_NAMES[1:]]
         specs += [("stage3/" + name, "b", "approach_b/stage3", name) for name in SPATIAL_NAMES[2:] + TIME_NAMES]
+    if args.stage == 4:
+        specs = [(name, "a", "approach_a", name) for _, name in RUNS[:2]]
+        specs += [("stage2/" + SPATIAL_NAMES[1], "b", "approach_b", SPATIAL_NAMES[1])]
+        specs += [("stage3/" + SPATIAL_NAMES[2], "b", "approach_b/stage3", SPATIAL_NAMES[2])]
+        specs += [("stage4/" + name, "b", "approach_b/stage4", name) for name in CONTRAST_NAMES]
     metadata = pd.read_csv(args.data_dir / "ptbxl_database.csv", index_col="ecg_id")
     runs, predictions, paths, provenance = {}, {}, {}, {}
     aggregate, per_class, alignments, histories = [], [], [], []
@@ -107,7 +113,7 @@ def main():
     for key in ["seed", "normalization", "qrs_manifest", "qrs_cache_sha256", "augmentation", "batch_size",
                 "lr", "weight_decay", "patience", "torch_version"]:
         assert all(run[key] == first[key] for run in runs.values()), key
-    assert all(run["max_epochs"] == (60 if name.startswith("stage3/") else 20) for name, run in runs.items())
+    assert all(run["max_epochs"] == (60 if name.startswith(("stage3/", "stage4/")) else 20) for name, run in runs.items())
     patient_ids = metadata.loc[reference.index, "patient_id"].to_numpy()
     _, group = np.unique(patient_ids, return_inverse=True)
     members = [np.flatnonzero(group == i) for i in range(group.max() + 1)]
@@ -126,6 +132,10 @@ def main():
         pairs += [("stage3/" + name, "stage3/" + control) for name, control in zip(TIME_NAMES, SPATIAL_NAMES[2:])]
         pairs += [("stage3/" + geometric, "stage3/" + free) for free, geometric in [SPATIAL_NAMES[2:], TIME_NAMES]]
         pairs += [("stage3/" + name, "beat-class-attention-jitter") for name in TIME_NAMES]
+    if args.stage == 4:
+        pairs = [("stage4/" + CONTRAST_NAMES[0], "stage4/" + CONTRAST_NAMES[1])]
+        pairs += [("stage4/" + name, control) for name in CONTRAST_NAMES
+                  for control in ("beat-class-attention-jitter", "beat-mean-jitter")]
     deltas = []
     for candidate, control in pairs:
         low, high = np.quantile(np.asarray(samples[candidate]) - samples[control], [.025, .975])
@@ -148,6 +158,8 @@ def main():
         row = {"code": code, "positive": int(positive.sum()), "CD_negative_controls": int(negative.sum())}
         names = ("beat-class-attention-jitter",) + (SPATIAL_NAMES[2:] if args.stage == 2 else
                  tuple("stage3/" + name for name in SPATIAL_NAMES[2:] + TIME_NAMES))
+        if args.stage == 4:
+            names = ("beat-class-attention-jitter",) + tuple("stage4/" + name for name in CONTRAST_NAMES)
         for name in names:
             row[name] = roc_auc_score(positive[keep], predictions[name][keep, CLASSES.index("CD")])
         cohorts.append(row)
@@ -171,6 +183,8 @@ def main():
     print(pd.DataFrame(deltas).to_string(index=False), flush=True)
     fig, axes = plt.subplots(1, 3, figsize=(17, 4.5))
     plot_names = list(SPATIAL_NAMES) if args.stage == 2 else ["stage3/" + name for name in SPATIAL_NAMES[2:] + TIME_NAMES]
+    if args.stage == 4:
+        plot_names = ["stage4/" + name for name in CONTRAST_NAMES]
     for name in [RUNS[1][1]] + plot_names:
         history = runs[name]["history"]
         axes[0].plot([r["epoch"] for r in history], [r["val_loss"] for r in history], label=name)
@@ -210,7 +224,12 @@ def main():
             encoder = model.backbone.local.encoder
             identity_names = (SPATIAL_NAMES[1], SPATIAL_NAMES[2]) if args.stage == 2 else ("stage3/" + TIME_NAMES[0],)
             geometry_name = SPATIAL_NAMES[3] if args.stage == 2 else "stage3/" + TIME_NAMES[1]
-            if name in identity_names:
+            if args.stage == 4:
+                with torch.no_grad():
+                    encoder.projection.weight.zero_()
+                    encoder.projection.bias.zero_()
+                condition = "contrast_projection_zero_same_raw_encoder"
+            elif name in identity_names:
                 encoder.mixer = nn.Identity()
                 condition = "mixer_identity_same_encoder"
             elif name == geometry_name:
@@ -223,11 +242,12 @@ def main():
             p, _, _, _ = predict(model, loaders["val"], torch.device("cpu"), condition)
             counterfactuals.append({"model": name, "condition": condition, **score_predictions(y, p)})
         pd.DataFrame(counterfactuals).to_csv(args.output_dir / "counterfactuals.csv", index=False)
-        (args.output_dir / "geometry_coefficients.json").write_text(json.dumps({
-            "columns": ["frontal_cosine", "chest_ordinal", "same_plane"],
-            "effective_tanh_strength": coefficients,
-            "interpretation": "Fixed-weight ablations test reliance, not benefit after retraining or clinical causality."
-        }, indent=2), encoding="utf-8")
+        if coefficients is not None:
+            (args.output_dir / "geometry_coefficients.json").write_text(json.dumps({
+                "columns": ["frontal_cosine", "chest_ordinal", "same_plane"],
+                "effective_tanh_strength": coefficients,
+                "interpretation": "Fixed-weight ablations test reliance, not benefit after retraining or clinical causality."
+            }, indent=2), encoding="utf-8")
         print(pd.DataFrame(counterfactuals).to_string(index=False), flush=True)
 
 
