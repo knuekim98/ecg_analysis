@@ -1,0 +1,89 @@
+# Approach A: QRS-centred local/global ECG classifiers
+
+The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
+
+## Files
+
+- `tokenization.py`: 500 Hz XQRS consensus and fixed 12×80 windows (−0.30/+0.50 seconds).
+- `prepare_cache.py`, `cache.py`: compact, resumable QRS cache with record/configuration checks.
+- `preprocessing.py`: raw cache loading, train-only scaling, window construction, batch padding/masks.
+- `models.py`: the six candidates below; the archived CNN extractor is reused for global features.
+- `train.py`: AdamW/BCE, tqdm, early stopping by validation BCE, checkpoints and metrics.
+- `evaluate.py`: standalone validation evaluation with the saved scale and exact QRS cache.
+- `check_cache.py`: verify every cached train/validation window without training.
+- `colab_train.ipynb`: Drive paths, packed cache loading and sequential training.
+- `DESIGN.md`: model/input decisions and their limitations.
+
+## Prepare QRS indices locally
+
+The existing `ptbxl_100hz_raw_mv_v1.npy` and `.json` raw cache are reused. No additional large waveform array is needed. QRS detection reads local 500 Hz records once (II/V2/V5, detector-only standardization), and saves positions/support/source rather than ECG copies.
+
+```powershell
+.venv\Scripts\python.exe approach_a\prepare_cache.py --workers 4
+.venv\Scripts\python.exe approach_a\check_cache.py
+```
+
+Preparation resumes from `ptbxl_qrs500_consensus_v1.partial.json` after interruption. Completed caches are reused only when record/configuration checks match. Detection/file errors are retained as explicit missing-window records; `check_cache.py` reports source counts and coverage. Coverage is not peak accuracy: expert annotations have not been used.
+
+Upload **`data/cache/ptbxl_qrs500_consensus_v1.json`** to **`MyDrive/ecg_data/cache/`**, alongside the existing raw `.npy`/`.json`. Quality CSV and summary JSON are for local inspection and are not required in Colab. No 500 Hz files need to be read by Colab.
+
+The local PTB-XL 1.0.3 cache has been generated and all windows verified:
+
+| Split | Records | Complete windows | Median windows | Min–max |
+| --- | ---: | ---: | ---: | ---: |
+| Train | 17,084 | 193,895 | 11 | 4–32 |
+| Validation | 2,146 | 24,483 | 11 | 5–31 |
+
+The QRS JSON is 2,901,655 bytes. Of 19,230 records, 19,228 use consensus and 2 use Lead II fallback. There are no detection/file errors or zero-window records in this cache. These figures describe availability and consistency, not expert-verified QRS accuracy.
+
+## Colab training
+
+Open `approach_a/colab_train.ipynb` in a GPU runtime. Code is pulled into `/content/ecg_analysis`. Metadata stays under `MyDrive/ecg_data`; the packed waveform is copied once to `/content/ptbxl_cache` with progress. Checkpoints and validation artifacts go into `MyDrive/ecg_checkpoints/approach_a/`.
+
+Default first-stage runs:
+
+| CLI name | Model |
+| --- | --- |
+| `global-cnn` | Same global CNN, freshly trained through this runner for a matched control |
+| `beat-mean` | Shared beat CNN → masked mean → linear head |
+| `fusion-mean` | Global CNN + beat mean → concatenation/MLP |
+| `fusion-uniform` | Same fusion architecture, count-matched uniformly positioned windows |
+
+After comparing those results, select `beat-transformer` and `fusion-transformer` in the notebook for the temporal candidates. They use d=128, 2 layers, 4 heads and explicit RR/timestamp features. The uniform control never consumes timing features. Default seed is 42; the deferred 3-seed experiment is not run by this notebook.
+
+All candidates start from scratch. Defaults are batch 128, AdamW lr=3e-4, weight decay 0.01, max 20 epochs, patience 5, no MixUp. Losses are averaged over records (including the final small batch). The global reference is rerun through this same loop to avoid differences in epoch selection caused by the baseline runner's batch-averaged losses.
+
+Individual command from the repository root:
+
+```bash
+python approach_a/train.py --model beat-mean --cache-dir data/cache
+```
+
+Example output checkpoint: `a_beat-mean_qrs-v1_seed42.pt`. Each model/seed has a distinct filename; a repeat of that same run replaces its own file. Checkpoints store classes, normalization, QRS configuration/hash, seed, training settings, best epoch and weights. No baseline checkpoint is overwritten.
+
+## Evaluation and report files
+
+Training evaluates the best validation-loss weights and saves a sibling `<checkpoint_stem>_validation/` folder:
+
+- `metrics.json`: macro-AUROC, macro-AP, sample-centric Fmax, HYP AUROC without STTC, class metrics, source-group coverage/performance.
+- `validation_predictions.csv`: record IDs, labels, probabilities, token counts, detector source.
+- `class_metrics.csv`: class AUROC/AP and FP/FN counts at 0.5.
+- `run.json`: settings, parameter count, duration, loss history and overall validation metrics.
+
+Fmax is selected on validation and is a descriptive validation score; it is not a held-out estimate of threshold performance. Clinical accuracy of individual peak positions has not been established. Report all ECG records and the missing-window subgroup rather than excluding detection failures.
+
+Re-evaluate without training or fitting a new scale:
+
+```bash
+python approach_a/evaluate.py --checkpoint checkpoints/approach_a/a_beat-mean_qrs-v1_seed42.pt
+```
+
+The QRS cache hash must match training. Preserve the cache JSON when sharing checkpoints. Share the four first-stage `.pt` files and, preferably, their validation folders for comparison. Fold 10 is not evaluated.
+
+## Verification without training
+
+```powershell
+& 'C:/ProgramData/anaconda3/python.exe' -m unittest discover -s approach_a -p 'test_*.py'
+```
+
+Tests cover padding invariance, all-missing inputs, valid-only beat encoding, gradient connectivity without optimizer steps, record/cache alignment, saved scaling and complete validation exports. Local model fitting is not part of these checks.

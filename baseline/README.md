@@ -1,5 +1,7 @@
 # PTB-XL baselines
 
+For the next local/global beat-context experiments, see [Approach A](../approach_a/README.md). Its models, runner and QRS cache are separate from the archived baselines.
+
 Install dependencies:
 
 ```bash
