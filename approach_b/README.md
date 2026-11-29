@@ -1,10 +1,10 @@
 # B: 유도별 표현과 공간 관계
 
-**2단계 분석 완료, 3단계 Colab 학습 준비.** [새 checkpoint 재평가](STAGE2_RESULTS.md)에서 Cabrera/free attention/geometry attention은 AUROC 0.931100/0.931252/0.931292였다. Geometry의 추가 이득은 미확인이고 CD/정렬 안정성이 약해졌다. 네 후보 모두 best epoch=20/20이므로 다음은 더 긴 예산의 대조군과 시간 압축 전 lead attention을 비교한다.
+**3단계 분석 완료, 4단계 Colab 준비.** [실제 결과](STAGE3_RESULTS.md)에서 네 모델은 25 epoch에 종료하고 20 epoch를 선택했다. 기존 두 모델은 B2와 첫 20회 이력·선택 가중치·예측이 정확히 같다. 시간 압축 전 attention은 offset 안정성을 일부 회복했지만 AUROC/CD가 낮아졌고 geometry bias의 이득도 미확인이다. 이 계열의 epoch/위치/bias 미세 조정은 멈춘다.
 
-다음 실행 파일은 **[`colab_stage3.ipynb`](colab_stage3.ipynb)**이며 [3단계 계획](STAGE3_PLAN.md)에 근거를 정리했다. Post/time-preserving attention × geometry off/on 네 모델을 최대 60 epochs/patience 5로 처음부터 학습한다. 두 새 time 모델의 파라미터 수는 기존 attention과 같은 83,861/83,873개이고 초기 함수도 같다. **새 결과는 `MyDrive/ecg_checkpoints/approach_b/stage3/`**에 저장한다. 새 cache는 필요 없다.
+다음 실행은 **[`colab_stage4.ipynb`](colab_stage4.ipynb)**, [설계와 중단 기준](STAGE4_PLAN.md)이다. A의 원래 joint 12-lead CNN을 유지하고 signed 차분의 비선형 보조 경로를 추가한다. Cabrera/V1–V6 이웃 차분과 고정 scrambled 차분 한 쌍을 비교한다. 둘 다 268,917개 파라미터와 같은 선형 입력 부분공간을 가지며 초기 출력은 원래 A와 같다. **새 결과는 `MyDrive/ecg_checkpoints/approach_b/stage4/`**다. 새 cache는 필요 없다.
 
-기존 [1단계 결과](STAGE1_RESULTS.md), [2단계 문헌·설계](STAGE2_PLAN.md), `colab_train.ipynb`/`colab_stage2.ipynb`는 그대로 보존한다. 아래 네 모델 표는 2단계 기록이다.
+기존 [1단계 결과](STAGE1_RESULTS.md), [2단계 문헌·설계](STAGE2_PLAN.md), [3단계 설계](STAGE3_PLAN.md)와 각 노트북은 보존한다. 아래 네 모델 표는 2단계 기록이다.
 
 | 2단계 모델 | 비교 조건 | 파라미터 |
 | --- | --- | ---: |
@@ -54,7 +54,7 @@ V1–V6, I, II는 그대로 유지
 
 ## 실행 경로와 1단계 재현
 
-현재 단계는 **`approach_b/colab_stage3.ipynb`**다. 1/2단계 재현 노트북은 보존한다. 기존 raw/QRS cache를 그대로 사용하며 새 waveform cache나 데이터 업로드는 필요 없다. 3단계는 `approach_b/stage3/`에 네 실행과 `comparison_stage3_seed42.csv`, `alignment_stage3_seed42.csv/.png`, `trajectory_check_seed42.csv`를 저장한다. 아래 세 후보와 루트 출력 경로 설명은 1단계 기록이다.
+현재 단계는 **`approach_b/colab_stage4.ipynb`**다. 기존 raw/QRS cache를 그대로 사용하며 새 waveform cache나 데이터 업로드는 필요 없다. 4단계는 `approach_b/stage4/`에 두 실행과 `comparison_stage4_seed42.csv`, `alignment_stage4_seed42.csv/.png`를 저장한다. 아래 세 후보와 루트 출력 경로 설명은 1단계 기록이다.
 
 - 데이터: `MyDrive/ecg_data`, cache: `MyDrive/ecg_data/cache`.
 - 새 결과: **`MyDrive/ecg_checkpoints/approach_b/`**.
@@ -72,15 +72,15 @@ python approach_b/check_alignment.py --checkpoint checkpoints/approach_b/b_beat-
 
 ## 코드와 검증
 
-`models.py`는 기존 유도 처리와 공통 backbone 연결, `geometry.py`는 새 유도별 encoder/공간 연산을 정의한다. `train.py`, `evaluate.py`, `check_alignment.py`는 A의 기존 loop/metrics를 재사용하는 진입점이다. 전처리를 복제하거나 split/scaler를 다시 정의하지 않는다.
+`models.py`는 기존 유도 처리와 backbone 연결, `geometry.py`는 유도별 encoder/공간 연산, `contrast.py`는 raw 경로와 차분 보조 경로를 정의한다. `train.py`, `evaluate.py`, `check_alignment.py`는 A의 기존 loop/metrics를 재사용하는 진입점이다. 전처리를 복제하거나 split/scaler를 다시 정의하지 않는다.
 
 ```powershell
 & 'C:/ProgramData/anaconda3/python.exe' approach_b/audit_leads.py
 & 'C:/ProgramData/anaconda3/python.exe' -m unittest discover -s approach_b -p 'test_*.py'
 ```
 
-1단계 유도 식, 2/3단계 방향·순서·열린 Cabrera 사슬/초기 함수, 시간 특징 복원·파라미터 예산, 패딩/빈 입력, gradient, 평가 파일/가중치 roundtrip을 검증한다. Einthoven 잔차로 일관된 팔 전극 반전을 식별할 수 없다는 반례도 포함한다. B 12개와 A 18개 검사가 통과했다. Gradient 검증은 optimizer step 없이 수행한다. 실제 cache의 새 모델 forward와 기존 A/B 17개 checkpoint 로딩도 확인했다. 새 모델 학습과 GPU 실행은 Colab에서 확인해야 한다.
+유도 식, 2/3단계 공간/시간 연산, 4단계 signed 차분·대조군의 spectrum/row space·A 초기 함수 보존, 패딩/빈 입력, gradient와 roundtrip을 검증한다. B 16개와 A 18개 검사가 통과했다. Gradient 검증은 optimizer step 없이 수행한다. 실제 cache의 새 모델 forward와 기존 A/B 21개 checkpoint 로딩도 확인했다. 새 모델 학습과 GPU 실행은 Colab에서 확인해야 한다.
 
-`analyze_results.py --replay`는 2단계 exports/환자 bootstrap/전체 checkpoint 재추론/고정 가중치 counterfactual/CD 하위군 분석을 재현한다. 출력은 `research/approach_b_stage2/`이며 fold 9만 사용한다.
+`analyze_results.py --stage 2 --replay` 또는 `--stage 3 --replay`로 exports/환자 bootstrap/전체 재추론/counterfactual/CD 하위군 분석을 재현한다. 출력은 `research/approach_b_stage{2,3}/`이며 fold 9만 사용한다. 3단계는 B2/B3 가중치·이력·예측의 동일성 검사도 저장한다.
 
 결과는 전체 macro-AUROC/AP와 클래스별 AUROC/AP, Fmax, 특히 HYP/STTC 비동반 HYP, 정렬 안정성을 함께 보고 판단한다. 특정 숫자를 고정 통과선으로 삼지 않는다. Gate의 값은 유도의 임상적 중요도나 인과적 설명으로 단정하지 않는다.

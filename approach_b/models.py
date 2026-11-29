@@ -4,9 +4,10 @@ from torch import nn
 
 from approach_a.models import ApproachAModel
 from .geometry import SPATIAL_NAMES, SpatialBeatEncoder
+from .contrast import CONTRAST_NAMES, ContrastBeatEncoder
 
 LEAD_INPUT_NAMES = ("beat-8lead-jitter", "beat-reconstructed-jitter", "beat-lead-gated-jitter")
-MODEL_NAMES = LEAD_INPUT_NAMES + SPATIAL_NAMES
+MODEL_NAMES = LEAD_INPUT_NAMES + SPATIAL_NAMES + CONTRAST_NAMES
 INDEPENDENT_INDICES = (0, 1, 6, 7, 8, 9, 10, 11)  # I, II, V1-V6 in the validated raw cache.
 INDEPENDENT_LEADS = ("I", "II", "V1", "V2", "V3", "V4", "V5", "V6")
 # Output order: I, II, III, AVR, AVL, AVF, V1-V6.
@@ -51,6 +52,10 @@ class LeadBeatModel(nn.Module):
         if name not in MODEL_NAMES:
             raise ValueError(f"Unknown lead model: {name}")
         self.backbone = ApproachAModel("beat-class-attention-jitter", num_classes)
+        if name in CONTRAST_NAMES:
+            self.backbone.local.encoder = ContrastBeatEncoder(self.backbone.local.encoder, name)
+            self.leads = nn.Identity()
+            return
         if name in SPATIAL_NAMES:
             self.backbone.local.encoder = SpatialBeatEncoder(name)
             self.leads = nn.Identity()

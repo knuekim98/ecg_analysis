@@ -70,9 +70,12 @@ class GeometryChecks(unittest.TestCase):
             handle.remove()
             self.assertEqual(shapes[0][0], int(batch["beat_mask"].sum()) * 12)
 
+    # This local oneDNN build miscomputes backward for zero-initialized Conv1d.
+    @torch.backends.mkldnn.flags(enabled=False)
     def test_record_loss_reaches_spatial_mixers_and_geometry_strength(self):
         batch = collate_records(records()[:3])
         for name in SPATIAL_NAMES:
+            torch.manual_seed(42)
             model = LeadBeatModel(name).eval()
             encoder = model.backbone.local.encoder
             if "geometry" in name:

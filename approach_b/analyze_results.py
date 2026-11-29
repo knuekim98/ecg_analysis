@@ -1,4 +1,4 @@
-"""Verify B stage-2 validation exports, patient uncertainty and fixed-weight ablations."""
+"""Verify B validation exports, patient uncertainty and fixed-weight ablations."""
 import argparse
 import ast
 import hashlib
@@ -21,7 +21,7 @@ from approach_a.cache import CLASSES, PEAK_FILE, ROOT
 from approach_a.check_alignment import predict
 from approach_a.evaluate import score_predictions
 from approach_a.preprocessing import build_dataloaders
-from approach_b.geometry import STAGE2_NAMES as SPATIAL_NAMES
+from approach_b.geometry import STAGE2_NAMES as SPATIAL_NAMES, TIME_NAMES
 from approach_b.models import LeadBeatModel
 
 RUNS = [("a", "beat-mean-jitter"), ("a", "beat-class-attention-jitter"),
@@ -30,23 +30,30 @@ RUNS = [("a", "beat-mean-jitter"), ("a", "beat-class-attention-jitter"),
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stage", type=int, choices=(2, 3), default=2)
     parser.add_argument("--checkpoint-dir", type=Path, default=ROOT / "checkpoints")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
     parser.add_argument("--cache-dir", type=Path, default=ROOT / "data/cache")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "research/approach_b_stage2")
+    parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--replay", action="store_true", help="Also replay all four weights and ablations; no fitting")
     args = parser.parse_args()
+    args.output_dir = args.output_dir or ROOT / f"research/approach_b_stage{args.stage}"
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    specs = [(name, family, f"approach_{family}", name) for family, name in RUNS]
+    if args.stage == 3:
+        specs = [(name, "a", "approach_a", name) for _, name in RUNS[:2]]
+        specs += [("stage2/" + name, "b", "approach_b", name) for name in SPATIAL_NAMES[1:]]
+        specs += [("stage3/" + name, "b", "approach_b/stage3", name) for name in SPATIAL_NAMES[2:] + TIME_NAMES]
     metadata = pd.read_csv(args.data_dir / "ptbxl_database.csv", index_col="ecg_id")
     runs, predictions, paths, provenance = {}, {}, {}, {}
     aggregate, per_class, alignments, histories = [], [], [], []
     reference, alignment_reference = None, None
-    for family, name in tqdm(RUNS, desc="Verify validation exports", mininterval=1):
-        path = args.checkpoint_dir / f"approach_{family}" / f"{family}_{name}_qrs-v1_seed42.pt"
+    for name, family, subdir, model_name in tqdm(specs, desc="Verify validation exports", mininterval=1):
+        path = args.checkpoint_dir / subdir / f"{family}_{model_name}_qrs-v1_seed42.pt"
         folder = path.with_name(path.stem + "_validation")
         run = json.loads((folder / "run.json").read_text())
         frame = pd.read_csv(folder / "validation_predictions.csv").set_index("ecg_id")
-        assert run["model_name"] == name and run["classes"] == CLASSES
+        assert run["model_name"] == model_name and run["classes"] == CLASSES
         assert frame.index.is_unique and metadata.loc[frame.index].strat_fold.eq(9).all()
         columns = ["true_" + c for c in CLASSES] + ["source", "n_beats"]
         if reference is None:
@@ -61,6 +68,7 @@ def main():
         runs[name], predictions[name], paths[name] = run, p, path
         provenance[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         aggregate.append({"model": name, "parameters": run["parameters"], "best_epoch": run["best_epoch"],
+                          "max_epochs": run["max_epochs"], "epochs_run": len(run["history"]),
                           "training_seconds": run["training_seconds"], **metrics})
         histories.extend({"model": name, **row} for row in run["history"])
         for k, label in enumerate(CLASSES):
@@ -97,8 +105,9 @@ def main():
             max_shift_drop=baseline - min(r["macro_auroc"] for r in matched))
     first = runs[RUNS[0][1]]
     for key in ["seed", "normalization", "qrs_manifest", "qrs_cache_sha256", "augmentation", "batch_size",
-                "lr", "weight_decay", "max_epochs", "patience", "torch_version"]:
+                "lr", "weight_decay", "patience", "torch_version"]:
         assert all(run[key] == first[key] for run in runs.values()), key
+    assert all(run["max_epochs"] == (60 if name.startswith("stage3/") else 20) for name, run in runs.items())
     patient_ids = metadata.loc[reference.index, "patient_id"].to_numpy()
     _, group = np.unique(patient_ids, return_inverse=True)
     members = [np.flatnonzero(group == i) for i in range(group.max() + 1)]
@@ -112,6 +121,11 @@ def main():
             samples[name].append(roc_auc_score(y[index], p[index], average="macro"))
     pairs = [(SPATIAL_NAMES[1], SPATIAL_NAMES[0]), (SPATIAL_NAMES[3], SPATIAL_NAMES[2])]
     pairs += [(name, "beat-class-attention-jitter") for name in SPATIAL_NAMES]
+    if args.stage == 3:
+        pairs = [("stage3/" + name, "stage2/" + name) for name in SPATIAL_NAMES[2:]]
+        pairs += [("stage3/" + name, "stage3/" + control) for name, control in zip(TIME_NAMES, SPATIAL_NAMES[2:])]
+        pairs += [("stage3/" + geometric, "stage3/" + free) for free, geometric in [SPATIAL_NAMES[2:], TIME_NAMES]]
+        pairs += [("stage3/" + name, "beat-class-attention-jitter") for name in TIME_NAMES]
     deltas = []
     for candidate, control in pairs:
         low, high = np.quantile(np.asarray(samples[candidate]) - samples[control], [.025, .975])
@@ -132,18 +146,32 @@ def main():
             continue
         keep = positive | negative
         row = {"code": code, "positive": int(positive.sum()), "CD_negative_controls": int(negative.sum())}
-        for name in ("beat-class-attention-jitter", SPATIAL_NAMES[2], SPATIAL_NAMES[3]):
+        names = ("beat-class-attention-jitter",) + (SPATIAL_NAMES[2:] if args.stage == 2 else
+                 tuple("stage3/" + name for name in SPATIAL_NAMES[2:] + TIME_NAMES))
+        for name in names:
             row[name] = roc_auc_score(positive[keep], predictions[name][keep, CLASSES.index("CD")])
         cohorts.append(row)
     pd.DataFrame(cohorts).to_csv(args.output_dir / "cd_cohorts.csv", index=False)
     summary = {"split": "fold9", "records": len(reference), "patients": len(members),
         "paired_bootstrap_samples": len(samples[RUNS[0][1]]), "checkpoint_sha256": provenance,
         "interpretation": "Patient intervals condition on these fitted weights; training-seed uncertainty is excluded."}
+    if args.stage == 3:
+        budget_checks = []
+        for name in SPATIAL_NAMES[2:]:
+            old, new = (torch.load(paths[stage + name], map_location="cpu") for stage in ("stage2/", "stage3/"))
+            budget_checks.append({"model": name,
+                "first20_history_identical": old["history"] == new["history"][:20],
+                "selected_weights_identical": old["model"].keys() == new["model"].keys() and
+                    all(torch.equal(value, new["model"][key]) for key, value in old["model"].items()),
+                "validation_predictions_identical": bool(np.array_equal(predictions["stage2/" + name], predictions["stage3/" + name]))})
+        summary["budget_checks"] = budget_checks
+        pd.DataFrame(budget_checks).to_csv(args.output_dir / "budget_checks.csv", index=False)
     (args.output_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(pd.DataFrame(aggregate).to_string(index=False), flush=True)
     print(pd.DataFrame(deltas).to_string(index=False), flush=True)
     fig, axes = plt.subplots(1, 3, figsize=(17, 4.5))
-    for name in [RUNS[1][1]] + list(SPATIAL_NAMES):
+    plot_names = list(SPATIAL_NAMES) if args.stage == 2 else ["stage3/" + name for name in SPATIAL_NAMES[2:] + TIME_NAMES]
+    for name in [RUNS[1][1]] + plot_names:
         history = runs[name]["history"]
         axes[0].plot([r["epoch"] for r in history], [r["val_loss"] for r in history], label=name)
         frame = pd.DataFrame(per_class).query("model == @name")
@@ -155,7 +183,7 @@ def main():
         ax.grid(alpha=.2)
     axes[0].legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(args.output_dir / "stage2_comparison.png", dpi=170)
+    fig.savefig(args.output_dir / f"stage{args.stage}_comparison.png", dpi=170)
     plt.close(fig)
     if args.replay:
         torch.set_num_threads(4)
@@ -164,12 +192,12 @@ def main():
             normalization=first["normalization"])
         assert classes == CLASSES and manifest == first["qrs_manifest"]
         counterfactuals, coefficients = [], None
-        for name in SPATIAL_NAMES:
+        for name in plot_names:
             state = torch.load(paths[name], map_location="cpu")
             for key, value in runs[name].items():
                 if key != "validation":
                     assert state[key] == value, (name, key)
-            model = LeadBeatModel(name).eval()
+            model = LeadBeatModel(state["model_name"]).eval()
             model.load_state_dict(state["model"])
             assert sum(p.numel() for p in model.parameters()) == state["parameters"]
             p, replay_y, ids, counts = predict(model, loaders["val"], torch.device("cpu"), f"Replay {name}")
@@ -180,10 +208,12 @@ def main():
             counterfactuals.append({"model": name, "condition": "replay", "max_replay_error": error,
                                     **score_predictions(y, p)})
             encoder = model.backbone.local.encoder
-            if name in (SPATIAL_NAMES[1], SPATIAL_NAMES[2]):
+            identity_names = (SPATIAL_NAMES[1], SPATIAL_NAMES[2]) if args.stage == 2 else ("stage3/" + TIME_NAMES[0],)
+            geometry_name = SPATIAL_NAMES[3] if args.stage == 2 else "stage3/" + TIME_NAMES[1]
+            if name in identity_names:
                 encoder.mixer = nn.Identity()
                 condition = "mixer_identity_same_encoder"
-            elif name == SPATIAL_NAMES[3]:
+            elif name == geometry_name:
                 coefficients = encoder.mixer.strength.detach().tanh().numpy().tolist()
                 with torch.no_grad():
                     encoder.mixer.strength.zero_()
