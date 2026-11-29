@@ -5,8 +5,10 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-SPATIAL_NAMES = ("beat-plane-native-jitter", "beat-plane-cabrera-jitter",
-                 "beat-lead-attention-jitter", "beat-lead-geometry-jitter")
+STAGE2_NAMES = ("beat-plane-native-jitter", "beat-plane-cabrera-jitter",
+                "beat-lead-attention-jitter", "beat-lead-geometry-jitter")
+TIME_NAMES = ("beat-time-lead-attention-jitter", "beat-time-lead-geometry-jitter")
+SPATIAL_NAMES = STAGE2_NAMES + TIME_NAMES
 CABRERA_ORDER = (4, 0, 3, 1, 5, 2)  # AVL, I, -AVR, II, AVF, III.
 
 
@@ -76,6 +78,7 @@ class SpatialBeatEncoder(nn.Module):
         super().__init__()
         if name not in SPATIAL_NAMES:
             raise ValueError(f"Unknown spatial model: {name}")
+        self.time_preserving = name in TIME_NAMES
         # Shared feature statistics across all leads; no input lead-wise normalization.
         self.temporal = nn.Sequential(
             nn.Conv1d(1, 8, 7, padding=3), nn.BatchNorm1d(8), nn.GELU(),
@@ -86,15 +89,24 @@ class SpatialBeatEncoder(nn.Module):
         self.lead_embedding = nn.Parameter(torch.zeros(12, 32))
         self.fusion = nn.Sequential(nn.Flatten(), nn.Linear(12 * 32, 128), nn.GELU())
         self.register_buffer("sign", torch.tensor([1, 1, 1, -1, 1, 1, 1, 1, 1, 1, 1, 1], dtype=torch.float32))
-        # Construct mixers last: all four models share initial temporal/readout weights.
+        # Construct mixers last: all variants share initial temporal/readout weights.
         self.mixer = (PlaneLeadMix(name == "beat-plane-cabrera-jitter") if "plane-" in name else
-                      LeadAttentionMix(name == "beat-lead-geometry-jitter"))
+                      LeadAttentionMix("geometry" in name))
 
     def forward(self, beats, mask):
         output = beats.new_zeros((*mask.shape, 128))
         if mask.any():
             valid = beats[mask] * self.sign[None, :, None]
-            tokens = self.temporal(valid.reshape(-1, 1, 80)).reshape(-1, 12, 32)
-            tokens = tokens + self.lead_embedding[None]
-            output[mask] = self.fusion(self.mixer(tokens))
+            waveforms = valid.reshape(-1, 1, 80)
+            if self.time_preserving:
+                # Attend across leads at each pair of adjacent temporal feature positions.
+                features = self.temporal[:9](waveforms).reshape(-1, 12, 16, 10, 2)
+                patches = features.permute(0, 3, 1, 2, 4).reshape(-1, 12, 32)
+                mixed = self.mixer(patches + self.lead_embedding[None])
+                features = mixed.reshape(-1, 10, 12, 16, 2).permute(0, 2, 3, 1, 4)
+                tokens = self.temporal[9:](features.reshape(-1, 16, 20)).reshape(-1, 12, 32)
+            else:
+                tokens = self.temporal(waveforms).reshape(-1, 12, 32)
+                tokens = self.mixer(tokens + self.lead_embedding[None])
+            output[mask] = self.fusion(tokens)
         return output

@@ -9,7 +9,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from approach_a.preprocessing import collate_records
 from approach_a.test_system import records
-from approach_b.geometry import CABRERA_ORDER, SPATIAL_NAMES, PlaneLeadMix, geometry_relations
+from approach_b.geometry import CABRERA_ORDER, SPATIAL_NAMES, TIME_NAMES, PlaneLeadMix, geometry_relations
 from approach_b.models import LeadBeatModel, RECONSTRUCTION
 
 torch.set_num_threads(1)
@@ -40,7 +40,7 @@ class GeometryChecks(unittest.TestCase):
         self.assertGreater(float(response[:, 5].abs().sum()), 0)  # AVF is adjacent to III.
         torch.testing.assert_close(response[:, 6:], impulse[:, 6:])
 
-    def test_all_four_variants_have_the_same_initial_function(self):
+    def test_all_spatial_variants_have_the_same_initial_function(self):
         batch = collate_records(records()[:3])
         reference = None
         for name in SPATIAL_NAMES:
@@ -75,18 +75,43 @@ class GeometryChecks(unittest.TestCase):
         for name in SPATIAL_NAMES:
             model = LeadBeatModel(name).eval()
             encoder = model.backbone.local.encoder
-            if name == "beat-lead-geometry-jitter":
+            if "geometry" in name:
                 # Activate the residual branch to inspect its internal gradient path.
                 with torch.no_grad():
                     encoder.mixer.projection.weight.copy_(torch.eye(32))
             torch.nn.functional.binary_cross_entropy_with_logits(model(batch), batch["labels"]).backward()
             parameters = [encoder.temporal[0].weight]
             parameters.append(encoder.mixer.frontal.weight if "plane-" in name else encoder.mixer.projection.weight)
-            if name == "beat-lead-geometry-jitter":
+            if "geometry" in name:
                 parameters.append(encoder.mixer.strength)
             for parameter in parameters:
                 self.assertTrue(torch.isfinite(parameter.grad).all(), name)
                 self.assertGreater(float(parameter.grad.abs().sum()), 0, name)
+
+    def test_time_attention_preserves_feature_positions_and_parameter_budget(self):
+        from torch import nn
+        batch = collate_records(records()[:3])
+        for control, candidate in zip(("beat-lead-attention-jitter", "beat-lead-geometry-jitter"), TIME_NAMES):
+            torch.manual_seed(42)
+            post = LeadBeatModel(control).eval()
+            torch.manual_seed(42)
+            pre = LeadBeatModel(candidate).eval()
+            self.assertEqual(sum(p.numel() for p in post.parameters()), sum(p.numel() for p in pre.parameters()))
+            # With spatial mixing/identity disabled, patching must preserve the full CNN output.
+            for model in (post, pre):
+                model.backbone.local.encoder.mixer = nn.Identity()
+                with torch.no_grad():
+                    model.backbone.local.encoder.lead_embedding.zero_()
+            with torch.no_grad():
+                torch.testing.assert_close(pre(batch), post(batch), atol=2e-6, rtol=2e-6)
+            calls = []
+            pre = LeadBeatModel(candidate).eval()
+            handle = pre.backbone.local.encoder.mixer.register_forward_pre_hook(
+                lambda module, args: calls.append(tuple(args[0].shape)))
+            with torch.no_grad():
+                pre(batch)
+            handle.remove()
+            self.assertEqual(calls, [(int(batch["beat_mask"].sum()) * 10, 12, 32)])
 
     def test_einthoven_residual_does_not_identify_consistent_arm_reversal(self):
         independent = torch.randn(8, 80, dtype=torch.float64)

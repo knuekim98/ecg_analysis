@@ -2,7 +2,7 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
-**Stage 4 is complete: [results](STAGE4_RESULTS.md).** Class-Attention has the highest unshifted validation point estimate (macro-AUROC 0.93170/Fmax 0.80849), while Mean-Jitter retains better HYP and crop-shift scores. The small overall difference has a paired patient interval spanning zero. Preserve both models. [B stage 1](../approach_b/STAGE1_RESULTS.md) found no gain from eight-lead compression or a voltage-statistic gate. Next use **[B stage 2](../approach_b/STAGE2_PLAN.md), `approach_b/colab_stage2.ipynb`**, to test lead-preserving encoders with Cabrera neighbourhoods and geometric attention while retaining beat class-attention. No XResNet control is built and literature scores remain context rather than fixed targets.
+**Stage 4 is complete: [results](STAGE4_RESULTS.md).** Class-Attention has the highest unshifted validation point estimate (macro-AUROC 0.93170/Fmax 0.80849), while Mean-Jitter retains better HYP and crop-shift scores. Preserve both models. [B stage 2](../approach_b/STAGE2_RESULTS.md) found useful learned lead attention but no clear geometric-bias gain; CD and crop stability weakened. Next use **[B stage 3](../approach_b/STAGE3_PLAN.md), `approach_b/colab_stage3.ipynb`**, to compare attention before/after temporal compression under a longer matched budget. No XResNet control is built and literature scores remain context rather than fixed targets.
 
 ## Files
 
