@@ -14,7 +14,7 @@ from approach_a.evaluate import evaluate_model
 from approach_a.models import ApproachAModel
 from approach_a.preprocessing import collate_records
 from approach_a.test_system import records
-from approach_b.models import INDEPENDENT_INDICES, MODEL_NAMES, LeadAdapter, LeadBeatModel
+from approach_b.models import INDEPENDENT_INDICES, LEAD_INPUT_NAMES, LeadAdapter, LeadBeatModel
 
 torch.set_num_threads(1)
 
@@ -38,7 +38,7 @@ class LeadChecks(unittest.TestCase):
         restored = LeadAdapter("beat-reconstructed-jitter")(batch["beats"])
         with torch.no_grad():
             expected = reference({**batch, "beats": restored})
-        for name in MODEL_NAMES:
+        for name in LEAD_INPUT_NAMES:
             torch.manual_seed(42)
             model = LeadBeatModel(name).eval()
             with torch.no_grad():
@@ -54,7 +54,7 @@ class LeadChecks(unittest.TestCase):
         padded = {**batch,
                   "beats": torch.cat([batch["beats"], torch.full((3, 4, 12, 80), 1e4)], dim=1),
                   "beat_mask": torch.cat([batch["beat_mask"], torch.zeros(3, 4, dtype=torch.bool)], dim=1)}
-        for name in MODEL_NAMES:
+        for name in LEAD_INPUT_NAMES:
             model = LeadBeatModel(name).eval()
             with torch.no_grad():
                 expected = model(batch)
@@ -65,7 +65,7 @@ class LeadChecks(unittest.TestCase):
 
     def test_record_loss_reaches_encoder_and_lead_gate(self):
         batch = collate_records(records()[:3])
-        for name in MODEL_NAMES:
+        for name in LEAD_INPUT_NAMES:
             model = LeadBeatModel(name).eval()
             torch.nn.functional.binary_cross_entropy_with_logits(model(batch), batch["labels"]).backward()
             parameters = [model.backbone.local.encoder.features[0].weight]

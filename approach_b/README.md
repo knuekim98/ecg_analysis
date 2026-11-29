@@ -1,4 +1,19 @@
-# B: 8유도 표현과 입력에 따른 유도 가중치
+# B: 유도별 표현과 공간 관계
+
+**1단계 분석 완료, 2단계 Colab 학습 준비.** [실제 checkpoint 재평가](STAGE1_RESULTS.md)에서 직접 8유도는 AUROC 0.930714, 고정 재구성은 0.931710, 통계 gate는 0.930520이었다. 기존 A class-attention 0.931701보다 개선되었다고 볼 근거가 없다. 단순 축소/gate 튜닝은 멈추고 유도 축을 유지하는 encoder를 비교한다.
+
+다음 실행 파일은 **[`colab_stage2.ipynb`](colab_stage2.ipynb)**다. [문헌 검토·첨부 자료 검증·실험 계획](STAGE2_PLAN.md)에 판단 근거와 해석 범위를 정리했다. 기존 `colab_train.ipynb`는 아래의 1단계 재현용으로 보존한다.
+
+| 2단계 모델 | 비교 조건 | 파라미터 |
+| --- | --- | ---: |
+| `beat-plane-native-jitter` | 평면별 lead-axis Conv, 사지 ID 순서 유지 | 85,845 |
+| `beat-plane-cabrera-jitter` | 같은 Conv, Cabrera 이웃 순서 | 85,845 |
+| `beat-lead-attention-jitter` | 유도별 특징에 자유로운 attention | 83,861 |
+| `beat-lead-geometry-jitter` | 같은 attention + 전두면 방향/흉부 순서/평면 bias | 83,873 |
+
+네 모델은 같은 초기 함수를 계산한다. −aVR 변환은 모두 동일하고, Cabrera 연산 후 원래 ID 순서로 복원해 readout을 통제한다. 흉부유도에는 V1–V6 순서만 부여한다. QRS/window/train RMS/beat class-attention과 학습·평가 규칙은 기존과 같다. 새 cache는 필요 없다. 네 새 checkpoint 이름으로 저장하며 기존 A/B 결과는 보존한다.
+
+## 1단계 기록
 
 ## 결정과 비교 질문
 
@@ -35,9 +50,9 @@ V1–V6, I, II는 그대로 유지
 
 마지막 gate layer를 0으로 초기화해 gain을 정확히 1로 시작한다. 초기 encoder/classifier/beat-attention 가중치도 동일하므로, 세 후보가 처음에는 같은 재구성 함수를 계산한다. 데이터 정규화를 새로 맞추지 않으며, gate 이후 값은 모델 내부 표현이다. 원 논문이 이 ECG 설계의 성능을 입증한 것은 아니고, RMS/peak 사용과 재구성 결합은 이번 실험의 설계다.
 
-## 실행
+## 실행 경로와 1단계 재현
 
-**`approach_b/colab_train.ipynb`**를 연다. 기존 raw/QRS cache를 그대로 사용한다. 새 waveform cache를 생성하거나 데이터를 추가 업로드할 필요가 없다.
+현재 단계는 **`approach_b/colab_stage2.ipynb`**, 1단계 재현은 `approach_b/colab_train.ipynb`를 연다. 기존 raw/QRS cache를 그대로 사용한다. 새 waveform cache를 생성하거나 데이터를 추가 업로드할 필요가 없다. 2단계는 새 네 모델만 학습하고 A 두 모델/B 재구성을 참조하며 `comparison_stage2_seed42.csv`, `alignment_stage2_seed42.csv/.png`를 저장한다. 아래의 세 후보 실행 설명은 1단계 기록이다.
 
 - 데이터: `MyDrive/ecg_data`, cache: `MyDrive/ecg_data/cache`.
 - 새 결과: **`MyDrive/ecg_checkpoints/approach_b/`**.
@@ -55,13 +70,13 @@ python approach_b/check_alignment.py --checkpoint checkpoints/approach_b/b_beat-
 
 ## 코드와 검증
 
-`models.py`만 새 유도 처리/모델을 정의한다. `train.py`, `evaluate.py`, `check_alignment.py`는 A의 기존 loop/metrics를 재사용하는 진입점이다. 전처리를 복제하거나 split/scaler를 다시 정의하지 않는다.
+`models.py`는 기존 유도 처리와 공통 backbone 연결, `geometry.py`는 새 유도별 encoder/공간 연산을 정의한다. `train.py`, `evaluate.py`, `check_alignment.py`는 A의 기존 loop/metrics를 재사용하는 진입점이다. 전처리를 복제하거나 split/scaler를 다시 정의하지 않는다.
 
 ```powershell
 & 'C:/ProgramData/anaconda3/python.exe' approach_b/audit_leads.py
 & 'C:/ProgramData/anaconda3/python.exe' -m unittest discover -s approach_b -p 'test_*.py'
 ```
 
-유도 식, 독립 유도 보존, 세 초기 함수의 일치, 사용하지 않는 입력 유도/패딩 무시, 빈 입력, gate와 encoder의 gradient 연결, 평가 파일/가중치 roundtrip을 검증한다. Gradient 검증은 optimizer step 없이 수행한다. 실제 데이터의 재구성 감사까지 로컬에서 실행했으며, 새 모델 학습과 GPU 실행은 Colab에서 확인해야 한다.
+1단계 유도 식/초기 함수, 2단계 방향·순서·열린 Cabrera 사슬/네 초기 함수 일치, 패딩 무시/빈 입력, encoder·공간 연산의 gradient, 평가 파일/가중치 roundtrip을 검증한다. Einthoven 잔차로 일관된 팔 전극 반전을 식별할 수 없다는 반례도 포함한다. B 11개와 A 18개 검사가 통과했다. Gradient 검증은 optimizer step 없이 수행한다. 실제 cache의 새 모델 forward와 기존 A/B 13개 checkpoint 로딩도 확인했다. 새 모델 학습과 GPU 실행은 Colab에서 확인해야 한다.
 
 결과는 전체 macro-AUROC/AP와 클래스별 AUROC/AP, Fmax, 특히 HYP/STTC 비동반 HYP, 정렬 안정성을 함께 보고 판단한다. 특정 숫자를 고정 통과선으로 삼지 않는다. Gate의 값은 유도의 임상적 중요도나 인과적 설명으로 단정하지 않는다.

@@ -1,10 +1,12 @@
-"""Eight-lead representations with an optional voltage-conditioned lead gate."""
+"""Lead-input controls and lead-preserving spatial beat encoders."""
 import torch
 from torch import nn
 
 from approach_a.models import ApproachAModel
+from .geometry import SPATIAL_NAMES, SpatialBeatEncoder
 
-MODEL_NAMES = ("beat-8lead-jitter", "beat-reconstructed-jitter", "beat-lead-gated-jitter")
+LEAD_INPUT_NAMES = ("beat-8lead-jitter", "beat-reconstructed-jitter", "beat-lead-gated-jitter")
+MODEL_NAMES = LEAD_INPUT_NAMES + SPATIAL_NAMES
 INDEPENDENT_INDICES = (0, 1, 6, 7, 8, 9, 10, 11)  # I, II, V1-V6 in the validated raw cache.
 INDEPENDENT_LEADS = ("I", "II", "V1", "V2", "V3", "V4", "V5", "V6")
 # Output order: I, II, III, AVR, AVL, AVF, V1-V6.
@@ -21,7 +23,7 @@ RECONSTRUCTION = (
 class LeadAdapter(nn.Module):
     def __init__(self, name):
         super().__init__()
-        if name not in MODEL_NAMES:
+        if name not in LEAD_INPUT_NAMES:
             raise ValueError(f"Unknown lead model: {name}")
         self.name = name
         self.register_buffer("matrix", torch.tensor(RECONSTRUCTION, dtype=torch.float32))
@@ -49,6 +51,10 @@ class LeadBeatModel(nn.Module):
         if name not in MODEL_NAMES:
             raise ValueError(f"Unknown lead model: {name}")
         self.backbone = ApproachAModel("beat-class-attention-jitter", num_classes)
+        if name in SPATIAL_NAMES:
+            self.backbone.local.encoder = SpatialBeatEncoder(name)
+            self.leads = nn.Identity()
+            return
         self.leads = LeadAdapter(name)
         if name == "beat-8lead-jitter":
             original = self.backbone.local.encoder.features[0]
