@@ -1,4 +1,4 @@
-# 입력 문맥과 하위 진단 오류 감사 결과
+# 입력 문맥과 5-class 진단 오류 감사 결과
 
 ## 실행과 검증 범위
 
@@ -44,15 +44,15 @@ P의 완전한 onset/peak/offset 조합은 2,122개 기록의 22,963개 매칭 �
 
 `다른 코드 없음`은 **CD 내부에서만**의 구분으로 MI/HYP/STTC 동반이 없다는 뜻이 아니다. 다른 CD 코드 수는 공식 superclass와 같은 code-presence 규칙을 사용했다. 분석 대상 1AVB는 likelihood>0인 80건(100:77건, 50:3건), IVCD는 모두100인 78건이다. 자동 fiducial과 사람 label이 다르게 보이더라도 label을 수정하거나 기록을 제거하지 않았다. 낮은 신뢰도 label만으로 이번 오류를 설명할 근거도 부족하다.
 
-이 결과는 coarse CD만 학습할 때 드문 하위 표현이 충분히 구분되지 않았을 가능성을 제시한다. 다른 동시 소견의 난이도 차이 등 대안 설명이 있으므로 supervision 가설을 직접 대조해야 한다.
+이 결과는 CD 내부의 여러 형태를 충분히 구분하지 못했을 가능성을 제시한다. 다른 동시 소견의 난이도 차이 등 대안 설명이 있으며, subclass label을 추가로 학습해야 한다는 결론은 아니다. 하위군은 기존 CD 출력의 오류를 이해하는 분석 도구로만 사용한다.
 
-## 4. 결정과 준비한 후속 실험
+## 4. 후속 방향 수정 — 2026-11-30
 
-**주 방향은 23개 diagnostic subclass의 보조 supervision으로 정했다.** 입력·window·A encoder·beat attention은 그대로 두고, 해당 parent의 pooled feature에 작은 subclass head만 추가한다. 동일 용량에서 auxiliary loss 0 대 0.3을 비교한다. [구현·Colab 실행·평가 규칙](../hierarchy/README.md).
+**목표는 CD/HYP/MI/NORM/STTC의 5개 superclass 진단이다.** 앞서 만든 subclass 보조 head는 이 목표를 위한 선택적 학습 기법이었으나, 현재 증거로 필수성을 뒷받침하지 못한다. 사용자 요청에 따라 아직 학습하지 않은 `hierarchy/` 코드·Colab과 A 공통 코드의 보조 loss 확장을 되돌렸다. 기존 A/B checkpoint, 입력·오류 분석 코드와 결과는 유지한다.
 
-현재 파일에서 diagnostic code 44개와 subclass 23개를 확인하고, fold 1–8/9의 표본 수와 parent 관계를 점검했다. 예: `_AVB` 658/83, IVCD 630/78, LVH 1,708/210이다. PMI 13/2, SEHYP 24/3처럼 희소한 subclass도 있어 보조 점수 해석에는 support를 붙인다. 새 cache는 만들지 않고 기존 metadata에서 train target을 구성한다.
+현재 파일의 diagnostic code 44개와 subclass 23개에 대한 표본 수는 분석 기록으로 남긴다. 예: `_AVB`의 train/val 658/83, IVCD 630/78, LVH 1,708/210이다. 이를 새로운 학습 target으로 사용하지 않는다.
 
-선행 사례로 [Wang & Hauskrecht, AIME 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10256236/)는 PTB-XL의 5+23 계층 의존성을 CTBN으로 모델링했고, [Multi-task ECG/CoT 연구](https://www.mdpi.com/2227-9032/11/7/1000)는 클래스 분할/병합 보조 과제를 비교했다. 이번의 작은 보조 head는 이들 모델의 재현이 아니며 문헌 점수를 직접 비교하지 않는다.
+후속 작업은 [5-superclass 성능 향상 후보 검토](../approach_a/NEXT_STEPS.md)를 따른다. 데이터·평가 방법, 박동 내부 표현, 집계, 학습 목적과 최적화, 사전학습의 가능성을 함께 비교한다. 새 실험을 구현하기 전에 가설과 대조 조건을 결정한다.
 
 Window 확장은 보조 가설로 남긴다. 진행한다면 같은 encoder 크기·R 위치·token 수를 갖는 padded control에서 앞/뒤 문맥만 채우는 대조가 필요하다. 누락률을 성능 향상으로 바꿔 해석하거나, 구조·문맥·loss를 동시에 바꾸지 않는다.
 
