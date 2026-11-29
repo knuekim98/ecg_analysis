@@ -46,6 +46,10 @@ New checkpoints in `MyDrive/ecg_checkpoints`:
 
 Copy these two files back into the local `checkpoints/` folder for the next analysis. Historical checkpoints have different names and remain available for comparison.
 
+### Confirm preprocessing over three seeds
+
+`colab_preprocessing_seeds.ipynb` runs the same CNN with both `--normalization record_zscore` and `--normalization train_rms_v1`, each at seeds 42, 43 and 44. Both read the new raw cache; all other settings match. Six checkpoints are saved under `MyDrive/ecg_checkpoints/preprocessing_seeds_v1/` so the previous experiment stays separate. Seed 43/44 filenames append `_seed43`/`_seed44`; seed 42 retains its current naming convention. Share all six files from that folder after training. This notebook has been prepared without executing training.
+
 ## Report artifact
 
 After training, generate a training ECG plot, model architecture text, and validation metrics:
