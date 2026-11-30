@@ -1,10 +1,12 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [정량 특징의 내부·확인 대조](../experiments/active/quantitative_features/RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [BCE + ranking loss 대조](../experiments/active/ranking_loss/RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 
-최신 실행 후 결정: **정량 특징 대 영벡터 대조 4회 학습을 완료했다.** [결과](../experiments/active/quantitative_features/RESULTS.md)에서 내부 folds 1–7/8 AUROC 차이 +0.000409 [0.000047,0.000776]로 사전 기준을 통과했다. 특징/head를 고정한 folds 1–8/9 확인에서는 +0.000271 [−0.000113,+0.000666]이며 AP/robustness 차이도 불확실했다. 보조 MLP는 채택하지 않고 기존 JS를 유지한다. 다음 후보는 원래 계획의 **BCE + pairwise ranking loss 대조**다. 추가 정보나 미세 구조 재탐색보다 같은 JS 표현에서 학습 목적의 영향을 분리한다. AUROC뿐 아니라 AP·BCE·클래스별 손실과 crop robustness를 함께 점검한다. 이 후속 실험은 아직 구현·실행하지 않았다. Fold 10 및 3-seed는 보류한다.
+최신 실행 후 결정: **BCE + pairwise ranking loss 내부 대조를 완료했다.** [결과](../experiments/active/ranking_loss/RESULTS.md)는 AUROC +0.000175 [−0.000450,+0.000809], AP +0.000282 [−0.001169,+0.001948]이며 최악 crop 이동 차이도 불확실했다. Validation BCE는 0.243279→0.243570으로 약간 높았다. 사전 AUROC 기준 미달로 fold-9 확인을 실행하지 않았고, 기존 JS를 유지한다. 같은 자료에서 ranking 가중치 sweep이나 AUROC-best checkpoint 재선택은 하지 않는다. 이번 계수/목적 조합의 실행은 종료했으며 다른 후보는 아래 제안 상태로 남긴다. Fold 10 및 3-seed는 계속 보류한다.
+
+이전 실행 후 결정: **정량 특징 대 영벡터 대조 4회 학습을 완료했다.** [결과](../experiments/active/quantitative_features/RESULTS.md)에서 내부 folds 1–7/8 AUROC 차이 +0.000409 [0.000047,0.000776]로 사전 기준을 통과했다. 특징/head를 고정한 folds 1–8/9 확인에서는 +0.000271 [−0.000113,+0.000666]이며 AP/robustness 차이도 불확실했다. 보조 MLP는 채택하지 않고 기존 JS를 유지했다. 입력이나 미세 구조 재탐색보다 같은 JS 표현에서 학습 목적의 영향을 분리하기 위해 원래 계획의 BCE + pairwise ranking loss 대조를 선택했고, 완료 상태는 위 기록을 따른다.
 
 이전 분석 후 결정: [고정 JS의 품질·정량 형태 분석](../experiments/reference/quality_morphology/RESULTS.md)을 완료했다. 품질 주석 자체의 보정 연관은 뚜렷하지 않았다. Beat residual은 주 보정에서 BH q=0.0278이었으나 RR·beat 수·전압·저주파 power 추가 보정 시 BCE 효과 +0.02471 [−0.00698,+0.05641]로 불확실했다. 큰 residual beat 제거는 AUROC 0.932091→0.930718로 낮아져 채택하지 않았다. 모든 beat와 JS를 유지하고, **RR/변동/전압 등 5개 정량 특징의 추가 정보 대 영벡터 용량 대조**를 다음 후보로 정했다. 자동 QRS/PR은 분포와 outlier의 측정 검증이 부족해 제외했다. Train 내부 folds 1–7/8에서 처음부터 학습·비교하고 해당 학습 subset에 맞춰 RMS/특징 scaling을 새로 적합했다. 완료 결과는 위 기록을 따른다.
 

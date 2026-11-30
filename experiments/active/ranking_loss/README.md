@@ -1,5 +1,7 @@
 # BCE + pairwise logistic ranking: 사전 대조 설계
 
+실행 완료: [결과](RESULTS.md). 내부 AUROC 차이 +0.000175의 95% 구간에 0이 포함돼 아래 진행 기준을 통과하지 못했다. Fold-9 확인은 실행하지 않았고 기존 JS를 유지했다. 아래는 결과를 보기 전에 고정한 설계다.
+
 2026-12-01. [정량 특징 대조](../quantitative_features/RESULTS.md)의 fold-9 이득이 불확실해 기존 two-view JS를 유지한다. 입력·모델은 고정하고 학습 목적의 추가 효과를 점검한다.
 
 ## 고정한 두 조건
