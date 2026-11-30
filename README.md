@@ -1,0 +1,65 @@
+# PTB-XL 5-superclass ECG 연구
+
+CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 공식 folds 1–8로 학습하고 fold 9로 개발·비교한다. 새로운 실험에서 fold 10은 사용하지 않는다.
+
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 학습은 [현재 실험: masked pretraining](experiments/active/masked_pretraining/README.md)에서 시작한다.**
+
+## 파일을 찾는 기준
+
+```text
+ecg/                          공통 데이터·모델·학습·평가 코드
+  baseline/                   고정한 CNN / AE-Transformer baseline
+  beat/                       beat encoder, pooling, 공통 실험 실행 코드
+experiments/
+  active/masked_pretraining/  다음 학습 실험 (아직 결과 없음)
+  reference/                  보고서 본문에 필요한 기준·핵심 실험
+    baselines/                baseline 재현 노트북
+    data_audit/               데이터 및 QRS 점검
+    preprocessing_audit/      record z-score → train RMS 비교
+    beat_models/              beat 도입, jitter, mean/class-attention과 필수 대조
+    crop_consistency/         two-view / JS 비교
+    context_windows/          P/QRS/T 문맥 및 오류 분석
+  archive/                    현재 채택하지 않은 탐색 실험
+    lead_geometry/           8-lead, 재구성, 기하 관계, temporal/contrast
+    lr_schedule/              constant / cosine
+    temporal_scale/           dilated multi-scale
+    coarse_readout/           coarse temporal bins
+reports/                      연구 요약·전체 checkpoint 목록·대표 그림·후속 구상
+tools/                        캐시 준비, 경로 이전, 연구 목록 생성
+tests/                        공통 및 실험별 검증
+checkpoints/                  reference / archive / active (Git 제외)
+outputs/                      같은 분류의 상세 분석표·그림 (Git 제외)
+data/                         metadata, 원본, packed cache (Git 제외)
+```
+
+`reference`에는 결론을 검증하는 대조군도 포함한다. `archive`는 삭제 목록이 아니라, 현재 후속 학습에 사용하지 않는 연구 기록이다. 각 실험의 `README.md`는 설계·실행법, `RESULTS.md`는 결과·해석, `colab.ipynb`는 재현 진입점이다. 옛 stage 번호에는 의미 있는 이름을 붙였다.
+
+- [핵심 결과와 실험별 결정](reports/RESEARCH_SUMMARY.md)
+- [전체 40개 checkpoint 목록 및 지표](reports/CHECKPOINTS.md) · [CSV/해시](reports/checkpoints.csv)
+- [후속 연구 구상과 누적 결정](reports/RESEARCH_PLAN.md)
+- [이전 경로 → 새 경로와 보존 규칙](reports/REORGANIZATION.md)
+
+## 다음 Colab 학습
+
+1. 기존 Drive 결과도 정리하려면 **[checkpoint 이전 노트북](https://colab.research.google.com/github/knuekim98/ecg_analysis/blob/main/tools/colab_migrate_checkpoints.ipynb)**을 한 번 실행한다. `/MyDrive/ecg_checkpoints` 안에서 이동하며 원본 ECG는 건드리지 않는다. 로컬 checkpoint는 이미 정리했다.
+2. **[Masked pretraining Colab](https://colab.research.google.com/github/knuekim98/ecg_analysis/blob/main/experiments/active/masked_pretraining/colab.ipynb)**을 GPU 런타임에서 실행한다. `MyDrive/ecg_data`와 그 안의 `cache`를 그대로 사용한다.
+3. 결과 폴더 `MyDrive/ecg_checkpoints/active/masked_pretraining/` 전체를 로컬의 같은 상대 경로에 공유한다. 모델과 `_validation`, `_alignment`, 실행 설정을 함께 보관한다.
+
+새 폴더명에 `_colab` / `_local`을 붙이지 않는다. GPU·PyTorch·worker 정보는 `environment.json`과 `run.json`에 남긴다. 기존 결과를 보존한 재실험은 `--output-dir`에 별도 경로를 지정한다.
+
+## 공통 명령
+
+프로젝트 루트에서 실행한다. Colab 노트북에 의존성 설치와 packed cache 복사 과정이 들어 있다.
+
+```bash
+# 단위 검증 (torch, numpy, pandas, scipy, sklearn, matplotlib, tqdm, wfdb 필요)
+python -m unittest discover -s tests -v
+
+# 저장된 결과만으로 목록과 대표 그림 재생성 (추론·학습 없음)
+python tools/build_research_index.py
+
+# 기존 모델의 validation 평가
+python ecg/beat/evaluate.py --checkpoint checkpoints/reference/beat_models/a_beat-class-attention-jitter_qrs-v1_seed42.pt
+```
+
+평가의 주 지표는 macro-AUROC, 보조는 macro-AP와 클래스별 지표다. Fmax는 validation에서 임계값을 탐색한 sample-centric 지표다. 기존 대화의 micro-F1이나 문헌의 test AUROC와 섞어서 비교하지 않는다. 3-seed 확인은 보류 상태다.

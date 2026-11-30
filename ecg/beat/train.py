@@ -1,0 +1,200 @@
+"""Train QRS-context/global classifiers; validation loss selects the checkpoint."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+import time
+
+import torch
+from torch import nn
+from tqdm.auto import tqdm
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from ecg.beat.cache import PEAK_FILE, ROOT
+from ecg.beat.evaluate import evaluate_model, move_batch
+from ecg.beat.models import ApproachAModel, MODEL_NAMES
+from ecg.beat.preprocessing import build_dataloaders
+from ecg.beat.consistency import WEIGHTS, paired_loss
+from ecg.paths import checkpoint_dir
+
+
+def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
+               postfix=None, metric_name="val", consistency_weight=None, components=None):
+    model.train(optimizer is not None)
+    total, count = 0.0, 0
+    bce_total, js_total = 0.0, 0.0
+    if postfix is None:
+        postfix = {}
+    with torch.set_grad_enabled(optimizer is not None):
+        for batch in loader:
+            batch = move_batch(batch, device)
+            if optimizer is not None:
+                optimizer.zero_grad(set_to_none=True)
+            if consistency_weight is None:
+                loss = criterion(model(batch), batch["labels"])
+            else:
+                loss, bce, js = paired_loss(model, batch, criterion, consistency_weight)
+                bce_total += bce.item() * len(batch["labels"])
+                js_total += js.item() * len(batch["labels"])
+            if not torch.isfinite(loss):
+                raise ValueError("Non-finite loss")
+            if optimizer is not None:
+                loss.backward()
+                optimizer.step()
+            n = len(batch["labels"])
+            total += loss.item() * n
+            count += n
+            if progress is not None:
+                postfix[metric_name] = f"{total / count:.4f}"
+                if consistency_weight is not None:
+                    postfix.update(bce=f"{bce_total/count:.4f}", js=f"{js_total/count:.4f}")
+                progress.set_postfix(postfix, refresh=False)
+                progress.update(1)
+    if components is not None and consistency_weight is not None:
+        components.update(train_bce=bce_total/count, train_js=js_total/count)
+    return total / count
+
+
+def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_weights=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", choices=model_names,
+                        default="beat-mean" if family == "a" else model_names[0])
+    parser.add_argument("--data-dir", type=Path, default=ROOT / "data/ptb-xl/1.0.3")
+    parser.add_argument("--cache-dir", type=Path, default=ROOT / "data/cache")
+    parser.add_argument("--local-cache-dir", type=Path, default=None)
+    parser.add_argument("--output-dir", type=Path, default=checkpoint_dir(family))
+    parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--lr-study", choices=("constant", "cosine"), default=None,
+                        help="Matched fixed-budget study; disables early stopping (default 40 epochs)")
+    parser.add_argument("--patience", type=int, default=5)
+    parser.add_argument("--batch-size", type=int, default=128)
+    parser.add_argument("--num-workers", type=int, default=0)
+    parser.add_argument("--lr", type=float, default=3e-4)
+    parser.add_argument("--seed", type=int, default=42)
+    if family == "pretrain":
+        parser.add_argument("--encoder-checkpoint", type=Path, default=None)
+    args = parser.parse_args()
+    if args.lr_study:
+        from experiments.archive.lr_schedule.study import MODELS as LR_MODELS, epoch_lr, checkpoint_stem
+    if family == "consistency":
+        pair_weights = WEIGHTS
+    paired = pair_weights is not None
+    args.epochs = args.epochs if args.epochs is not None else (40 if args.lr_study or paired else 20)
+    if args.lr_study and (family != "a" or args.model not in LR_MODELS or args.epochs <= 10):
+        parser.error("LR study requires an A mean/class-attention jitter model and epochs > 10")
+    if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
+        parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
+    jitter = 4 if args.model.endswith("-jitter") else 0
+    loaders, classes, manifest = build_dataloaders(
+        args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
+        args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = model_class(args.model).to(device)
+    if family == "pretrain":
+        from experiments.active.masked_pretraining.model import initialize_encoder, ENCODER_PREFIX
+        pretraining = initialize_encoder(model, args.model, args.encoder_checkpoint,
+            loaders["train"].dataset, manifest, hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest())
+    initial_hash = hashlib.sha256()
+    shared_hash = hashlib.sha256()
+    if family == "readout":
+        from experiments.archive.coarse_readout.model import PROJECTION_PREFIX, READOUT_CONFIGS
+        shared_exclude = PROJECTION_PREFIX
+    elif family == "pretrain":
+        shared_exclude = ENCODER_PREFIX
+    if args.lr_study or paired:
+        for key, value in model.state_dict().items():
+            initial_hash.update(key.encode())
+            initial_hash.update(value.detach().cpu().numpy().tobytes())
+            if family in ("readout", "pretrain") and not key.startswith(shared_exclude):
+                shared_hash.update(key.encode())
+                shared_hash.update(value.detach().cpu().numpy().tobytes())
+    parameters = sum(p.numel() for p in model.parameters())
+    normalization = loaders["train"].dataset.normalization
+    print(f"{args.model}: device={device}, parameters={parameters:,}, normalization={normalization}", flush=True)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=.01)
+    criterion = nn.BCEWithLogitsLoss()
+    best_loss, best_state, best_epoch, stale = float("inf"), None, 0, 0
+    history = []
+    started = time.perf_counter()
+    postfix = {}
+    consistency_weight = pair_weights[args.model] if paired else None
+    epoch_batches = len(loaders["train"]) + len(loaders["val"])
+    with tqdm(total=epoch_batches, unit="batch", mininterval=1, dynamic_ncols=True, file=sys.stdout) as progress:
+        for epoch in range(1, args.epochs + 1):
+            postfix.clear()
+            progress.reset(total=epoch_batches)
+            if args.lr_study:
+                applied_lr = epoch_lr(args.lr_study, epoch, args.epochs, args.lr)
+                for group in optimizer.param_groups:
+                    group["lr"] = applied_lr
+                postfix["lr"] = f"{applied_lr:.2e}"
+            progress.set_description(f"{args.model} {epoch}/{args.epochs} train", refresh=False)
+            components = {}
+            train_loss = epoch_loss(model, loaders["train"], device, criterion, optimizer,
+                                    progress, postfix, "train", consistency_weight, components)
+            progress.set_description(f"{args.model} {epoch}/{args.epochs} val", refresh=False)
+            val_loss = epoch_loss(model, loaders["val"], device, criterion,
+                                  progress=progress, postfix=postfix)
+            history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss, **components})
+            if args.lr_study:
+                history[-1]["lr"] = applied_lr
+            if val_loss < best_loss:
+                best_loss, best_epoch, stale = val_loss, epoch, 0
+                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            else:
+                stale += 1
+            postfix["best"] = f"{best_loss:.4f}@{best_epoch}"
+            progress.set_postfix(postfix, refresh=False)
+            detail = f"bce={components['train_bce']:.4f} js={components['train_js']:.4f} " if paired else ""
+            progress.write(f"epoch {epoch:02d}/{args.epochs}: train_loss={train_loss:.4f} {detail}"
+                           f"val_loss={val_loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
+                           f"best={best_loss:.4f}@{best_epoch}", file=sys.stdout)
+            if not args.lr_study and stale >= args.patience:
+                break
+        progress.total = progress.n
+        status = "early stop" if not args.lr_study and stale >= args.patience else "done"
+        progress.set_description(f"{args.model} {status} {epoch}/{args.epochs}", refresh=False)
+    model.load_state_dict(best_state)
+    settings = {"family": family, "model_name": args.model, "classes": classes, "seed": args.seed,
+                "augmentation": {"train_qrs_crop_jitter_samples_100hz": jitter,
+                                 "validation_jitter_samples": 0},
+                "normalization": normalization, "qrs_manifest": manifest,
+                "qrs_cache_sha256": hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest(),
+                "batch_size": args.batch_size, "lr": args.lr, "weight_decay": .01,
+                "max_epochs": args.epochs, "patience": args.patience, "best_epoch": best_epoch,
+                "parameters": parameters, "training_seconds": time.perf_counter() - started,
+                "history": history, "torch_version": str(torch.__version__)}
+    if family == "scale" or paired:
+        settings.update({"num_workers":args.num_workers,"cpu_threads":torch.get_num_threads(),
+                         "device":str(device)})
+    if paired:
+        settings.update({"initial_state_sha256":initial_hash.hexdigest(),
+                         "augmentation":{"train_record_crop_samples_100hz":4,"train_views":2,
+                                         "validation_jitter_samples":0,"edge_policy":"clip_keep_tokens"},
+                         "consistency":{"weight":consistency_weight,"divergence":"mean_bernoulli_js",
+                                        "forward_order":"view1_then_view2","bn_updates_per_step":2}})
+    if family == "readout":
+        settings.update(readout=READOUT_CONFIGS[args.model],
+                        shared_initial_state_sha256=shared_hash.hexdigest())
+    if family == "pretrain":
+        settings.update(pretraining=pretraining, shared_initial_state_sha256=shared_hash.hexdigest())
+    if args.lr_study:
+        settings.update({"patience": None, "num_workers": args.num_workers,
+                         "initial_state_sha256": initial_hash.hexdigest(),
+                         "lr_study": {"policy": args.lr_study, "hold_epochs": 10, "min_lr_ratio": .01,
+                                      "selection": "minimum primary validation BCE", "early_stopping": False}})
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    stem = (checkpoint_stem(args.model, args.lr_study, args.seed) if args.lr_study else
+            f"{family}_{args.model}_qrs-v1_seed{args.seed}")
+    checkpoint = args.output_dir / (stem + ".pt")
+    torch.save({"model": best_state, **settings}, checkpoint)
+    report_dir = checkpoint.parent / (checkpoint.stem + "_validation")
+    metrics = evaluate_model(model, loaders["val"], device, report_dir, show_progress=False)
+    (report_dir / "run.json").write_text(json.dumps({**settings, "validation": metrics["overall"]}, indent=2),
+                                         encoding="utf-8")
+    print(f"saved: {checkpoint}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

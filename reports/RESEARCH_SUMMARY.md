@@ -1,0 +1,60 @@
+# 연구 결과와 보고서 구성
+
+2026-11-30 정리. 기존 저장 결과를 종합했으며 새 학습이나 fold-10 평가를 수행하지 않았다. 다음 실험은 [train-only masked pretraining](../experiments/active/masked_pretraining/README.md)이며 아직 결과가 없다.
+
+## 현재 근거가 있는 결론
+
+1. **전처리에서 진폭 정보를 유지하는 것이 중요했다.** Record/lead별 z-score 대신 raw mV와 train-only 공통 RMS를 쓰면서 CNN validation AUROC는 0.900880 → 0.917689, Transformer는 0.893081 → 0.916774로 개선됐다. 당시 checkpoint의 기록 범위와 비교 조건은 [전처리 비교](../experiments/reference/preprocessing_audit/train_rms/COMPARISON.md)에 남겼다. 이 한 비교를 모든 ECG 모델에 대한 인과적 결론으로 일반화하지 않는다.
+2. **작은 beat CNN과 단순 집계가 유효했다.** Mean-jitter와 class-attention은 global CNN보다 좋은 결과를 얻었다. 두 집계 방식의 차이 +0.000519는 환자 bootstrap 95% 구간 [−0.000778, +0.001884]이므로 class-attention의 확정적 우위로 보고하지 않는다. Transformer/fusion과 uniform-window 대조는 이 결론을 설명하는 필수 ablation으로 함께 보존했다.
+3. **후속 실험의 뚜렷한 성과는 crop 위치 변화에 대한 내성이다.** Two-view 학습 묶음에서 ±20/±40 ms 위치 이동의 성능 하락이 크게 줄었다. JS의 추가 효과는 clean AUROC보다 robustness에서 나타났다. JS − two-view control의 최악 offset AUROC 차이는 +0.001232 [0.000549, 0.001783], clean 차이는 −0.000013 [−0.000300, +0.000301]이다. 합성 crop 이동 검사는 실제 QRS 검출 오류율이나 임상 robustness 자체를 측정하지 않는다.
+4. **Lead geometry, 학습률 decay, multi-scale, coarse readout의 이득은 확인되지 않았다.** 세부 설정과 negative control을 별도 보관한다. 선택한 구현이 개선되지 않았다는 결과이며 각 연구 방향 전체가 불가능하다는 뜻은 아니다.
+
+![저장된 fold-9 결과와 crop 위치 민감도](figures/research_overview.png)
+
+## 본문에 사용할 대표 수치
+
+모두 5-superclass, fold 9의 2,146 ECG / 1,917명, seed 42 결과다. Train은 공식 folds 1–8의 17,084 ECG다. Fmax는 **sample-centric validation-tuned Fmax**이며 micro-F1이 아니다. 최악 이동 AUROC는 같은 token을 유지한 0/±20/±40 ms 중 최솟값이다. 원래 crop과 matched-zero crop은 경계 token 구성 때문에 구별한다.
+
+| 모델 / 설정 | Macro-AUROC | Macro-AP | Fmax | 최악 이동 AUROC |
+| --- | ---: | ---: | ---: | ---: |
+| CNN, record z-score | 0.900880 | 0.749524 | 0.778062 | — |
+| CNN, train RMS | 0.917689 | 0.790220 | 0.789723 | — |
+| Transformer, train RMS | 0.916774 | 0.795867 | 0.790196 | — |
+| Beat mean + jitter | 0.931182 | 0.820768 | 0.806971 | 0.916984 |
+| Beat class-attention + jitter | 0.931701 | 0.821045 | 0.808491 | 0.911224 |
+| Two-view control | 0.932104 | 0.825883 | 0.812501 | 0.927667 |
+| Two-view + JS | 0.932091 | 0.826143 | 0.812495 | 0.928899 |
+
+수치는 [checkpoint 전체 목록](CHECKPOINTS.md)의 원본 `run.json` / 전처리 `summary.json`에서 확인할 수 있다. 목록의 [CSV](checkpoints.csv)에는 새 상대 경로, 지표 출처와 SHA-256을 함께 기록했다. 대표 그림과 목록은 `python tools/build_research_index.py`로 재생성한다.
+
+## 실험 장부
+
+| 단계 / 질문 | 관찰 및 결정 | 기록 위치 / 보고 용도 |
+| --- | --- | --- |
+| 초기 CNN / AE-TF | AE gate가 ungated classifier를 개선하지 못함. 초기 과제·지표와 현재 5-class 비교를 구분 | [baseline](../experiments/reference/baselines/README.md). 초기 weight 3개는 `checkpoints/archive/legacy_baselines/`; 직접 순위 비교 제외 |
+| 전처리 감사 | 진폭 제거 문제를 수정, raw mV + train RMS 채택 | [전후 비교](../experiments/reference/preprocessing_audit/train_rms/COMPARISON.md). 본문 핵심 |
+| 데이터 / QRS 점검 | 500 Hz II/V2/V5 consensus 검출, 100 Hz R−0.30/+0.50초 window, 빈 beat 기록 유지 | [데이터](../experiments/reference/data_audit/RESULTS.md), [token 설계](../experiments/reference/beat_models/DESIGN.md). Methods 및 품질 점검 |
+| A1: beat / global / uniform | Mean 0.929071, global 0.917689. Fusion은 beat mean 개선 실패 | [A1 결과](../experiments/reference/beat_models/stage1_beat_vs_global/RESULTS.md). Beat 도입 근거·필수 대조 |
+| A2: Transformer / RR | Mean을 대체할 근거 없음 | [A2 결과](../experiments/reference/beat_models/stage2_transformers/RESULTS.md). 보조 ablation |
+| A3: jitter | Mean의 위치 이동 민감도를 크게 완화 | [A3 결과](../experiments/reference/beat_models/stage3_jitter/RESULTS.md). 본문 robustness |
+| A4: pooling | Class-attention 0.931701, mean-jitter 0.931182. 확정적 우열은 아님 | [A4 결과](../experiments/reference/beat_models/stage4_pooling/RESULTS.md). 본문 모델 비교 |
+| B1: 8 lead / 재구성 / gate | 8 lead 0.930714, 재구성 0.931710. 원 class-attention을 개선하지 못함 | [B1 결과](../experiments/archive/lead_geometry/stage1_lead_subsets/RESULTS.md). 부록 |
+| B2: lead / plane / Cabrera | Geometry의 일관된 추가 이득 없음 | [B2 결과](../experiments/archive/lead_geometry/stage2_geometry/RESULTS.md). Negative control |
+| B3: temporal lead / 긴 학습 | 더 긴 epoch만으로 개선되지 않음; 일부 선택 weight는 B2와 동일 | [B3 결과](../experiments/archive/lead_geometry/stage3_temporal/RESULTS.md). 부록, 중복 파일도 provenance 보존 |
+| B4: neighbor / scrambled | Neighbor 0.931214 vs scrambled 0.931972. Neighbor−scrambled CI [−0.002146,+0.000504] | [B4 결과](../experiments/archive/lead_geometry/stage4_contrast/RESULTS.md). Geometry 가설의 negative control |
+| 5-class 오류 / 입력 문맥 | HYP·STTC 동반 및 crop 민감도 검토. P/T 일부 누락만으로 오류를 설명하지 못함 | [문맥 감사](../experiments/reference/context_windows/FINDINGS.md), [후속 구상](RESEARCH_PLAN.md). 분석 절 |
+| LR constant / cosine | Class cosine 0.931747, mean cosine 0.931270. 작은 차이로 우위 확정 불가 | [LR 결과](../experiments/archive/lr_schedule/RESULTS.md). 보관 |
+| Temporal multi-scale | Control 0.931701 → multi 0.927254. 채택하지 않음 | [결과](../experiments/archive/temporal_scale/RESULTS.md). 보관 |
+| Two-view / JS | Clean 점수는 유사, 이동 robustness 개선. JS를 다음 실험 기준으로 유지 | [결과](../experiments/reference/crop_consistency/RESULTS.md). 본문 핵심 |
+| Coarse temporal readout | AUROC 0.930763 / AP 0.819172, control AP 0.826143. MI 저하, HYP AUROC 상승만으로 채택 불가 | [결과](../experiments/archive/coarse_readout/RESULTS.md). 보관 |
+| Masked waveform pretraining | **미학습**. Encoder 초기화만 바꾸는 대조, 20 epoch train-only 복원 후 동일 분류 학습 | [설계 / Colab](../experiments/active/masked_pretraining/README.md). 다음 실행 |
+
+`reference` 안의 일부 성능이 낮은 모델은 비교 근거이므로 남겼다. `archive`에서도 설명력이 있는 negative control은 보고서에 인용한다. 과거 구상에서 언급한 하위 진단 학습은 채택하지 않았으며 현재 연구 목표는 계속 5 superclass다.
+
+## 보고서 작성 시 남겨 둘 경계
+
+- 원본 캐시 단위, train-only RMS, 환자별 공식 split, QRS 검출 lead와 window, missing/padding 처리, record-level loss를 Methods에 명시한다.
+- AUROC/AP와 crop 이동 결과를 함께 보고한다. 주 지표가 조금 높은 한 실행만 골라 확정적 개선이나 SOTA로 부르지 않는다.
+- 환자 bootstrap 구간은 고정한 weight의 표본 불확실성이다. Seed 분산이나 fold 9를 반복 확인한 선택 편향은 포함하지 않는다. 3-seed는 보류 중이다.
+- 문헌의 test 성능과 현재 validation 성능을 직접 순위화하지 않는다. Fold 10은 최종 설정 확정 후의 평가를 위해 남긴다.
+- `outputs/`의 record별 예측·상세 그림은 로컬 분석 자료다. 보고서 공유용 지표·그림은 `reports/`에서 선별한다. 모든 지표의 원본은 checkpoint 묶음과 함께 보존한다.

@@ -1,0 +1,21 @@
+"""Shared locations for source, checkpoint bundles and generated analysis."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GROUPS = {'a':'reference/beat_models', 'b':'archive/lead_geometry',
+          'consistency':'reference/crop_consistency', 'pretrain':'active/masked_pretraining',
+          'readout':'archive/coarse_readout', 'scale':'archive/temporal_scale',
+          'lr':'archive/lr_schedule'}
+
+
+def experiment_dir(family):
+    return ROOT/'experiments'/GROUPS[family]
+
+
+def checkpoint_dir(family):
+    path = ROOT/'checkpoints'/GROUPS[family]
+    return path/'stage1_2' if family=='b' else path
+
+
+def output_dir(family):
+    return ROOT/'outputs'/GROUPS[family]
