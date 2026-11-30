@@ -1,6 +1,6 @@
 # 연구 결과와 보고서 구성
 
-2026-12-01 갱신. [Masked pretraining](../experiments/active/masked_pretraining/RESULTS.md) 및 [개별 beat + 평균/중앙값 파형](../experiments/active/template_morphology/RESULTS.md)을 분석했다. 두 방향 모두 새 기준으로 채택할 이득이 확인되지 않아 기존 two-view JS 모델을 유지한다. Fold 10은 사용하지 않았다.
+2026-12-01 갱신. [신호 품질·정량 형태 오류](../experiments/reference/quality_morphology/RESULTS.md)를 분석했다. 박동 간 형태 변동은 오류와 연관됐으나 심박·전압 등을 추가 보정하면 불확실했고, 변동이 큰 beat 제거는 성능을 낮췄다. 기존 two-view JS와 전체 beat를 유지하며, 다음 후보는 정량 정보의 추가 예측 가치 점검이다. 새 ECG 학습과 fold 10 평가는 하지 않았다.
 
 ## 현재 근거가 있는 결론
 
@@ -8,6 +8,7 @@
 2. **작은 beat CNN과 단순 집계가 유효했다.** Mean-jitter와 class-attention은 global CNN보다 좋은 결과를 얻었다. 두 집계 방식의 차이 +0.000519는 환자 bootstrap 95% 구간 [−0.000778, +0.001884]이므로 class-attention의 확정적 우위로 보고하지 않는다. Transformer/fusion과 uniform-window 대조는 이 결론을 설명하는 필수 ablation으로 함께 보존했다.
 3. **후속 실험의 뚜렷한 성과는 crop 위치 변화에 대한 내성이다.** Two-view 학습 묶음에서 ±20/±40 ms 위치 이동의 성능 하락이 크게 줄었다. JS의 추가 효과는 clean AUROC보다 robustness에서 나타났다. JS − two-view control의 최악 offset AUROC 차이는 +0.001232 [0.000549, 0.001783], clean 차이는 −0.000013 [−0.000300, +0.000301]이다. 합성 crop 이동 검사는 실제 QRS 검출 오류율이나 임상 robustness 자체를 측정하지 않는다.
 4. **Lead geometry, 학습률 decay, multi-scale, coarse readout, masked 초기화, 대표 파형 보조 경로의 이득은 확인되지 않았다.** Masked 초기화는 matched control 대비 macro-AUROC −0.002330 [−0.004541, −0.000133], AP −0.008946 [−0.015681, −0.001985]였다. 평균·중앙값 파형 보조 경로는 AUROC 차이 +0.000015/−0.000023으로 사실상 비슷했고, 작은 AP 상승도 구간에 0을 포함했다. 세부 설정과 negative control을 보존한다. 선택한 구현이 개선되지 않았다는 결과이며 각 연구 방향 전체가 불가능하다는 뜻은 아니다.
+5. **높은 형태 변동을 단순히 제거할 잡음으로 볼 수 없다.** Label 조합·age·sex 보정 후 residual–BCE 연관의 BH q=0.0278이었지만 추가 파형/RR 보정 구간은 0을 포함했다. 큰 residual beat 제거는 고정 JS AUROC 0.932091→0.930718, AP 0.826143→0.821772로 낮췄다. 품질 flag의 독립적 연관, 제거의 이득, 자동 간격 fusion의 근거는 확인되지 않았다.
 
 ![저장된 fold-9 결과와 crop 위치 민감도](figures/research_overview.png)
 
@@ -49,6 +50,7 @@
 | Coarse temporal readout | AUROC 0.930763 / AP 0.819172, control AP 0.826143. MI 저하, HYP AUROC 상승만으로 채택 불가 | [결과](../experiments/archive/coarse_readout/RESULTS.md). 보관 |
 | Masked waveform pretraining | AUROC 0.929759/AP 0.817199로 control 0.932089/0.826145보다 낮음. 채택하지 않음 | [결과](../experiments/active/masked_pretraining/RESULTS.md). 복원 목적과 진단 표현의 차이 |
 | 대표 파형 보조 경로 | Control/mean/median AUROC 0.932089/0.932103/0.932066. AP와 robustness의 확정적 이득 없이 학습 시간 약 16–17% 증가. 채택하지 않음 | [결과](../experiments/active/template_morphology/RESULTS.md). Vast 대조 및 negative result |
+| JS 품질·정량 형태 분석 | 높은 residual과 오류 연관. 단순 beat 제거는 성능 저하; 파형/RR 추가 보정 후 연관 불확실 | [결과](../experiments/reference/quality_morphology/RESULTS.md). 오류 분석·다음 실험 근거 |
 
 `reference` 안의 일부 성능이 낮은 모델은 비교 근거이므로 남겼다. `archive`에서도 설명력이 있는 negative control은 보고서에 인용한다. 과거 구상에서 언급한 하위 진단 학습은 채택하지 않았으며 현재 연구 목표는 계속 5 superclass다.
 

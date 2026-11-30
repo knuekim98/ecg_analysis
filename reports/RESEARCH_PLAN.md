@@ -1,12 +1,14 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [대표 파형 보조 경로](../experiments/active/template_morphology/README.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 분석은 [신호 품질·정량 형태 오류](../experiments/reference/quality_morphology/RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 
+최신 분석 후 결정: [고정 JS의 품질·정량 형태 분석](../experiments/reference/quality_morphology/RESULTS.md)을 완료했다. 품질 주석 자체의 보정 연관은 뚜렷하지 않았다. Beat residual은 주 보정에서 BH q=0.0278이었으나 RR·beat 수·전압·저주파 power 추가 보정 시 BCE 효과 +0.02471 [−0.00698,+0.05641]로 불확실했다. 큰 residual beat 제거는 AUROC 0.932091→0.930718로 낮아져 채택하지 않는다. 모든 beat와 JS를 유지하고, **RR/변동/전압 등 5개 정량 특징의 추가 정보 대 영벡터 용량 대조**를 다음 후보로 정한다. 자동 QRS/PR은 분포와 outlier의 측정 검증이 부족해 제외한다. 새 후보는 train 내부 folds 1–7/8에서 학습·비교하며 해당 학습 subset에 맞춰 RMS/특징 scaling을 새로 적합하는 방향이다. 현재 fold 8을 본 checkpoint를 그 내부 검증에 재사용하지 않는다. 새 학습 코드와 GPU 실행은 아직 진행하지 않았다.
+
 최신 후속: [Masked 결과](../experiments/active/masked_pretraining/RESULTS.md)는 AUROC 0.932089→0.929759, AP 0.826145→0.817199, 최악 offset AUROC 0.928893→0.925061로 모두 낮아졌다. 복원 MSE는 감소했지만 진단 표현 이득은 확인되지 않았다. Random two-view JS를 유지한다. 다음은 기존 계획의 대표 형태 정보를 검증하는 **control / 평균 파형 보조 / 중앙값 파형 보조** 세 조건이다. 개별 beat 경로는 보존하고 같은 encoder·초기 출력·학습 조건을 맞춘다. [사전 설계](../experiments/active/template_morphology/README.md)를 기록한 뒤 기존 Vast 인스턴스에서 실행한다. 새 입력 캐시나 fold 10은 쓰지 않는다.
 
-실행 후 결정: [대표 파형 결과](../experiments/active/template_morphology/RESULTS.md)에서 mean/median−control AUROC는 +0.000015/−0.000023이었고 AP 대비도 환자 bootstrap 구간에 0을 포함했다. Crop robustness는 유사했으며 학습 시간은 약 16–17% 늘었다. 이 보조 경로는 채택하지 않고 JS를 유지한다. 현재 공유 encoder/0.8초 입력 위에 보조 경로를 더하는 미세 구조 탐색은 여기서 멈춘다. 다음 학습을 정하기 전에 기존 오류 지도에서 신호 품질·정량 형태 정보가 어떤 5-class 오류를 설명하는지 좁히는 분석을 우선한다. 해당 분석과 별도 feature fusion 학습은 아직 실행하지 않았다.
+이전 실행 후 결정: [대표 파형 결과](../experiments/active/template_morphology/RESULTS.md)에서 mean/median−control AUROC는 +0.000015/−0.000023이었고 AP 대비도 환자 bootstrap 구간에 0을 포함했다. Crop robustness는 유사했으며 학습 시간은 약 16–17% 늘었다. 이 보조 경로는 채택하지 않고 JS를 유지한다. 현재 공유 encoder/0.8초 입력 위에 보조 경로를 더하는 미세 구조 탐색은 여기서 멈춘다. 신호 품질·정량 형태 오류 분석을 우선했고, 완료 결과와 다음 후보는 위 최신 기록을 따른다.
 
 이전 후속: [Readout 결과](../experiments/archive/coarse_readout/RESULTS.md)에서 coarse는 macro-AP와 MI AUROC가 낮아지고 강건성 우위도 확정적이지 않아 기존 flatten encoder를 유지했다. 이에 따라 [Train-only masked reconstruction 대조](../experiments/active/masked_pretraining/README.md)를 준비하고 Vast에서 학습을 마쳤다. 학습 fold 1–8에서 고정 20 epoch 사전학습 후, random/pretrained 초기화만 달리하여 같은 two-view + JS 분류를 비교했다. 외부 weight/새 cache/fold 10을 사용하지 않았으며 추가 사전학습 예산을 결과에 명시했다.
 

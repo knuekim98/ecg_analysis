@@ -2,7 +2,7 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 공식 folds 1–8로 학습하고 fold 9로 개발·비교한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 실험은 [대표 파형 보조 경로](experiments/active/template_morphology/README.md)에서 확인한다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 분석은 [신호 품질·정량 형태 오류](experiments/reference/quality_morphology/RESULTS.md)에서 확인한다. 최근 학습 대조는 [대표 파형 보조 경로](experiments/active/template_morphology/RESULTS.md)다.**
 
 ## 파일을 찾는 기준
 
@@ -20,6 +20,7 @@ experiments/
     beat_models/              beat 도입, jitter, mean/class-attention과 필수 대조
     crop_consistency/         two-view / JS 비교
     context_windows/          P/QRS/T 문맥 및 오류 분석
+    quality_morphology/       고정 JS의 품질·형태 분석 및 beat 제거 대조
   archive/                    현재 채택하지 않은 탐색 실험
     lead_geometry/           8-lead, 재구성, 기하 관계, temporal/contrast
     lr_schedule/              constant / cosine
@@ -63,7 +64,7 @@ python tools/start_vast.py --action fetch
 프로젝트 루트에서 실행한다. Colab 노트북에 의존성 설치와 packed cache 복사 과정이 들어 있다.
 
 ```bash
-# 단위 검증 (torch, numpy, pandas, scipy, sklearn, matplotlib, tqdm, wfdb 필요)
+# 단위 검증 (torch, numpy, pandas, scipy, sklearn, statsmodels, matplotlib, tqdm, wfdb 필요)
 python -m unittest discover -s tests -v
 
 # 저장된 결과만으로 목록과 대표 그림 재생성 (추론·학습 없음)

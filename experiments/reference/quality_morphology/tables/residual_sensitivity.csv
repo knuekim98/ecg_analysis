@@ -1,0 +1,2 @@
+feature,additional_controls,n,patients,effect,ci95_low,ci95_high,p_value
+beat_residual_ratio,"median_rr_ms,rr_cv,n_complete,chest_qrs_ptp_mv,baseline_power_ratio",2146,1917,0.024714621870444556,-0.006983038484418461,0.05641228222530757,0.12639303019163084
