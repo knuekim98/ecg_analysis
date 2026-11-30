@@ -18,6 +18,7 @@ from approach_a.test_system import records
 from approach_a.run_temporal_scale import training_commands, main as run_pair
 from approach_a.summarize_temporal_scale import summarize
 from approach_a.analyze_complementarity import paired_deltas
+from approach_a.audit_temporal_scale import robustness_bootstrap, OFFSETS
 from approach_a.cache import CLASSES, PEAK_FILE
 
 torch.set_num_threads(1)
@@ -165,6 +166,15 @@ class ScaleChecks(unittest.TestCase):
             runs['multi']['lr']=1e-4
             with self.assertRaisesRegex(ValueError,'Unmatched'):
                 summarize(temp,temp)
+
+    def test_robustness_bootstrap_uses_matched_models_and_offsets(self):
+        y=np.tile(np.eye(5),(6,1))
+        rng=np.random.default_rng(4)
+        predictions={o:np.clip(.1+.5*y+rng.normal(0,.2,y.shape),.001,.999) for o in OFFSETS}
+        result=robustness_bootstrap(y,{'control':predictions,'multi':predictions},
+                                    np.repeat(np.arange(15),2),repetitions=10)
+        self.assertEqual(len(result),3)
+        self.assertTrue((result[['delta','ci95_low','ci95_high']].to_numpy()==0).all())
 
 
 if __name__ == '__main__':

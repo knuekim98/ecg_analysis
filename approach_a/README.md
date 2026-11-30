@@ -2,7 +2,7 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
-**Next: [matched temporal-scale experiment](TEMPORAL_SCALE.md), [Colab GPU notebook](colab_temporal_scale.ipynb).** The [LR results](LR_RESULTS.md) show tiny, uncertain AUROC gains; all four runs selected epoch 15. Preserve constant LR and train both equal-capacity class-attention encoders in the same Colab GPU environment, with two data workers and batch 128. Results go to `MyDrive/ecg_checkpoints/approach_a/temporal_scale_colab/`. The slower local route remains available; do not combine its control with the GPU candidate. Training is left to the user.
+**Latest: [temporal-scale results and next experiment](TEMPORAL_SCALE_RESULTS.md).** The dilation candidate underperformed control on original-window AUROC (.927254 vs .931701) and every tested shift. Retain class-attention; next compare matched two-view supervision with/without crop consistency. That next experiment is designed, not yet implemented/trained. The [temporal-scale protocol](TEMPORAL_SCALE.md) and [Colab notebook](colab_temporal_scale.ipynb) remain reproducible; the notebook now streams training tqdm and epoch summaries to the cell.
 
 The [five-class error/LR design](LR_STUDY.md) and [LR notebook](colab_lr_study.ipynb) remain available for reproduction. Mean/class-attention probability averaging showed limited complementarity, not a decisive replacement for either model.
 

@@ -95,7 +95,7 @@ class StudyChecks(unittest.TestCase):
                         {"train":loader,"val":loader}, CLASSES, {})), \
                      patch.object(train, "epoch_loss", return_value=.4) as batch, \
                      patch.object(train, "evaluate_model", side_effect=evaluation), \
-                     patch.object(train, "tqdm"), patch.object(torch.optim, "AdamW", return_value=optimizer):
+                     patch.object(train, "tqdm") as bar, patch.object(torch.optim, "AdamW", return_value=optimizer):
                     train.main()
                 stem = (checkpoint_stem("beat-class-attention-jitter", policy,42) if policy else
                         "a_beat-class-attention-jitter_qrs-v1_seed42")
@@ -106,6 +106,11 @@ class StudyChecks(unittest.TestCase):
                 self.assertEqual(run["best_epoch"], 1)
                 self.assertEqual(run["patience"], None if policy else 5)
                 self.assertEqual(run["max_epochs"], 40 if policy else 20)
+                progress=bar.return_value.__enter__.return_value
+                self.assertEqual(progress.reset.call_count,expected)
+                self.assertEqual(progress.write.call_count,expected)
+                self.assertIn('train_loss=0.4000 val_loss=0.4000',progress.write.call_args.args[0])
+                self.assertEqual(bar.call_args.kwargs['total'],2)
                 optimizer.step.assert_not_called()
                 if policy:
                     self.assertAlmostEqual(run["history"][-1]["lr"], epoch_lr(policy,40,40,3e-4))

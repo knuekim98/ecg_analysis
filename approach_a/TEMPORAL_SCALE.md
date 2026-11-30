@@ -1,6 +1,6 @@
 # 다음 실험: 동일 용량의 박동 내부 시간 범위 대조
 
-[LR 결과](LR_RESULTS.md)에 따라 학습률 튜닝을 종료하고, 기존 5-class attention 모델의 표현을 시험한다. 구현과 검증만 완료했으며 모델 학습은 실행하지 않았다.
+[LR 결과](LR_RESULTS.md)에 따라 학습률 튜닝을 종료하고, 기존 5-class attention 모델의 표현을 시험한다. **Colab 결과 분석이 완료되었으며 [결과와 다음 실험](TEMPORAL_SCALE_RESULTS.md)을 참고한다.** 아래는 당시의 실험 조건과 재현 방법이다.
 
 ## 가설과 통제
 
@@ -75,6 +75,6 @@ Set-Location 'C:/Users/knuek/project/ecg_analysis'
 
 `temporal_scale.py`는 모델, `train_temporal_scale.py`는 기존 학습 loop 진입점, `run_temporal_scale.py`는 로컬/Colab 공용 실행 순서, `check_temporal_scale.py`와 `summarize_temporal_scale.py`는 고정 checkpoint 평가/비교다.
 
-동일 용량·초기 filter·난수 보존·원 A control 함수, dilation=1 복원, padding/빈 입력, gradient 연결, state roundtrip과 실행 명령을 검사했다. 실제 validation 8개로 두 초기 모델의 CPU 추론 shape/유한값도 확인했다. Synthetic backward는 optimizer step 없이 수행했다. 새 모델의 학습 성능과 GPU 학습 실행은 미확인이다.
+학습 준비 당시 동일 용량·초기 filter·난수 보존·원 A control 함수, dilation=1 복원, padding/빈 입력, gradient 연결, state roundtrip과 실행 명령을 검사했다. 실제 validation 8개로 두 초기 모델의 CPU 추론 shape/유한값도 확인했다. Synthetic backward는 optimizer step 없이 수행했다. 이후 사용자가 Colab에서 학습한 두 checkpoint와 결과는 별도 결과 문서에서 검증했다.
 
 Colab 전환 시 temporal-scale 검사 7개를 통과했다. 두 persistent worker로 synthetic 데이터를 2 epoch 읽었을 때 재실행 간 shuffle/jitter가 동일함을 확인했다. Worker 설정 전달·저장·불일치 checkpoint 차단과 notebook 코드 문법도 검사했다. 모델 학습은 실행하지 않았다.

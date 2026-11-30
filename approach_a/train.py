@@ -87,9 +87,11 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
     history = []
     started = time.perf_counter()
     postfix = {}
-    maximum_batches = args.epochs * (len(loaders["train"]) + len(loaders["val"]))
-    with tqdm(total=maximum_batches, unit="batch", mininterval=1, dynamic_ncols=True) as progress:
+    epoch_batches = len(loaders["train"]) + len(loaders["val"])
+    with tqdm(total=epoch_batches, unit="batch", mininterval=1, dynamic_ncols=True, file=sys.stdout) as progress:
         for epoch in range(1, args.epochs + 1):
+            postfix.clear()
+            progress.reset(total=epoch_batches)
             if args.lr_study:
                 applied_lr = epoch_lr(args.lr_study, epoch, args.epochs, args.lr)
                 for group in optimizer.param_groups:
@@ -111,6 +113,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                 stale += 1
             postfix["best"] = f"{best_loss:.4f}@{best_epoch}"
             progress.set_postfix(postfix, refresh=False)
+            progress.write(f"epoch {epoch:02d}/{args.epochs}: train_loss={train_loss:.4f} "
+                           f"val_loss={val_loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
+                           f"best={best_loss:.4f}@{best_epoch}", file=sys.stdout)
             if not args.lr_study and stale >= args.patience:
                 break
         progress.total = progress.n

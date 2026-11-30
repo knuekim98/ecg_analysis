@@ -11,8 +11,10 @@ from approach_a.cache import ROOT, CLASSES
 from approach_a.temporal_scale import MODEL_NAMES
 
 
-def summarize(folder, data_dir):
+def summarize(folder, data_dir, output_dir=None):
     folder=Path(folder)
+    output=Path(output_dir) if output_dir is not None else folder
+    output.mkdir(parents=True,exist_ok=True)
     stems={key:f"scale_{name}_qrs-v1_seed42" for key,name in zip(("control","multi"),MODEL_NAMES)}
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems)
     rows, per_class=[],[]
@@ -37,9 +39,9 @@ def summarize(folder, data_dir):
     p={key:frame[["p_"+c for c in CLASSES]].to_numpy() for key,frame in frames.items()}
     delta=paired_deltas(y,p,metadata.loc[frames['control'].index].patient_id.to_numpy(),
                         contrasts=[("multi","control")])
-    pd.DataFrame(rows).to_csv(folder/"comparison.csv",index=False)
-    pd.DataFrame(per_class).to_csv(folder/"per_class.csv",index=False)
-    delta.to_csv(folder/"paired_deltas.csv",index=False)
+    pd.DataFrame(rows).to_csv(output/"comparison.csv",index=False)
+    pd.DataFrame(per_class).to_csv(output/"per_class.csv",index=False)
+    delta.to_csv(output/"paired_deltas.csv",index=False)
     print(pd.DataFrame(rows).to_string(index=False))
     print(delta.to_string(index=False))
 
