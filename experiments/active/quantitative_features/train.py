@@ -1,4 +1,4 @@
-"""Train on folds 1-7 and select by fold-8 BCE, from scratch in both arms."""
+"""Train both arms from scratch; select by the requested validation fold's BCE."""
 from pathlib import Path
 import sys
 import torch

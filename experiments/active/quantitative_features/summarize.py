@@ -1,4 +1,4 @@
-"""Paired comparison on fold 8 only."""
+"""Paired comparison within the recorded internal or confirmation split."""
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))

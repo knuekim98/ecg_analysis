@@ -39,8 +39,11 @@ def main():
     parser.add_argument('--identity', type=Path, default=config.get('identity'), help='Local private key; never uploaded')
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
     parser.add_argument('--study', choices=('pretrain','template','quant'), default='pretrain')
+    parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant study only: internal 8 or confirmation 9')
     parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
     args = parser.parse_args()
+    if args.study!='quant' and args.validation_fold!=8:
+        parser.error('--validation-fold is only for the quant study')
     if args.port is None or not 1 <= args.port <= 65535:
         parser.error('port must be between 1 and 65535')
     # Destination arguments must not be parsed as options or remote shell syntax.
@@ -133,13 +136,13 @@ def main():
     uploads = [str(script)] if args.remote_data_dir else [str(staging/'ecg_transfer.tar.gz'),str(script)]
     subprocess.run([*scp, *uploads,
                     endpoint + ':/workspace/ecg_transfer/'], check=True)
-    command = f'bash /workspace/ecg_transfer/run_vast.sh {revision} {args.study} '+shlex.quote(args.remote_data_dir or '')
+    command = f'bash /workspace/ecg_transfer/run_vast.sh {revision} {args.study} '+shlex.quote(args.remote_data_dir or '')+f' {args.validation_fold}'
     result = subprocess.run([*ssh, command],capture_output=True,text=True)
     print(result.stdout,flush=True)
     if result.stderr: print(result.stderr,flush=True)
     result.check_returncode()
     remote = next(line.removeprefix('ECG_RUN_DIR=') for line in result.stdout.splitlines() if line.startswith('ECG_RUN_DIR='))
-    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision),indent=2))
+    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=args.validation_fold if args.study=='quant' else 9),indent=2))
     print('Remote launch finished. Follow the log and result path printed above.', flush=True)
 
 

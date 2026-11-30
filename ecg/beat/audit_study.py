@@ -36,8 +36,11 @@ def audit(folder, study):
     output.mkdir(parents=True, exist_ok=True)
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study) for k, n in zip(keys, MODEL_NAMES)}
-    split = 'fold8' if study=='quant' else 'fold9'
-    metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=8 if study=='quant' else 9)
+    fold=9
+    if study=='quant':
+        fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())['quantitative']['validation_fold']
+    split=f'fold{fold}'
+    metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
     ids = frames['control'].index
     y = frames['control'][['true_'+c for c in CLASSES]].to_numpy()
     patients = metadata.loc[ids].patient_id.to_numpy()
@@ -57,7 +60,7 @@ def audit(folder, study):
         if loaders is None:
             if study=='quant':
                 loaders, classes, manifest = build_feature_loaders(data, cache, batch_size=128,
-                    normalization=run['normalization'], feature_settings=run['quantitative'])
+                    normalization=run['normalization'], feature_settings=run['quantitative'], validation_fold=fold)
             else:
                 loaders, classes, manifest = build_dataloaders(data, cache, batch_size=128, normalization=run['normalization'])
         assert classes==state['classes'] and manifest==state['qrs_manifest']

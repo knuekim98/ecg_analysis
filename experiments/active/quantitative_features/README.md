@@ -45,3 +45,13 @@ python experiments/active/quantitative_features/run.py --data-dir /workspace/ecg
 ```
 
 작은 정량 CSV/cache manifest는 해당 `cache-dir` 아래에 새로 생성한다. 기존 수천 개 raw 파일을 복사하거나 새 waveform cache를 만들지 않는다. 다운로드 후 `python ecg/beat/audit_study.py --study quant --checkpoint-dir checkpoints/active/quantitative_features/RUN_ID`로 CPU replay와 paired robustness를 확인한다. 결과는 `RESULTS.md`에 기록한다.
+
+## 내부 결과에 따른 fold-9 확인 (2026-12-01)
+
+내부 대조는 real−zero AUROC +0.000409 [0.000047,0.000776], AP 점 추정 +0.000375로 위 진입 기준을 충족했다. 클래스별 AUROC 점 추정은 모두 양수이고 최악 offset 차이는 +0.000207 [−0.000184,0.000619]로 확정적 손실이 없었다. 두 모델 모두 best epoch 18/stop 23이었다. [실행 기록](RESULTS.md)을 남기고 **동일 특징·head·학습 recipe 그대로** folds 1–8에서 두 조건을 새로 학습해 fold 9에서 확인한다.
+
+```powershell
+python tools/start_vast.py --study quant --validation-fold 9
+```
+
+확인 단계는 train RMS와 feature median/IQR만 folds 1–8에서 다시 적합한다. 초기화에 내부 checkpoint를 쓰지 않으며, 최대 40 epoch/patience 5/최저 validation BCE 선택을 유지한다. 내부 0.9434와 fold-9 점수를 직접 비교하지 않는다. Fold 9도 누적 탐색에 사용된 개발 자료이므로 독립 test라고 부르지 않는다. 실제 특징의 우위는 같은 단계의 영벡터 대조 대비 AUROC 구간과 AP·클래스별·robustness 결과로 판단한다. Fold 10 및 seed 추가는 진행하지 않는다.

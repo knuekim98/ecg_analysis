@@ -44,6 +44,11 @@ class QuantitativeChecks(unittest.TestCase):
                  patch('ecg.beat.preprocessing.load_peak_cache',return_value={'records':peaks,'manifest':{}}), \
                  patch('ecg.beat.preprocessing.load_signal_cache',return_value=mapped):
                 loaders,_,_=build_dataloaders(Path(tmp),Path(tmp),validation_fold=8)
+                confirm,_,_=build_dataloaders(Path(tmp),Path(tmp),validation_fold=9)
+            self.assertEqual(confirm['train'].dataset.frame.index.tolist(),[11,12,13])
+            self.assertEqual(confirm['val'].dataset.frame.index.tolist(),[14])
+            self.assertAlmostEqual(confirm['train'].dataset.normalization['scale_mv'],np.sqrt((4+16+10000)/3))
+            self.assertEqual(confirm['train'].dataset.normalization['fit_split'],'labeled_train_folds_1_to_8')
             self.assertEqual(loaders['train'].dataset.frame.index.tolist(),[11,12])
             self.assertEqual(loaders['val'].dataset.frame.index.tolist(),[13])
             norm=loaders['train'].dataset.normalization
@@ -99,6 +104,14 @@ class QuantitativeChecks(unittest.TestCase):
             self.assertEqual(len(commands),5)
             self.assertEqual(commands[:4:2],training_commands(tmp,tmp,tmp,2,'quant'))
             self.assertEqual(json.loads((Path(tmp)/'environment.json').read_text())['protocol'],'quantitative_features_internal8_v1')
+
+    def test_confirmation_commands_keep_recipe_and_change_only_fold(self):
+        internal=training_commands('data','cache','out',2,'quant',8)
+        confirmation=training_commands('data','cache','out',2,'quant',9)
+        for a,b in zip(internal,confirmation):
+            self.assertEqual(a[:-1],b[:-1])
+            self.assertEqual(a[-2:],['--validation-fold','8'])
+            self.assertEqual(b[-2:],['--validation-fold','9'])
 
 
 if __name__=='__main__':

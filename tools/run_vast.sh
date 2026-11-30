@@ -13,6 +13,8 @@ case "${2:-pretrain}" in
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"
+validation_fold="${4:-8}"
+[[ "$validation_fold" =~ ^[89]$ ]] || exit 2
 mkdir -p "/workspace/ecg_checkpoints/active/$study"
 # Keep the same lock in the detached training process, preventing duplicate jobs.
 exec 9>/workspace/ecg_transfer/study.lock
@@ -48,13 +50,15 @@ printf '%s\n' "$revision" > "$output_dir/source_commit.txt"
 # nohup plus redirected stdin/stdout keeps the job alive after SSH disconnects.
 nohup bash -c '
     set +e
+    fold_args=()
+    if [[ "$3" == quantitative_features ]]; then fold_args=(--validation-fold "$4"); fi
     python -u "experiments/active/$3/run.py" \
         --data-dir "$1/ptb-xl/1.0.3" --cache-dir "$1/cache" \
-        --output-dir "$2" --num-workers 2
+        --output-dir "$2" --num-workers 2 "${fold_args[@]}"
     status=$?
     printf "%s\n" "$status" > "$2/exit_code.txt"
     exit "$status"
-' ecg-study "$data_dir" "$output_dir" "$study" > "$output_dir/console.log" 2>&1 < /dev/null &
+' ecg-study "$data_dir" "$output_dir" "$study" "$validation_fold" > "$output_dir/console.log" 2>&1 < /dev/null &
 printf '%s\n' "$!" > "$output_dir/launcher.pid"
 echo "Started background study PID $!."
 echo "Results: $output_dir"

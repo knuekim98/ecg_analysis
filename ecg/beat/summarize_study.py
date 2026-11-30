@@ -1,5 +1,6 @@
-"""Validate and compare the pre-specified two-view arms on fold 9 only."""
+"""Validate and compare pre-specified arms on their recorded development fold."""
 import argparse
+import json
 from pathlib import Path
 import sys
 
@@ -29,16 +30,17 @@ def validate_run(run,name,study='consistency'):
         if run['template']!=CONFIGS[name]:
             raise ValueError('Wrong template protocol')
     elif study=='quant':
-        from experiments.active.quantitative_features.data import PROTOCOL, FEATURES
+        from experiments.active.quantitative_features.data import PROTOCOLS, FEATURES
         from experiments.active.quantitative_features.model import PARAMETERS
         weight,parameters=1.,PARAMETERS
         info=run['quantitative']
-        if (info['protocol']!=PROTOCOL or info['train_folds']!=list(range(1,8))
-                or info['validation_fold']!=8 or info['features']!=list(FEATURES)
+        fold=info['validation_fold']
+        if (fold not in PROTOCOLS or info['protocol']!=PROTOCOLS[fold] or info['train_folds']!=list(range(1,fold))
+                or info['features']!=list(FEATURES)
                 or not info['missing_flags'] or info['scaler']['clip']!=5.
                 or info['head']!='10_to_16_GELU_to_5_zero_final'
-                or run.get('validation_split')!='fold8'
-                or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'):
+                or run.get('validation_split')!=f'fold{fold}'
+                or run['normalization'].get('fit_split')!=f'labeled_train_folds_1_to_{fold-1}'):
             raise ValueError('Wrong quantitative internal-development protocol')
     elif study=='pretrain':
         from experiments.active.masked_pretraining.model import MODEL_NAMES as PRETRAIN_NAMES, CONFIG
@@ -86,7 +88,10 @@ def summarize(folder,data_dir,study='consistency'):
         from experiments.active.quantitative_features.model import MODEL_NAMES as QUANT_NAMES
         names,keys=QUANT_NAMES,('control','real')
     stems={key:checkpoint_stem(name,study) for key,name in zip(keys,names)}
-    metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=8 if study=='quant' else 9)
+    fold=9
+    if study=='quant':
+        fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())['quantitative']['validation_fold']
+    metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=fold)
     ids=frames['control'].index
     y=frames['control'][['true_'+c for c in CLASSES]].to_numpy()
     rows,classes,alignment=[],[],[]
@@ -128,7 +133,7 @@ def summarize(folder,data_dir,study='consistency'):
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
         if study=='quant':
-            rows[-1].update(split='fold8',validation_bce=min(h['val_loss'] for h in run['history']))
+            rows[-1].update(split=f'fold{fold}',validation_bce=min(h['val_loss'] for h in run['history']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     contrasts=[(key,'control') for key in keys[1:]]
     if study=='template':

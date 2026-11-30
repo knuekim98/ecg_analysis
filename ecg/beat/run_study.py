@@ -16,7 +16,7 @@ from ecg.beat.summarize_study import validate_run, checkpoint_stem
 from ecg.paths import checkpoint_dir, experiment_dir
 
 
-def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='consistency'):
+def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='consistency', validation_fold=8):
     names=MODEL_NAMES
     if study=='readout':
         from experiments.archive.coarse_readout.model import MODEL_NAMES as names
@@ -33,6 +33,9 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
             for name in names]
     if study=='pretrain':
         commands[1].extend(['--encoder-checkpoint',str(Path(output_dir)/PRETRAIN_FILE)])
+    if study=='quant':
+        for command in commands:
+            command.extend(['--validation-fold',str(validation_fold)])
     return commands
 
 
@@ -55,7 +58,12 @@ def main(study='consistency'):
     parser.add_argument('--cache-dir',type=Path,default=ROOT/'data/cache')
     parser.add_argument('--output-dir',type=Path,default=checkpoint_dir(study))
     parser.add_argument('--num-workers',type=int,default=0,help='Use 2 on the GPU server or Colab')
+    if study=='quant':
+        parser.add_argument('--validation-fold',type=int,choices=(8,9),default=8)
     args=parser.parse_args()
+    if study=='quant':
+        from experiments.active.quantitative_features.data import PROTOCOLS
+        protocol=PROTOCOLS[args.validation_fold]
     if args.num_workers<0:
         parser.error('num-workers must be non-negative')
     args.data_dir,args.cache_dir,args.output_dir=(p.resolve() for p in (args.data_dir,args.cache_dir,args.output_dir))
@@ -86,7 +94,7 @@ def main(study='consistency'):
         source_sha=hashlib.sha256(source.read_bytes()).hexdigest()
         print('Pretrained encoder ready:',source,flush=True)
     for i,(name,command) in enumerate(zip(names,training_commands(
-            args.data_dir,args.cache_dir,args.output_dir,args.num_workers,study)),start=1):
+            args.data_dir,args.cache_dir,args.output_dir,args.num_workers,study,getattr(args,'validation_fold',8))),start=1):
         print(f'Model {i}/{len(names)}: {name}',flush=True)
         stem=checkpoint_stem(name,study)
         checkpoint=args.output_dir/(stem+'.pt')
@@ -97,6 +105,8 @@ def main(study='consistency'):
                 raise ValueError('Incomplete export: inspect checkpoint or use a fresh output folder')
             run=json.loads(report.read_text())
             validate_run(run,name,study)
+            if study=='quant' and run['quantitative']['validation_fold']!=args.validation_fold:
+                raise ValueError('Existing run belongs to a different validation fold')
             if study=='pretrain' and name==names[1] and run['pretraining']['checkpoint_sha256']!=source_sha:
                 raise ValueError('Existing fine-tuning run used a different pretrained encoder')
             if (run['num_workers']!=args.num_workers or run['torch_version']!=str(torch.__version__)

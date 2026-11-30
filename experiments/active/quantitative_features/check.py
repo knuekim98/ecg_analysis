@@ -1,4 +1,4 @@
-"""Replay and crop sensitivity on internal fold 8; fixed whole-record features."""
+"""Replay and crop sensitivity on the saved split; fixed whole-record features."""
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
