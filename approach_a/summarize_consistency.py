@@ -1,0 +1,90 @@
+"""Validate and compare the pre-specified two-view arms on fold 9 only."""
+import argparse
+from pathlib import Path
+import sys
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import roc_auc_score, average_precision_score
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from approach_a.analyze_complementarity import load_exports, paired_deltas, binary_scores
+from approach_a.cache import ROOT, CLASSES
+from approach_a.consistency import MODEL_NAMES, WEIGHTS
+
+
+def checkpoint_stem(name):
+    return f'consistency_{name}_qrs-v1_seed42'
+
+
+def validate_run(run,name):
+    expected=dict(family='consistency',model_name=name,seed=42,parameters=215461,
+        batch_size=128,lr=3e-4,weight_decay=.01,max_epochs=40,patience=5,cpu_threads=4,
+        augmentation=dict(train_record_crop_samples_100hz=4,train_views=2,
+                          validation_jitter_samples=0,edge_policy='clip_keep_tokens'),
+        consistency=dict(weight=WEIGHTS[name],divergence='mean_bernoulli_js',
+                         forward_order='view1_then_view2',bn_updates_per_step=2))
+    for key,value in expected.items():
+        if run.get(key)!=value:
+            raise ValueError(f'Wrong consistency protocol: {name}/{key}')
+    if run['best_epoch']!=min(run['history'],key=lambda h:h['val_loss'])['epoch']:
+        raise ValueError('Checkpoint was not selected by original-window validation BCE')
+    for h in run['history']:
+        if not np.isclose(h['train_loss'],h['train_bce']+WEIGHTS[name]*h['train_js'],atol=1e-7,rtol=1e-5):
+            raise ValueError('Training loss components disagree')
+
+
+def summarize(folder,data_dir):
+    folder=Path(folder)
+    stems={key:checkpoint_stem(name) for key,name in zip(('control','js'),MODEL_NAMES)}
+    metadata,_,_,frames,runs=load_exports(folder,data_dir,stems)
+    ids=frames['control'].index
+    y=frames['control'][['true_'+c for c in CLASSES]].to_numpy()
+    rows,classes,alignment=[],[],[]
+    counts=None
+    for key,name in zip(stems,MODEL_NAMES):
+        run=runs[key]
+        validate_run(run,name)
+        for field in ('num_workers','device','torch_version','initial_state_sha256'):
+            if run[field]!=runs['control'][field]:
+                raise ValueError(f'Unmatched {field}')
+        p=frames[key][['p_'+c for c in CLASSES]].to_numpy()
+        classes.extend({"model":key,"class":c,**binary_scores(y[:,k],p[:,k])} for k,c in enumerate(CLASSES))
+        for offset in (-40,-20,0,20,40):
+            f=pd.read_csv(folder/(stems[key]+'_alignment')/f'offset_{offset:+d}ms.csv').set_index('ecg_id')
+            if not f.index.is_unique or set(f.index)!=set(ids):
+                raise ValueError('Alignment record mismatch')
+            f=f.loc[ids]
+            if not np.array_equal(f[['true_'+c for c in CLASSES]],y):
+                raise ValueError('Alignment label mismatch')
+            if counts is None:
+                counts=f.n_beats.to_numpy()
+            if not np.array_equal(counts,f.n_beats):
+                raise ValueError('Alignment requires identical tokens across models and offsets')
+            q=f[['p_'+c for c in CLASSES]].to_numpy()
+            if not np.isfinite(q).all() or ((q<0)|(q>1)).any():
+                raise ValueError('Invalid alignment probabilities')
+            alignment.append(dict(model=key,offset_ms=offset,tokens=int(counts.sum()),
+                macro_auroc=roc_auc_score(y,q,average='macro'),macro_ap=average_precision_score(y,q,average='macro')))
+        part=pd.DataFrame(alignment).query('model == @key').set_index('offset_ms')
+        worst=part.macro_auroc.idxmin()
+        rows.append(dict(model=key,best_epoch=run['best_epoch'],epochs_run=len(run['history']),
+            training_seconds=run['training_seconds'],**run['validation'],
+            worst_offset_auroc=part.loc[worst,'macro_auroc'],worst_offset_ms=int(worst),
+            mean_shift_auroc=part.drop(0).macro_auroc.mean(),
+            zero_to_worst_drop=part.loc[0,'macro_auroc']-part.loc[worst,'macro_auroc']))
+    predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
+    delta=paired_deltas(y,predictions,metadata.loc[ids].patient_id.to_numpy(),contrasts=[('js','control')])
+    for filename,frame in [('comparison',pd.DataFrame(rows)),('per_class',pd.DataFrame(classes)),
+                           ('paired_deltas',delta),('alignment',pd.DataFrame(alignment))]:
+        frame.to_csv(folder/(filename+'.csv'),index=False)
+    print(pd.DataFrame(rows).to_string(index=False))
+    print(delta.to_string(index=False))
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--checkpoint-dir',type=Path,default=ROOT/'checkpoints/approach_a/consistency_colab')
+    parser.add_argument('--data-dir',type=Path,default=ROOT/'data/ptb-xl/1.0.3')
+    args=parser.parse_args()
+    summarize(args.checkpoint_dir,args.data_dir)

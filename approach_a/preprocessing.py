@@ -25,7 +25,7 @@ def seed_everything(seed):
 
 class BeatDataset(Dataset):
     def __init__(self, frame, labels, signal_indices, signal_path, records, normalization,
-                 uniform=False, jitter=0):
+                 uniform=False, jitter=0, paired=False):
         self.frame = frame
         self.labels = labels
         self.signal_indices = signal_indices
@@ -37,6 +37,9 @@ class BeatDataset(Dataset):
         if jitter not in (0, 4) or (jitter and uniform):
             raise ValueError("Use crop jitter 0 or 4, only with QRS-aligned windows")
         self.jitter = jitter
+        if paired and (uniform or jitter):
+            raise ValueError("Paired record crops replace independent beat jitter")
+        self.paired = paired
 
     def __len__(self):
         return len(self.frame)
@@ -54,10 +57,16 @@ class BeatDataset(Dataset):
         if self.jitter:
             offsets = np.random.randint(-self.jitter, self.jitter + 1, size=len(token["beats"]))
             token = jitter_windows(raw, token, scale, offsets)
-        return {"signal": torch.from_numpy(normalize_signal(raw, self.normalization)),
+        row = {"signal": torch.from_numpy(normalize_signal(raw, self.normalization)),
                 "beats": torch.from_numpy(token["beats"]), "timing": torch.from_numpy(token["timing"]),
                 "labels": torch.from_numpy(self.labels[index]), "ecg_id": ecg_id,
                 "source": record["source"]}
+        if self.paired:
+            offsets = np.random.randint(-4, 5, size=2)
+            for key, offset in zip(("beats", "beats2"), offsets):
+                shifted = jitter_windows(raw, token, scale, np.full(len(token["beats"]), offset, dtype=np.int64))
+                row[key] = torch.from_numpy(shifted["beats"])
+        return row
 
     def __getstate__(self):
         state = self.__dict__.copy()
@@ -76,15 +85,22 @@ def collate_records(records):
         beats[i, :n] = row["beats"]
         timing[i, :n] = row["timing"]
         mask[i, :n] = True
-    return {"signal": torch.stack([row["signal"] for row in records]),
+    batch = {"signal": torch.stack([row["signal"] for row in records]),
             "beats": beats, "timing": timing, "beat_mask": mask,
             "labels": torch.stack([row["labels"] for row in records]),
             "ecg_id": [row["ecg_id"] for row in records], "source": [row["source"] for row in records]}
+    if "beats2" in records[0]:
+        batch["beats2"] = torch.zeros_like(beats)
+        for i, row in enumerate(records):
+            if row["beats2"].shape != row["beats"].shape:
+                raise ValueError("Both crops must retain identical tokens")
+            batch["beats2"][i, :len(row["beats2"])] = row["beats2"]
+    return batch
 
 
 def build_dataloaders(data_dir=ROOT / "data/ptb-xl/1.0.3", cache_dir=ROOT / "data/cache",
                       local_cache_dir=None, batch_size=128, seed=42, num_workers=0,
-                      uniform=False, normalization=None, train_jitter=0):
+                      uniform=False, normalization=None, train_jitter=0, paired_train=False):
     seed_everything(seed)
     metadata, frame, labels = read_metadata(data_dir)
     peaks = load_peak_cache(cache_dir / PEAK_FILE, metadata, frame)
@@ -104,7 +120,8 @@ def build_dataloaders(data_dir=ROOT / "data/ptb-xl/1.0.3", cache_dir=ROOT / "dat
     for name, keep in [("train", train_mask), ("val", ~train_mask)]:
         dataset = BeatDataset(frame.loc[keep], labels[keep], indices[keep], signals.filename,
                               peaks["records"], normalization, uniform,
-                              jitter=train_jitter if name == "train" else 0)
+                              jitter=train_jitter if name == "train" else 0,
+                              paired=paired_train and name == "train")
         loaders[name] = DataLoader(dataset, batch_size=batch_size, shuffle=name == "train",
                                     generator=generator if name == "train" else None, **options)
     return loaders, CLASSES, peaks["manifest"]

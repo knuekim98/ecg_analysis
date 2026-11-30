@@ -101,7 +101,7 @@ Multi의 하락폭은 약간 작지만 **모든 offset에서 절대 AUROC/AP가 
 
 Anti-alias downsampling은 다음 후보로 남긴다. [Zhang 2019](https://proceedings.mlr.press/v97/zhang19a.html)는 영상에서의 근거이며 여기서 효과를 보장하지 않는다. 이번에는 HYP의 형태 정보 손실 위험과 ±40 ms에서의 잔여 위치 의존성을 고려해 consistency를 먼저 검증한다. 이 설계도 clean 개선이 없으면 더 넓은 dilation/λ 조합을 반복하지 않고 temporal readout 또는 사전학습 단계로 전환한다.
 
-현재 턴에서는 다음 실험 **방향과 대조 조건까지 결정**했다. 새 consistency 학습 구현/실행은 아직 하지 않았다.
+후속 구현: [consistency 실행 안내](CONSISTENCY.md)와 [Colab notebook](colab_consistency.ipynb)을 준비했다. 설계 당시의 두 arm/조건을 유지하며, 모델 학습은 사용자가 Colab에서 실행한다.
 
 ## Colab 학습 진행 표시 수정
 

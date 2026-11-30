@@ -2,7 +2,9 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
-**Latest: [temporal-scale results and next experiment](TEMPORAL_SCALE_RESULTS.md).** The dilation candidate underperformed control on original-window AUROC (.927254 vs .931701) and every tested shift. Retain class-attention; next compare matched two-view supervision with/without crop consistency. That next experiment is designed, not yet implemented/trained. The [temporal-scale protocol](TEMPORAL_SCALE.md) and [Colab notebook](colab_temporal_scale.ipynb) remain reproducible; the notebook now streams training tqdm and epoch summaries to the cell.
+**Next: [crop-consistency protocol](CONSISTENCY.md), [Colab GPU notebook](colab_consistency.ipynb).** The matched two-view control/JS experiment is implemented and checked, with training left to the user. Run both arms in the same GPU environment; results go to `MyDrive/ecg_checkpoints/approach_a/consistency_colab/`. Live tqdm and epoch BCE/JS/validation summaries are streamed to the cell.
+
+The [temporal-scale results](TEMPORAL_SCALE_RESULTS.md) retain class-attention: the dilation candidate underperformed control on original-window AUROC (.927254 vs .931701) and every tested shift. Its [protocol](TEMPORAL_SCALE.md) and [notebook](colab_temporal_scale.ipynb) remain available for reproduction.
 
 The [five-class error/LR design](LR_STUDY.md) and [LR notebook](colab_lr_study.ipynb) remain available for reproduction. Mean/class-attention probability averaging showed limited complementarity, not a decisive replacement for either model.
 

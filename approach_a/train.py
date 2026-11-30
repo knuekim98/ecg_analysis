@@ -16,12 +16,14 @@ from approach_a.evaluate import evaluate_model, move_batch
 from approach_a.models import ApproachAModel, MODEL_NAMES
 from approach_a.preprocessing import build_dataloaders
 from approach_a.lr_study import MODELS as LR_MODELS, POLICIES, epoch_lr, checkpoint_stem
+from approach_a.consistency import WEIGHTS, paired_loss
 
 
 def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
-               postfix=None, metric_name="val"):
+               postfix=None, metric_name="val", consistency_weight=None, components=None):
     model.train(optimizer is not None)
     total, count = 0.0, 0
+    bce_total, js_total = 0.0, 0.0
     if postfix is None:
         postfix = {}
     with torch.set_grad_enabled(optimizer is not None):
@@ -29,7 +31,12 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
             batch = move_batch(batch, device)
             if optimizer is not None:
                 optimizer.zero_grad(set_to_none=True)
-            loss = criterion(model(batch), batch["labels"])
+            if consistency_weight is None:
+                loss = criterion(model(batch), batch["labels"])
+            else:
+                loss, bce, js = paired_loss(model, batch, criterion, consistency_weight)
+                bce_total += bce.item() * len(batch["labels"])
+                js_total += js.item() * len(batch["labels"])
             if not torch.isfinite(loss):
                 raise ValueError("Non-finite loss")
             if optimizer is not None:
@@ -40,8 +47,12 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
             count += n
             if progress is not None:
                 postfix[metric_name] = f"{total / count:.4f}"
+                if consistency_weight is not None:
+                    postfix.update(bce=f"{bce_total/count:.4f}", js=f"{js_total/count:.4f}")
                 progress.set_postfix(postfix, refresh=False)
                 progress.update(1)
+    if components is not None and consistency_weight is not None:
+        components.update(train_bce=bce_total/count, train_js=js_total/count)
     return total / count
 
 
@@ -62,19 +73,20 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    args.epochs = args.epochs if args.epochs is not None else (40 if args.lr_study else 20)
+    paired = family == "consistency"
+    args.epochs = args.epochs if args.epochs is not None else (40 if args.lr_study or paired else 20)
     if args.lr_study and (family != "a" or args.model not in LR_MODELS or args.epochs <= 10):
         parser.error("LR study requires an A mean/class-attention jitter model and epochs > 10")
-    if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0:
-        parser.error("epochs, patience, batch size and learning rate must be positive")
+    if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
+        parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
     loaders, classes, manifest = build_dataloaders(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
-        args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter)
+        args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model_class(args.model).to(device)
     initial_hash = hashlib.sha256()
-    if args.lr_study:
+    if args.lr_study or paired:
         for key, value in model.state_dict().items():
             initial_hash.update(key.encode())
             initial_hash.update(value.detach().cpu().numpy().tobytes())
@@ -87,6 +99,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
     history = []
     started = time.perf_counter()
     postfix = {}
+    consistency_weight = WEIGHTS[args.model] if paired else None
     epoch_batches = len(loaders["train"]) + len(loaders["val"])
     with tqdm(total=epoch_batches, unit="batch", mininterval=1, dynamic_ncols=True, file=sys.stdout) as progress:
         for epoch in range(1, args.epochs + 1):
@@ -98,12 +111,13 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                     group["lr"] = applied_lr
                 postfix["lr"] = f"{applied_lr:.2e}"
             progress.set_description(f"{args.model} {epoch}/{args.epochs} train", refresh=False)
+            components = {}
             train_loss = epoch_loss(model, loaders["train"], device, criterion, optimizer,
-                                    progress, postfix, "train")
+                                    progress, postfix, "train", consistency_weight, components)
             progress.set_description(f"{args.model} {epoch}/{args.epochs} val", refresh=False)
             val_loss = epoch_loss(model, loaders["val"], device, criterion,
                                   progress=progress, postfix=postfix)
-            history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss})
+            history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss, **components})
             if args.lr_study:
                 history[-1]["lr"] = applied_lr
             if val_loss < best_loss:
@@ -113,7 +127,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                 stale += 1
             postfix["best"] = f"{best_loss:.4f}@{best_epoch}"
             progress.set_postfix(postfix, refresh=False)
-            progress.write(f"epoch {epoch:02d}/{args.epochs}: train_loss={train_loss:.4f} "
+            detail = f"bce={components['train_bce']:.4f} js={components['train_js']:.4f} " if paired else ""
+            progress.write(f"epoch {epoch:02d}/{args.epochs}: train_loss={train_loss:.4f} {detail}"
                            f"val_loss={val_loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
                            f"best={best_loss:.4f}@{best_epoch}", file=sys.stdout)
             if not args.lr_study and stale >= args.patience:
@@ -131,9 +146,15 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                 "max_epochs": args.epochs, "patience": args.patience, "best_epoch": best_epoch,
                 "parameters": parameters, "training_seconds": time.perf_counter() - started,
                 "history": history, "torch_version": str(torch.__version__)}
-    if family == "scale":
+    if family in ("scale", "consistency"):
         settings.update({"num_workers":args.num_workers,"cpu_threads":torch.get_num_threads(),
                          "device":str(device)})
+    if paired:
+        settings.update({"initial_state_sha256":initial_hash.hexdigest(),
+                         "augmentation":{"train_record_crop_samples_100hz":4,"train_views":2,
+                                         "validation_jitter_samples":0,"edge_policy":"clip_keep_tokens"},
+                         "consistency":{"weight":consistency_weight,"divergence":"mean_bernoulli_js",
+                                        "forward_order":"view1_then_view2","bn_updates_per_step":2}})
     if args.lr_study:
         settings.update({"patience": None, "num_workers": args.num_workers,
                          "initial_state_sha256": initial_hash.hexdigest(),
