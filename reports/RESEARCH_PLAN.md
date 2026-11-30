@@ -1,8 +1,10 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [Ranking 0.1의 3-seed 확인](../experiments/active/ranking_loss/REPRO_RESULTS.md)이다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 현재 실험은 [같은 JS 학습 경로의 online 대 EMA](../experiments/active/weight_averaging/README.md)이다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
+
+현재 실행 계획: **동일 JS 학습 경로에서 online 대 EMA 0.99를 비교한다.** 입력·구조·loss·LR을 유지하고 매 optimizer step의 parameter/부동소수점 BN buffer를 평균한다. 한 번의 seed-42 학습이 두 checkpoint를 만들며 원 모델의 early stopping 예산 안에서 각각 validation BCE로 선택한다. [사전 설계](../experiments/active/weight_averaging/README.md)에 계수·BN 정책·후속 기준을 고정했다. 이번 범위는 folds 1–7/8 학습·평가까지이며 fold 9/10 및 추가 seed는 실행하지 않는다.
 
 최신 실행 후 결정: **Ranking weight 0.1 고정 3-seed 대조를 완료했다.** 사용자가 계수 탐색/추가 seed 확인을 허용한 뒤, 작은 효과의 seed 변동을 먼저 확인하기로 사전 설계했다. 기존 seed 42를 보존하고 43/44 두 조건씩 4회 추가 학습했다. [결과](../experiments/active/ranking_loss/REPRO_RESULTS.md)는 평균 AUROC +0.000234 [−0.000748,+0.001488], AP +0.000664 [−0.001375,+0.003548]였다(환자+seed 구간). AP는 세 seed 모두 높았지만 AUROC·robustness는 seed 43에서 낮았다. 사전 기준 미달로 JS를 유지하고 계수 grid·fold-9 확인으로 확대하지 않는다. 다음에는 EMA/SWA 같은 학습 경로 평균화를 검토할 수 있으나 아직 제안 단계다. Baseline 전체의 3-seed 확인과 fold 10은 계속 보류한다.
 

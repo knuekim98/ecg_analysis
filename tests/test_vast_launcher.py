@@ -13,6 +13,23 @@ from tools import start_vast
 
 
 class VastLauncherChecks(unittest.TestCase):
+    def test_ema_uses_internal_fold_and_existing_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'tools').mkdir()
+            (root/'tools/run_vast.sh').write_text('#!/bin/bash\n')
+            output='ECG_RUN_DIR=/workspace/ecg_checkpoints/active/weight_averaging/20261201T000000Z\n'
+            with patch.object(start_vast,'ROOT',root), \
+                 patch('sys.argv',['start','--host','example.org','--port','2222','--study','ema',
+                                   '--remote-data-dir','/workspace/ecg_data/existing']), \
+                 patch.object(start_vast,'pack_data') as pack, \
+                 patch.object(start_vast.subprocess,'check_output',return_value='a'*40), \
+                 patch.object(start_vast.subprocess,'run',return_value=subprocess.CompletedProcess([],0,output,'')) as run:
+                start_vast.main()
+            pack.assert_not_called()
+            self.assertIn('ema /workspace/ecg_data/existing 8',run.call_args.args[0][-1])
+            receipt=json.loads((root/'outputs/_transfer/vast_last_run.json').read_text())
+            self.assertEqual((receipt['study'],receipt['validation_fold']),('ema',8))
+
     def test_archive_contains_only_the_five_required_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

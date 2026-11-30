@@ -50,6 +50,16 @@ def validate_run(run,name,study='consistency',seed=42):
                 or run.get('validation_split')!=f'fold{fold}'
                 or run['normalization'].get('fit_split')!=f'labeled_train_folds_1_to_{fold-1}'):
             raise ValueError('Wrong ranking protocol or normalization split')
+    elif study=='ema':
+        from experiments.active.weight_averaging.model import averaging_settings, MODEL_NAMES as AVG_NAMES
+        weight=1.
+        if (run['averaging']!=averaging_settings(name,8) or run.get('validation_split')!='fold8'
+                or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'
+                or run['ema_updates']!=len(run['history'])*run['steps_per_epoch']):
+            raise ValueError('Wrong EMA averaging protocol, split or update count')
+        field='online_val_loss' if name==AVG_NAMES[0] else 'ema_val_loss'
+        if any(h['val_loss']!=h[field] for h in run['history']):
+            raise ValueError('Wrong online/EMA validation loss for selection')
     elif study=='pretrain':
         from experiments.active.masked_pretraining.model import MODEL_NAMES as PRETRAIN_NAMES, CONFIG
         weight=1.
@@ -103,10 +113,13 @@ def summarize(folder,data_dir,study='consistency',seed=42):
     elif study=='rank':
         from experiments.active.ranking_loss.model import MODEL_NAMES as RANK_NAMES
         names,keys=RANK_NAMES,('control','ranking')
+    elif study=='ema':
+        from experiments.active.weight_averaging.model import MODEL_NAMES as AVG_NAMES
+        names,keys=AVG_NAMES,('control','ema')
     stems={key:checkpoint_stem(name,study,seed) for key,name in zip(keys,names)}
     fold=9
-    if study in ('quant','rank'):
-        field='quantitative' if study=='quant' else 'ranking'
+    if study in ('quant','rank','ema'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=fold)
     ids=frames['control'].index
@@ -117,8 +130,10 @@ def summarize(folder,data_dir,study='consistency',seed=42):
         run=runs[key]
         validate_run(run,name,study,seed)
         fields=('num_workers','device','torch_version',hash_field)
-        if study=='rank':
+        if study in ('rank','ema'):
             fields+=('normalization','qrs_cache_sha256')
+        if study=='ema':
+            fields+=('online_final_state_sha256','ema_updates','steps_per_epoch','training_seconds')
         for field in fields:
             if run[field]!=runs['control'][field]:
                 raise ValueError(f'Unmatched {field}')
@@ -126,6 +141,10 @@ def summarize(folder,data_dir,study='consistency',seed=42):
             raise ValueError('Unmatched quantitative fitting protocol')
         if study=='rank' and run['ranking']['validation_fold']!=fold:
             raise ValueError('Unmatched ranking split')
+        if study=='ema':
+            for field in ('epoch','train_loss','train_bce','train_js','online_val_loss','ema_val_loss'):
+                if [h[field] for h in run['history']]!=[h[field] for h in runs['control']['history']]:
+                    raise ValueError('Online and EMA must share a single trajectory/history')
         p=frames[key][['p_'+c for c in CLASSES]].to_numpy()
         classes.extend({"model":key,"class":c,**binary_scores(y[:,k],p[:,k])} for k,c in enumerate(CLASSES))
         for offset in (-40,-20,0,20,40):
@@ -154,7 +173,7 @@ def summarize(folder,data_dir,study='consistency',seed=42):
         if study=='pretrain':
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
-        if study in ('quant','rank'):
+        if study in ('quant','rank','ema'):
             rows[-1].update(split=f'fold{fold}',validation_bce=min(h['val_loss'] for h in run['history']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     contrasts=[(key,'control') for key in keys[1:]]

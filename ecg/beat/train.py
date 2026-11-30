@@ -21,7 +21,7 @@ from ecg.paths import checkpoint_dir
 
 def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
                postfix=None, metric_name="val", consistency_weight=None, components=None,
-               ranking_weight=None):
+               ranking_weight=None, averaged_model=None):
     model.train(optimizer is not None)
     total, count = 0.0, 0
     bce_total, js_total, rank_total = 0.0, 0.0, 0.0
@@ -46,6 +46,8 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
             if optimizer is not None:
                 loss.backward()
                 optimizer.step()
+                if averaged_model is not None:
+                    averaged_model.update_parameters(model)
             n = len(batch["labels"])
             total += loss.item() * n
             count += n
@@ -83,9 +85,11 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--seed", type=int, default=42)
     if family == "pretrain":
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
-    if family in ("quant", "rank"):
+    if family in ("quant", "rank", "ema"):
         parser.add_argument("--validation-fold", type=int, choices=(8,9), default=8)
     args = parser.parse_args()
+    if family == 'ema' and (args.model != model_names[0] or args.validation_fold != 8):
+        parser.error('Start the online arm on fold 8; one trajectory exports BOTH checkpoints')
     if args.lr_study:
         from experiments.archive.lr_schedule.study import MODELS as LR_MODELS, epoch_lr, checkpoint_stem
     if family == "consistency":
@@ -97,7 +101,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank') else {}
+    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema') else {}
     loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired, **data_options)
@@ -132,10 +136,17 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     postfix = {}
     consistency_weight = pair_weights[args.model] if paired else None
     rank_options = {}
+    average, average_best, average_state, average_epoch = None, float('inf'), None, 0
+    if family == 'ema':
+        from experiments.active.weight_averaging.model import make_average, averaging_settings
+        average = make_average(model)
+        rank_options['averaged_model'] = average
     if family == 'rank':
         from experiments.active.ranking_loss.model import RANK_WEIGHTS, ranking_settings
         rank_options['ranking_weight'] = RANK_WEIGHTS[args.model]
     epoch_batches = len(loaders["train"]) + len(loaders["val"])
+    if average is not None:
+        epoch_batches += len(loaders['val'])
     with tqdm(total=epoch_batches, unit="batch", mininterval=1, dynamic_ncols=True, file=sys.stdout) as progress:
         for epoch in range(1, args.epochs + 1):
             postfix.clear()
@@ -153,6 +164,17 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
             val_loss = epoch_loss(model, loaders["val"], device, criterion,
                                   progress=progress, postfix=postfix)
             history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss, **components})
+            if average is not None:
+                progress.set_description(f'{args.model} {epoch}/{args.epochs} EMA val', refresh=False)
+                # An extra DataLoader iterator must not change the online dropout/worker RNG stream.
+                devices = [torch.cuda.current_device()] if device.type == 'cuda' else []
+                with torch.random.fork_rng(devices=devices):
+                    average_loss = epoch_loss(average, loaders['val'], device, criterion,
+                        progress=progress, postfix=postfix, metric_name='ema_val')
+                history[-1].update(online_val_loss=val_loss, ema_val_loss=average_loss)
+                if average_loss < average_best:
+                    average_best, average_epoch = average_loss, epoch
+                    average_state = {k:v.detach().cpu().clone() for k,v in average.module.state_dict().items()}
             if args.lr_study:
                 history[-1]["lr"] = applied_lr
             if val_loss < best_loss:
@@ -165,6 +187,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
             detail = f"bce={components['train_bce']:.4f} js={components['train_js']:.4f} " if paired else ""
             if family == 'rank':
                 detail += f"rank={components['train_rank']:.4f} "
+            if average is not None:
+                detail += f'ema_val={average_loss:.4f} ema_best={average_best:.4f}@{average_epoch} '
             progress.write(f"epoch {epoch:02d}/{args.epochs}: train_loss={train_loss:.4f} {detail}"
                            f"val_loss={val_loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
                            f"best={best_loss:.4f}@{best_epoch}", file=sys.stdout)
@@ -173,6 +197,11 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         progress.total = progress.n
         status = "early stop" if not args.lr_study and stale >= args.patience else "done"
         progress.set_description(f"{args.model} {status} {epoch}/{args.epochs}", refresh=False)
+    if average is not None:
+        trajectory_hash = hashlib.sha256()
+        for key,value in model.state_dict().items():
+            trajectory_hash.update(key.encode())
+            trajectory_hash.update(value.detach().cpu().numpy().tobytes())
     model.load_state_dict(best_state)
     settings = {"family": family, "model_name": args.model, "classes": classes, "seed": args.seed,
                 "augmentation": {"train_qrs_crop_jitter_samples_100hz": jitter,
@@ -205,6 +234,10 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if family == 'rank':
         settings.update(ranking=ranking_settings(args.model, args.validation_fold),
                         validation_split=f'fold{args.validation_fold}')
+    if average is not None:
+        settings.update(averaging=averaging_settings(args.model,args.validation_fold),validation_split='fold8',
+                        online_final_state_sha256=trajectory_hash.hexdigest(),
+                        ema_updates=int(average.n_averaged),steps_per_epoch=len(loaders['train']))
     if args.lr_study:
         settings.update({"patience": None, "num_workers": args.num_workers,
                          "initial_state_sha256": initial_hash.hexdigest(),
@@ -213,14 +246,21 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     args.output_dir.mkdir(parents=True, exist_ok=True)
     stem = (checkpoint_stem(args.model, args.lr_study, args.seed) if args.lr_study else
             f"{family}_{args.model}_qrs-v1_seed{args.seed}")
-    checkpoint = args.output_dir / (stem + ".pt")
-    torch.save({"model": best_state, **settings}, checkpoint)
-    report_dir = checkpoint.parent / (checkpoint.stem + "_validation")
-    metrics = evaluate_model(model, loaders["val"], device, report_dir, show_progress=False,
-                             split=settings.get('validation_split','fold9'))
-    (report_dir / "run.json").write_text(json.dumps({**settings, "validation": metrics["overall"]}, indent=2),
-                                         encoding="utf-8")
-    print(f"saved: {checkpoint}", flush=True)
+    exports = [(stem, best_state, settings)]
+    if average is not None:
+        ema_settings = {**settings, 'model_name':model_names[1], 'best_epoch':average_epoch,
+            'averaging':averaging_settings(model_names[1],args.validation_fold),
+            'history':[{**h,'val_loss':h['ema_val_loss']} for h in history]}
+        exports.append((f'{family}_{model_names[1]}_qrs-v1_seed{args.seed}',average_state,ema_settings))
+    for stem,state,record in exports:
+        checkpoint = args.output_dir / (stem + '.pt')
+        torch.save({'model':state, **record}, checkpoint)
+        model.load_state_dict(state)
+        report_dir = checkpoint.parent / (checkpoint.stem + '_validation')
+        metrics = evaluate_model(model, loaders['val'], device, report_dir, show_progress=False,
+                                 split=record.get('validation_split','fold9'))
+        (report_dir/'run.json').write_text(json.dumps({**record,'validation':metrics['overall']},indent=2),encoding='utf-8')
+        print(f'saved: {checkpoint}',flush=True)
 
 
 if __name__ == "__main__":

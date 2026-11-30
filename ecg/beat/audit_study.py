@@ -32,6 +32,9 @@ def audit(folder, study, seed=42, destination=None):
     elif study == 'rank':
         from experiments.active.ranking_loss.model import RankingModel as Model, MODEL_NAMES
         keys = ('control', 'ranking')
+    elif study == 'ema':
+        from experiments.active.weight_averaging.model import AverageModel as Model, MODEL_NAMES
+        keys = ('control', 'ema')
     else:
         from experiments.active.template_morphology.model import TemplateModel as Model, MODEL_NAMES
         keys = ('control', 'mean', 'median')
@@ -40,8 +43,8 @@ def audit(folder, study, seed=42, destination=None):
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank'):
-        field='quantitative' if study=='quant' else 'ranking'
+    if study in ('quant','rank','ema'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
@@ -112,7 +115,7 @@ def audit(folder, study, seed=42, destination=None):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--study',choices=('pretrain','template','quant','rank'),required=True)
+    parser.add_argument('--study',choices=('pretrain','template','quant','rank','ema'),required=True)
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
     parser.add_argument('--seed',type=int,default=42)
     parser.add_argument('--output-dir',type=Path)

@@ -13,11 +13,13 @@ case "${2:-pretrain}" in
     quant) study=quantitative_features ;;
     rank) study=ranking_loss ;;
     rank-repro) study=ranking_loss; run_script=repeat.py ;;
+    ema) study=weight_averaging ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"
 validation_fold="${4:-8}"
 [[ "$validation_fold" =~ ^[89]$ ]] || exit 2
+if [[ "$study" == weight_averaging && "$validation_fold" != 8 ]]; then exit 2; fi
 reference_dir="${5:-}"
 if [[ "$run_script" == repeat.py ]]; then
     [[ "$validation_fold" == 8 && "$reference_dir" =~ ^/workspace/ecg_checkpoints/active/ranking_loss/[0-9]{8}T[0-9]{6}Z$ ]] || exit 2
