@@ -2,6 +2,8 @@
 
 2026-11-30. 기존 예측만으로 분석을 실행했다. 새 모델 학습은 실행하지 않았으며 Colab용 코드/노트북을 준비했다. 목표 label은 CD/HYP/MI/NORM/STTC로 동일하다.
 
+후속: 사용자가 Colab에서 학습한 4개 결과를 검증했다. [결과와 결정](LR_RESULTS.md), [로컬 중심 다음 실험](TEMPORAL_SCALE.md)을 참조한다. 아래는 당시 설계/오류 분석 기록이다.
+
 ## 확인한 결과
 
 공식 fold 9의 2,146건/1,917명이다. 전체 labeled validation ID, metadata에서 재구성한 label, run의 class/seed/QRS/scaling/augmentation, token 수와 저장된 지표를 대조했다. 기존 checkpoint의 재추론 검증은 A4에서 완료했다. 이번에는 저장 예측을 사용하고 원 신호는 전압 분포 계산에만 읽었다.

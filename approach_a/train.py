@@ -126,6 +126,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                 "max_epochs": args.epochs, "patience": args.patience, "best_epoch": best_epoch,
                 "parameters": parameters, "training_seconds": time.perf_counter() - started,
                 "history": history, "torch_version": str(torch.__version__)}
+    if family == "scale":
+        settings.update({"num_workers":args.num_workers,"cpu_threads":torch.get_num_threads(),
+                         "device":str(device)})
     if args.lr_study:
         settings.update({"patience": None, "num_workers": args.num_workers,
                          "initial_state_sha256": initial_hash.hexdigest(),

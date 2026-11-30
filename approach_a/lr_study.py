@@ -20,7 +20,7 @@ def checkpoint_stem(model, policy, seed):
     return f"a_lr-{policy}_{model}_qrs-v1_seed{seed}"
 
 
-def summarize(folder, data_dir, seed=42):
+def summarize(folder, data_dir, seed=42, output_dir=None):
     import json
     from pathlib import Path
     import matplotlib
@@ -32,6 +32,8 @@ def summarize(folder, data_dir, seed=42):
     from approach_a.cache import CLASSES
 
     folder = Path(folder)
+    output_dir = Path(output_dir) if output_dir is not None else folder
+    output_dir.mkdir(parents=True, exist_ok=True)
     stems = {f"{model}/{policy}": checkpoint_stem(model, policy, seed)
              for model in MODELS for policy in POLICIES}
     metadata, _, _, frames, runs = load_exports(folder, data_dir, stems)
@@ -73,9 +75,9 @@ def summarize(folder, data_dir, seed=42):
                               contrasts=[("cosine", "constant")])
         delta.insert(0, "model", model)
         differences.append(delta)
-    pd.DataFrame(rows).to_csv(folder / "comparison.csv", index=False)
-    pd.concat(differences, ignore_index=True).to_csv(folder / "paired_deltas.csv", index=False)
-    (folder / "prefix_replay.json").write_text(json.dumps(replay, indent=2), encoding="utf-8")
+    pd.DataFrame(rows).to_csv(output_dir / "comparison.csv", index=False)
+    pd.concat(differences, ignore_index=True).to_csv(output_dir / "paired_deltas.csv", index=False)
+    (output_dir / "prefix_replay.json").write_text(json.dumps(replay, indent=2), encoding="utf-8")
     fig, axes = plt.subplots(1, 3, figsize=(13, 4))
     for key, run in runs.items():
         h = pd.DataFrame(run["history"])
@@ -85,7 +87,7 @@ def summarize(folder, data_dir, seed=42):
             ax.grid(alpha=.2)
     axes[-1].legend(fontsize=6)
     fig.tight_layout()
-    fig.savefig(folder / "learning_curves.png", dpi=160)
+    fig.savefig(output_dir / "learning_curves.png", dpi=160)
     plt.close(fig)
     print(pd.DataFrame(rows).to_string(index=False))
 

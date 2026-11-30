@@ -2,7 +2,9 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
-**Next: [learning-rate study](LR_STUDY.md), [Colab notebook](colab_lr_study.ipynb).** Five-class error analysis found limited mean/class-attention complementarity (fixed-average AUROC 0.93216, uncertain gain over attention). Keep both architectures and compare constant versus delayed-cosine LR at the same 40-epoch budget. Four runs are prepared, not trained locally. Results go to `MyDrive/ecg_checkpoints/approach_a/lr_study/`.
+**Next: [matched temporal-scale experiment and local instructions](TEMPORAL_SCALE.md), [optional Colab notebook](colab_temporal_scale.ipynb).** The [LR results](LR_RESULTS.md) show tiny, uncertain AUROC gains; all four runs selected epoch 15. Preserve constant LR and compare two equal-capacity class-attention encoders locally. New training has not been executed. Local results go to `checkpoints/approach_a/temporal_scale_local/`.
+
+The [five-class error/LR design](LR_STUDY.md) and [LR notebook](colab_lr_study.ipynb) remain available for reproduction. Mean/class-attention probability averaging showed limited complementarity, not a decisive replacement for either model.
 
 [A4 results](STAGE4_RESULTS.md), [B1–4 results](../approach_b/STAGE4_RESULTS.md), and the [input audit](../context_analysis/FINDINGS.md) remain archived. Subclass auxiliary training was reverted. [Broader proposals](NEXT_STEPS.md) retain the same five-superclass objective. No XResNet control is built and literature scores remain context rather than fixed targets.
 
