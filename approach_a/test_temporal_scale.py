@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -12,7 +13,7 @@ import torch
 
 from approach_a.models import ApproachAModel
 from approach_a.temporal_scale import TemporalScaleModel, MODEL_NAMES, MultiScaleConv
-from approach_a.preprocessing import collate_records
+from approach_a.preprocessing import build_dataloaders, collate_records
 from approach_a.test_system import records
 from approach_a.run_temporal_scale import training_commands, main as run_pair
 from approach_a.summarize_temporal_scale import summarize
@@ -73,13 +74,14 @@ class ScaleChecks(unittest.TestCase):
         torch.testing.assert_close(copy(batch),prediction)
 
     def test_command_pair_and_notebook_compile_without_execution(self):
-        commands=training_commands('data','cache','output')
-        self.assertEqual(len(commands),2)
-        for name,cmd in zip(MODEL_NAMES,commands):
-            self.assertEqual(cmd[cmd.index('--model')+1],name)
-            self.assertEqual(cmd[cmd.index('--epochs')+1],'40')
-            self.assertEqual(cmd[cmd.index('--patience')+1],'5')
-            self.assertEqual(cmd[cmd.index('--num-workers')+1],'0')
+        for workers in (0,2):
+            commands=training_commands('data','cache','output',workers)
+            self.assertEqual(len(commands),2)
+            for name,cmd in zip(MODEL_NAMES,commands):
+                self.assertEqual(cmd[cmd.index('--model')+1],name)
+                self.assertEqual(cmd[cmd.index('--epochs')+1],'40')
+                self.assertEqual(cmd[cmd.index('--patience')+1],'5')
+                self.assertEqual(cmd[cmd.index('--num-workers')+1],str(workers))
         nb=json.loads((Path(__file__).parent/'colab_temporal_scale.ipynb').read_text(encoding='utf-8'))
         for cell in nb['cells']:
             if cell['cell_type']=='code':
@@ -89,7 +91,8 @@ class ScaleChecks(unittest.TestCase):
     def test_runner_dispatch_without_launching_training(self):
         with tempfile.TemporaryDirectory() as temp:
             (Path(temp)/PEAK_FILE).write_text('{}')
-            args=['runner','--data-dir',temp,'--cache-dir',temp,'--output-dir',temp,'--alignment']
+            args=['runner','--data-dir',temp,'--cache-dir',temp,'--output-dir',temp,
+                  '--num-workers','2','--alignment']
             with patch('sys.argv',args), \
                  patch('approach_a.run_temporal_scale.subprocess.check_output',return_value='testcommit'), \
                  patch('approach_a.run_temporal_scale.subprocess.run') as launch:
@@ -99,6 +102,49 @@ class ScaleChecks(unittest.TestCase):
             self.assertEqual(sum('train_temporal_scale.py' in c[2] for c in commands),2)
             self.assertEqual(sum('check_temporal_scale.py' in c[2] for c in commands),2)
             self.assertIn('summarize_temporal_scale.py',commands[-1][2])
+            for cmd in commands:
+                if 'train_temporal_scale.py' in cmd[2]:
+                    self.assertEqual(cmd[cmd.index('--num-workers')+1],'2')
+            self.assertEqual(json.loads((Path(temp)/'environment.json').read_text())['workers'],2)
+
+            # A worker-0 checkpoint cannot silently stand in for the new worker-2 control.
+            stem=f'scale_{MODEL_NAMES[0]}_qrs-v1_seed42'
+            (Path(temp)/(stem+'.pt')).touch()
+            report=Path(temp)/(stem+'_validation')
+            report.mkdir()
+            (report/'run.json').write_text(json.dumps(dict(model_name=MODEL_NAMES[0],seed=42,
+                max_epochs=40,patience=5,batch_size=128,lr=3e-4,weight_decay=.01,
+                num_workers=0,cpu_threads=4,device='cpu')))
+            with patch('sys.argv',args), \
+                 patch('approach_a.run_temporal_scale.subprocess.check_output',return_value='testcommit'), \
+                 patch('approach_a.run_temporal_scale.subprocess.run') as launch, \
+                 self.assertRaisesRegex(ValueError,'Existing run differs'):
+                run_pair()
+            launch.assert_not_called()
+
+    def test_persistent_workers_reproduce_shuffle_and_jitter_across_epochs(self):
+        frame=pd.DataFrame({'patient_id':range(8),'strat_fold':[1]*6+[9]*2},index=range(100,108))
+        peaks={str(i):dict(qrs500=[500,1500,2500],source='consensus',n_complete=3) for i in frame.index}
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/'signals.npy'
+            np.save(path,np.arange(8*12*1000,dtype=np.float32).reshape(8,12,1000))
+            expected=None
+            for _ in range(2):
+                with patch('approach_a.preprocessing.read_metadata',return_value=(frame,frame,np.zeros((8,5),np.float32))), \
+                     patch('approach_a.preprocessing.load_peak_cache',return_value={'records':peaks,'manifest':{}}), \
+                     patch('approach_a.preprocessing.load_signal_cache',return_value=SimpleNamespace(filename=str(path))):
+                    loaders,_,_=build_dataloaders(Path(temp),Path(temp),batch_size=2,num_workers=2,
+                        normalization={'method':'train_rms_v1','scale_mv':2.},train_jitter=4)
+                self.assertTrue(loaders['train'].persistent_workers)
+                self.assertEqual(loaders['val'].dataset.jitter,0)
+                batches=[[(b['ecg_id'],b['beats']) for b in loaders['train']] for _ in range(2)]
+                if expected is not None:
+                    for left_epoch,right_epoch in zip(expected,batches):
+                        for (ids,beats),(other_ids,other_beats) in zip(left_epoch,right_epoch):
+                            self.assertEqual(ids,other_ids)
+                            torch.testing.assert_close(beats,other_beats,atol=0,rtol=0)
+                expected=batches
+                del loaders
 
     def test_post_training_summary_and_settings_guard(self):
         y=np.tile(np.eye(5),(6,1))

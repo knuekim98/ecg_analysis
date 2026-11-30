@@ -21,7 +21,7 @@
 
 ## 학습·평가
 
-- 두 모델을 같은 로컬 환경에서 처음부터 순차 학습한다. 기존 Colab checkpoint를 이어 학습하거나 새 모델의 직접 대조군으로 사용하지 않는다.
+- 두 모델을 같은 Colab GPU 환경에서 처음부터 순차 학습한다. 기존 로컬/Colab checkpoint를 이어 학습하거나 새 모델의 직접 대조군으로 사용하지 않는다.
 - Seed 42, AdamW, LR 3e-4 고정, weight decay 0.01, batch 128, 최대 40 epoch, patience 5.
 - 양쪽 모두 최소 원래 위치 validation BCE로 checkpoint 선택. **조기 종료를 복원**했으므로 서로 같은 step 수를 강제하지 않는다. 최대 예산/선택 규칙이 같은 비교다.
 - 기존 공식 folds 1–8 학습/9 validation, fold 10 미사용, 3-seed 보류.
@@ -29,7 +29,19 @@
 - `--alignment`로 동일 token의 0/±20/±40 ms 곡선을 추가한다. 모델 선택에는 사용하지 않는다.
 - 개선 없이 작은 차이만 남으면 dilation 조합 grid를 추가하지 않고 다음 표현/consistency 가설을 재검토한다. 단일 seed 우위를 확정하지 않는다.
 
-## 현재 PC에서 실행
+## Colab GPU에서 실행 (현재 권장 경로)
+
+[colab_temporal_scale.ipynb](colab_temporal_scale.ipynb)를 열어 GPU 런타임을 선택하고 모든 셀을 실행한다. GPU 연결을 확인한 뒤 두 모델 학습 → validation 평가 → 정렬 검사 → 비교표/환자 bootstrap까지 실행한다. 학습 진행은 기존 tqdm으로 표시하고, 모델 1/2·2/2를 구분한다.
+
+- `MyDrive/ecg_data`의 metadata/cache를 사용한다. Packed raw 파일 한 개와 작은 QRS JSON만 `/content/ptbxl_cache`로 복사하며 원본 ECG 파일을 개별 복사하지 않는다. 원본 cache/manifest도 그대로 재사용한다.
+- DataLoader worker **2개**가 다음 배치를 미리 준비한다. 기존 `persistent_workers`, GPU용 `pin_memory`와 비동기 전송 설정을 활용한다. CPU thread 4, batch 128, seed 42, LR 3e-4와 기존 정밀도 설정을 유지한다. 이번 대조에는 AMP/TF32 설정 변경을 추가하지 않는다.
+- 결과는 **`MyDrive/ecg_checkpoints/approach_a/temporal_scale_colab/`**에 저장한다. 두 `.pt`, 각 `_validation/`·`_alignment/`, `environment.json`과 비교 CSV를 포함한 폴더 전체를 공유한다.
+- 기존 로컬 control과 GPU candidate를 섞지 않는다. Worker 수 변경은 crop jitter 난수열에 영향을 주므로 **두 GPU 실험의 `NUM_WORKERS`를 같게 유지**한다. 예전 GPU 결과가 이 폴더에 있다면 새 `OUTPUT_DIR`에서 두 모델 모두 학습한다.
+- Colab 기본 PyTorch를 그대로 사용한다. GPU/PyTorch/worker 수 등 환경이 달라진 상태에서 기존 결과를 재사용하려 하면 실행기가 중단해 실험 혼합을 막는다. 로컬과 GPU의 수치가 동일하다고 가정하지 않는다.
+
+별도 프로세스에서 배치를 준비하는 방법은 [PyTorch 성능 가이드](https://docs.pytorch.org/tutorials/recipes/recipes/tuning_guide.html#enable-asynchronous-data-loading-and-augmentation)를 따른다. Worker 2는 Colab용 시작 설정이며, 실제 GPU 처리량이나 학습 시간은 아직 측정하지 않았다.
+
+## 현재 PC에서 실행 (대체 경로)
 
 확인된 그래픽 장치는 **Intel Iris Xe**, 실행 가능한 학습 환경은 `C:/ProgramData/anaconda3/python.exe`의 **PyTorch 1.12.1 CPU**다. 이 환경의 `torch.cuda.is_available()`은 False였다. CUDA 설치나 새 패키지 설치 없이 현재 환경을 그대로 사용할 수 있도록 검증했다. 프로젝트 `.venv`는 Torch가 없는 데이터 준비용 환경이므로 아래 명령은 Anaconda Python을 명시한다.
 
@@ -59,14 +71,10 @@ Set-Location 'C:/Users/knuek/project/ecg_analysis'
 & 'C:/ProgramData/anaconda3/python.exe' approach_a/summarize_temporal_scale.py
 ```
 
-## 선택적 Colab 경로
-
-[colab_temporal_scale.ipynb](colab_temporal_scale.ipynb)를 준비했다. 같은 모델·학습 설정으로 GPU에서 실행한다. `MyDrive/ecg_data`의 metadata/cache를 사용하고 packed raw 파일 한 개와 작은 QRS JSON만 runtime으로 복사한다. 결과는 **`MyDrive/ecg_checkpoints/approach_a/temporal_scale_colab/`**로 분리한다.
-
-로컬 control과 Colab candidate를 짝지어 구조 효과로 보고하지 않는다. 한 환경에서 두 모델을 모두 학습해야 한다. GPU에서도 thread 4/worker 0/동일 batch/seed 설정을 유지하지만 장치·PyTorch 버전 차이로 로컬과 수치가 같다는 보장은 없다.
-
 ## 구현 및 확인 범위
 
 `temporal_scale.py`는 모델, `train_temporal_scale.py`는 기존 학습 loop 진입점, `run_temporal_scale.py`는 로컬/Colab 공용 실행 순서, `check_temporal_scale.py`와 `summarize_temporal_scale.py`는 고정 checkpoint 평가/비교다.
 
 동일 용량·초기 filter·난수 보존·원 A control 함수, dilation=1 복원, padding/빈 입력, gradient 연결, state roundtrip과 실행 명령을 검사했다. 실제 validation 8개로 두 초기 모델의 CPU 추론 shape/유한값도 확인했다. Synthetic backward는 optimizer step 없이 수행했다. 새 모델의 학습 성능과 GPU 학습 실행은 미확인이다.
+
+Colab 전환 시 temporal-scale 검사 7개를 통과했다. 두 persistent worker로 synthetic 데이터를 2 epoch 읽었을 때 재실행 간 shuffle/jitter가 동일함을 확인했다. Worker 설정 전달·저장·불일치 checkpoint 차단과 notebook 코드 문법도 검사했다. 모델 학습은 실행하지 않았다.
