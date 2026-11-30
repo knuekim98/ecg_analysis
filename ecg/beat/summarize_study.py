@@ -23,6 +23,11 @@ def validate_run(run,name,study='consistency'):
     if study=='readout':
         from experiments.archive.coarse_readout.model import WEIGHTS as READOUT_WEIGHTS, PARAMETERS, READOUT_CONFIGS
         weight,parameters=READOUT_WEIGHTS[name],PARAMETERS[name]
+    elif study=='template':
+        from experiments.active.template_morphology.model import CONFIGS
+        weight,parameters=1.,215466
+        if run['template']!=CONFIGS[name]:
+            raise ValueError('Wrong template protocol')
     elif study=='pretrain':
         from experiments.active.masked_pretraining.model import MODEL_NAMES as PRETRAIN_NAMES, CONFIG
         weight=1.
@@ -62,6 +67,9 @@ def summarize(folder,data_dir,study='consistency'):
     elif study=='pretrain':
         from experiments.active.masked_pretraining.model import MODEL_NAMES as PRETRAIN_NAMES
         names,keys,hash_field=PRETRAIN_NAMES,('control','masked'),'shared_initial_state_sha256'
+    elif study=='template':
+        from experiments.active.template_morphology.model import MODEL_NAMES as TEMPLATE_NAMES
+        names,keys=TEMPLATE_NAMES,('control','mean','median')
     stems={key:checkpoint_stem(name,study) for key,name in zip(keys,names)}
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems)
     ids=frames['control'].index
@@ -103,7 +111,10 @@ def summarize(folder,data_dir,study='consistency'):
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
-    delta=paired_deltas(y,predictions,metadata.loc[ids].patient_id.to_numpy(),contrasts=[(keys[1],'control')])
+    contrasts=[(key,'control') for key in keys[1:]]
+    if study=='template':
+        contrasts.append(('median','mean'))
+    delta=paired_deltas(y,predictions,metadata.loc[ids].patient_id.to_numpy(),contrasts=contrasts)
     for filename,frame in [('comparison',pd.DataFrame(rows)),('per_class',pd.DataFrame(classes)),
                            ('paired_deltas',delta),('alignment',pd.DataFrame(alignment))]:
         frame.to_csv(folder/(filename+'.csv'),index=False)

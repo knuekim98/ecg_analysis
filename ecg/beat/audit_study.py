@@ -1,0 +1,101 @@
+"""Verify fixed weights/exports and measure patient-paired crop robustness."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from ecg.beat.analysis import load_exports, robustness_bootstrap, OFFSETS
+from ecg.beat.cache import ROOT, CLASSES, PEAK_FILE
+from ecg.beat.check_alignment import predict
+from ecg.beat.preprocessing import build_dataloaders
+from ecg.beat.summarize_study import validate_run, checkpoint_stem
+from ecg.paths import output_dir
+
+
+def audit(folder, study):
+    if study == 'pretrain':
+        from experiments.active.masked_pretraining.model import PretrainModel as Model, MODEL_NAMES
+        keys = ('control', 'masked')
+    else:
+        from experiments.active.template_morphology.model import TemplateModel as Model, MODEL_NAMES
+        keys = ('control', 'mean', 'median')
+    output = output_dir(study) / folder.name
+    output.mkdir(parents=True, exist_ok=True)
+    data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
+    stems = {k: checkpoint_stem(n, study) for k, n in zip(keys, MODEL_NAMES)}
+    metadata, _, _, frames, runs = load_exports(folder, data, stems)
+    ids = frames['control'].index
+    y = frames['control'][['true_'+c for c in CLASSES]].to_numpy()
+    patients = metadata.loc[ids].patient_id.to_numpy()
+    torch.set_num_threads(4)
+    replay, shifted, counts, loaders = [], {}, None, None
+    for key, name in zip(keys, MODEL_NAMES):
+        run = runs[key]
+        validate_run(run, name, study)
+        path = folder / (stems[key]+'.pt')
+        state = torch.load(path, map_location='cpu')
+        assert {k:v for k,v in state.items() if k!='model'} == {k:v for k,v in run.items() if k!='validation'}
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        alignment = folder/(stems[key]+'_alignment')
+        info = json.loads((alignment/'summary.json').read_text())
+        assert info['checkpoint_sha256']==sha and info['split']=='fold9' and info['records']==len(ids)
+        assert hashlib.sha256((cache/PEAK_FILE).read_bytes()).hexdigest()==run['qrs_cache_sha256']
+        if loaders is None:
+            loaders, classes, manifest = build_dataloaders(data, cache, batch_size=128, normalization=run['normalization'])
+        assert classes==state['classes'] and manifest==state['qrs_manifest']
+        model = Model(name).eval()
+        model.load_state_dict(state['model'], strict=True)
+        p, actual_y, actual_ids, n = predict(model, loaders['val'], torch.device('cpu'), f'Replay {key}')
+        assert actual_ids==list(ids) and np.array_equal(y,actual_y) and np.array_equal(n,frames[key].n_beats)
+        error = float(np.abs(p-frames[key][['p_'+c for c in CLASSES]].to_numpy()).max())
+        assert error < 2e-5, error
+        replay.append(dict(model=key, checkpoint_sha256=sha, max_probability_error=error))
+        shifted[key] = {}
+        for offset in OFFSETS:
+            f = pd.read_csv(alignment/f'offset_{offset:+d}ms.csv').set_index('ecg_id')
+            assert f.index.is_unique and set(f.index)==set(ids)
+            f = f.loc[ids]
+            assert np.array_equal(f[['true_'+c for c in CLASSES]], y)
+            if counts is None: counts=f.n_beats.to_numpy()
+            assert np.array_equal(counts, f.n_beats)
+            q = f[['p_'+c for c in CLASSES]].to_numpy()
+            assert np.isfinite(q).all() and ((q>=0)&(q<=1)).all()
+            shifted[key][offset] = q
+    contrasts = [(k,'control') for k in keys[1:]]
+    if study=='template': contrasts.append(('median','mean'))
+    robust=[]
+    for candidate,reference in contrasts:
+        result=robustness_bootstrap(y,{'control':shifted[reference],'multi':shifted[candidate]},patients)
+        result.insert(0,'contrast',f'{candidate} minus {reference}')
+        robust.append(result)
+    pd.concat(robust).to_csv(output/'robustness_paired_deltas.csv',index=False)
+    (output/'replay.json').write_text(json.dumps(dict(records=len(ids),patients=len(np.unique(patients)),checks=replay),indent=2))
+    fig,axes=plt.subplots(1,2,figsize=(11,4))
+    from sklearn.metrics import roc_auc_score
+    for key,run in runs.items():
+        axes[0].plot(OFFSETS,[roc_auc_score(y,shifted[key][o],average='macro') for o in OFFSETS],'o-',label=key)
+        h=pd.DataFrame(run['history'])
+        axes[1].plot(h.epoch,h.val_loss,label=key+' val')
+        axes[1].plot(h.epoch,h.train_bce,'--',label=key+' train')
+    axes[0].set(xlabel='Offset (ms)',ylabel='Macro-AUROC',title='Matched-token robustness')
+    axes[1].set(xlabel='Epoch',ylabel='BCE',title='Learning curves')
+    for ax in axes: ax.legend(); ax.grid(alpha=.2)
+    fig.tight_layout();fig.savefig(output/'audit.png',dpi=180);plt.close(fig)
+    print(json.dumps(replay,indent=2)); print(pd.concat(robust).to_string(index=False))
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--study',choices=('pretrain','template'),required=True)
+    parser.add_argument('--checkpoint-dir',type=Path,required=True)
+    args=parser.parse_args()
+    audit(args.checkpoint_dir,args.study)

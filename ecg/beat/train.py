@@ -179,6 +179,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
                         shared_initial_state_sha256=shared_hash.hexdigest())
     if family == "pretrain":
         settings.update(pretraining=pretraining, shared_initial_state_sha256=shared_hash.hexdigest())
+    if family == "template":
+        from experiments.active.template_morphology.model import CONFIGS
+        settings.update(template=CONFIGS[args.model], template_gate=model.template_gate.detach().cpu().tolist())
     if args.lr_study:
         settings.update({"patience": None, "num_workers": args.num_workers,
                          "initial_state_sha256": initial_hash.hexdigest(),

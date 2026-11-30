@@ -1,7 +1,10 @@
-"""Upload the existing packed cache and launch the masked-pretraining study over SSH."""
+"""Run, monitor and retrieve a study on the configured Vast SSH instance."""
 import argparse
+import json
 from pathlib import Path
+import re
 import shlex
+import shutil
 import subprocess
 import tarfile
 
@@ -27,27 +30,72 @@ def pack_data(destination):
 
 
 def main():
+    config_file = ROOT / '.ssh/vast.json'
+    config = json.loads(config_file.read_text()) if config_file.exists() else {}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--host', default='38.34.175.110', help='Host from the Vast SSH command')
-    parser.add_argument('--port', type=int, required=True, help='External SSH port, not the Jupyter/web port')
-    parser.add_argument('--user', default='root')
-    parser.add_argument('--identity', type=Path, help='Optional local SSH private-key file; never uploaded')
+    parser.add_argument('--host', default=config.get('host', '38.34.175.110'))
+    parser.add_argument('--port', type=int, default=config.get('port'), help='External SSH port')
+    parser.add_argument('--user', default=config.get('user', 'root'))
+    parser.add_argument('--identity', type=Path, default=config.get('identity'), help='Local private key; never uploaded')
+    parser.add_argument('--action', choices=('run','status','fetch'), default='run')
+    parser.add_argument('--study', choices=('pretrain','template'), default='pretrain')
+    parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
     args = parser.parse_args()
-    if not 1 <= args.port <= 65535:
+    if args.port is None or not 1 <= args.port <= 65535:
         parser.error('port must be between 1 and 65535')
     # Destination arguments must not be parsed as options or remote shell syntax.
-    import re
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.-]*', args.host):
         parser.error('Use the IPv4 address or DNS hostname from the SSH command')
     if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]*', args.user):
         parser.error('Invalid SSH username')
     identity = []
     if args.identity:
-        path = args.identity.expanduser().resolve(strict=True)
+        path = Path(args.identity).expanduser()
+        path = (ROOT/path).resolve(strict=True) if not path.is_absolute() else path.resolve(strict=True)
         identity = ['-i', str(path)]
     endpoint = f'{args.user}@{args.host}'
     ssh = ['ssh', '-o', 'ConnectTimeout=20', '-o', 'IdentitiesOnly=yes', '-p', str(args.port), *identity, endpoint]
     scp = ['scp', '-o', 'ConnectTimeout=20', '-o', 'IdentitiesOnly=yes', '-P', str(args.port), *identity]
+    staging = ROOT / 'outputs/_transfer'
+    staging.mkdir(parents=True, exist_ok=True)
+    receipt = staging / 'vast_last_run.json'
+    if args.action != 'run':
+        job = json.loads(receipt.read_text())
+        if (job['host'],job['port']) != (args.host,args.port):
+            raise ValueError('Receipt belongs to a different instance endpoint')
+        remote = job['remote_dir']
+        if not re.fullmatch(r'/workspace/ecg_checkpoints/active/(masked_pretraining|template_morphology)/[0-9]{8}T[0-9]{6}Z',remote):
+            raise ValueError('Invalid result directory in receipt')
+        if args.action == 'status':
+            command = f"if test -f {remote}/exit_code.txt; then cat {remote}/exit_code.txt; else echo RUNNING; fi; "
+            command += f"tr '\\r' '\\n' < {remote}/console.log | tail -n 12"
+            subprocess.run([*ssh,command],check=True)
+        else:
+            subprocess.run([*ssh,f'test -f {remote}/exit_code.txt'],check=True)
+            destination = ROOT/'checkpoints/active'/Path(remote).parent.name/Path(remote).name
+            if destination.exists():
+                raise FileExistsError(f'Refusing to overwrite existing results: {destination}')
+            incoming = staging / ('incoming_'+Path(remote).name)
+            incoming.mkdir(exist_ok=True)
+            subprocess.run([*scp,'-r',endpoint+':'+remote,str(incoming)],check=True)
+            downloaded = incoming/Path(remote).name
+            # Read remote hashes over SSH, then verify every downloaded byte before promotion.
+            code = ('import hashlib,json,pathlib; p=pathlib.Path('+repr(remote)+'); '
+                    'print(json.dumps({f.relative_to(p).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() '
+                    'for f in p.rglob("*") if f.is_file()}))')
+            hashes = json.loads(subprocess.check_output([*ssh,'/venv/main/bin/python -c '+shlex.quote(code)],text=True))
+            import hashlib
+            local_files = {f.relative_to(downloaded).as_posix() for f in downloaded.rglob('*') if f.is_file()}
+            if not hashes or local_files != set(hashes):
+                raise ValueError('Downloaded file list does not match remote results')
+            for name, digest in hashes.items():
+                file = (downloaded/name).resolve()
+                if downloaded.resolve() not in file.parents or hashlib.sha256(file.read_bytes()).hexdigest()!=digest:
+                    raise ValueError(f'Download verification failed: {name}')
+            destination.parent.mkdir(parents=True,exist_ok=True)
+            shutil.move(str(downloaded),str(destination))
+            print(f'Downloaded and verified {len(hashes)} files: {destination}')
+        return
     revision = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
     if not re.fullmatch(r'[0-9a-f]{40}', revision):
         raise ValueError('Cannot determine the source commit')
@@ -57,17 +105,27 @@ def main():
         "import torch; assert torch.cuda.is_available(), 'CUDA GPU unavailable'; "
         "print(torch.__version__, torch.cuda.get_device_name(0)); print(torch.ones(1).cuda().cpu())")
     subprocess.run([*ssh, probe], check=True)
-    staging = ROOT / 'outputs/_transfer'
-    staging.mkdir(parents=True, exist_ok=True)
-    pack_data(staging / 'ecg_transfer.tar.gz')
+    if args.remote_data_dir:
+        if not re.fullmatch(r'/workspace/ecg_data/[A-Za-z0-9_/-]+',args.remote_data_dir) or '..' in args.remote_data_dir:
+            raise ValueError('Expected an existing directory under /workspace/ecg_data')
+        print('Reusing remote packed cache:',args.remote_data_dir,flush=True)
+    else:
+        pack_data(staging / 'ecg_transfer.tar.gz')
     # Normalize Windows checkout line endings before sending the Linux script.
     script = staging / 'run_vast.sh'
     script.write_bytes((ROOT / 'tools/run_vast.sh').read_text(encoding='utf-8').encode('utf-8'))
     subprocess.run([*ssh, 'mkdir -p /workspace/ecg_transfer'], check=True)
-    print('Uploading packed data (scp displays transfer progress)...', flush=True)
-    subprocess.run([*scp, str(staging / 'ecg_transfer.tar.gz'), str(script),
+    print('Uploading setup script' + ('' if args.remote_data_dir else ' and packed cache'),flush=True)
+    uploads = [str(script)] if args.remote_data_dir else [str(staging/'ecg_transfer.tar.gz'),str(script)]
+    subprocess.run([*scp, *uploads,
                     endpoint + ':/workspace/ecg_transfer/'], check=True)
-    subprocess.run([*ssh, f'bash /workspace/ecg_transfer/run_vast.sh {revision}'], check=True)
+    command = f'bash /workspace/ecg_transfer/run_vast.sh {revision} {args.study} '+shlex.quote(args.remote_data_dir or '')
+    result = subprocess.run([*ssh, command],capture_output=True,text=True)
+    print(result.stdout,flush=True)
+    if result.stderr: print(result.stderr,flush=True)
+    result.check_returncode()
+    remote = next(line.removeprefix('ECG_RUN_DIR=') for line in result.stdout.splitlines() if line.startswith('ECG_RUN_DIR='))
+    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision),indent=2))
     print('Remote launch finished. Follow the log and result path printed above.', flush=True)
 
 

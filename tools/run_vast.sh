@@ -6,7 +6,13 @@ if [[ -f /venv/main/bin/activate ]]; then
 fi
 revision="${1:?Expected the local Git commit}"
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 2
-mkdir -p /workspace/ecg_checkpoints/active/masked_pretraining
+case "${2:-pretrain}" in
+    pretrain) study=masked_pretraining ;;
+    template) study=template_morphology ;;
+    *) echo 'Unknown study'; exit 2 ;;
+esac
+reuse_data="${3:-}"
+mkdir -p "/workspace/ecg_checkpoints/active/$study"
 # Keep the same lock in the detached training process, preventing duplicate jobs.
 exec 9>/workspace/ecg_transfer/study.lock
 flock -n 9 || { echo 'An ECG setup/training job is already running.'; exit 1; }
@@ -27,26 +33,32 @@ python -c "import torch; assert torch.cuda.is_available(); print('GPU:', torch.c
 
 # A new input directory avoids replacing a cache used by another study.
 run_id=$(date -u +%Y%m%dT%H%M%SZ)
-data_dir="/workspace/ecg_data/$run_id"
-output_dir="/workspace/ecg_checkpoints/active/masked_pretraining/$run_id"
+data_dir="${reuse_data:-/workspace/ecg_data/$run_id}"
+output_dir="/workspace/ecg_checkpoints/active/$study/$run_id"
 mkdir "$output_dir"
-mkdir -p "$data_dir"
-tar -xzf /workspace/ecg_transfer/ecg_transfer.tar.gz -C "$data_dir"
+if [[ -z "$reuse_data" ]]; then
+    mkdir -p "$data_dir"
+    tar -xzf /workspace/ecg_transfer/ecg_transfer.tar.gz -C "$data_dir"
+fi
+for file in ptb-xl/1.0.3/ptbxl_database.csv ptb-xl/1.0.3/scp_statements.csv cache/ptbxl_100hz_raw_mv_v1.npy cache/ptbxl_100hz_raw_mv_v1.json cache/ptbxl_qrs500_consensus_v1.json; do
+    test -f "$data_dir/$file" || { echo "Missing $data_dir/$file"; exit 1; }
+done
 python -m pip freeze > "$output_dir/packages.txt"
 printf '%s\n' "$revision" > "$output_dir/source_commit.txt"
 
 # nohup plus redirected stdin/stdout keeps the job alive after SSH disconnects.
 nohup bash -c '
     set +e
-    python -u experiments/active/masked_pretraining/run.py \
+    python -u "experiments/active/$3/run.py" \
         --data-dir "$1/ptb-xl/1.0.3" --cache-dir "$1/cache" \
         --output-dir "$2" --num-workers 2
     status=$?
     printf "%s\n" "$status" > "$2/exit_code.txt"
     exit "$status"
-' ecg-study "$data_dir" "$output_dir" > "$output_dir/console.log" 2>&1 < /dev/null &
+' ecg-study "$data_dir" "$output_dir" "$study" > "$output_dir/console.log" 2>&1 < /dev/null &
 printf '%s\n' "$!" > "$output_dir/launcher.pid"
 echo "Started background study PID $!."
 echo "Results: $output_dir"
 echo "Monitor: tail -f $output_dir/console.log"
 echo 'Completion: exit_code.txt = 0 means all training and evaluations succeeded.'
+echo "ECG_RUN_DIR=$output_dir"

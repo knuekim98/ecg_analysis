@@ -1,4 +1,4 @@
-"""Run the two matched crop-consistency arms, validation and alignment checks."""
+"""Run matched study arms, validation and alignment checks."""
 import argparse
 import hashlib
 import json
@@ -22,6 +22,8 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
         from experiments.archive.coarse_readout.model import MODEL_NAMES as names
     elif study=='pretrain':
         from experiments.active.masked_pretraining.model import MODEL_NAMES as names, PRETRAIN_FILE
+    elif study=='template':
+        from experiments.active.template_morphology.model import MODEL_NAMES as names
     commands=[[sys.executable,'-u',str(experiment_dir(study)/'train.py'),
              '--model',name,'--data-dir',str(data_dir),'--cache-dir',str(cache_dir),
              '--output-dir',str(output_dir),'--epochs','40','--patience','5',
@@ -40,11 +42,14 @@ def main(study='consistency'):
     elif study=='pretrain':
         from experiments.active.masked_pretraining.model import MODEL_NAMES as names, PRETRAIN_FILE, validate_pretraining
         protocol='masked_initialization_v1'
+    elif study=='template':
+        from experiments.active.template_morphology.model import MODEL_NAMES as names
+        protocol='template_morphology_v1'
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data-dir',type=Path,default=ROOT/'data/ptb-xl/1.0.3')
     parser.add_argument('--cache-dir',type=Path,default=ROOT/'data/cache')
     parser.add_argument('--output-dir',type=Path,default=checkpoint_dir(study))
-    parser.add_argument('--num-workers',type=int,default=0,help='Use 2 in Colab')
+    parser.add_argument('--num-workers',type=int,default=0,help='Use 2 on the GPU server or Colab')
     args=parser.parse_args()
     if args.num_workers<0:
         parser.error('num-workers must be non-negative')
@@ -77,7 +82,7 @@ def main(study='consistency'):
         print('Pretrained encoder ready:',source,flush=True)
     for i,(name,command) in enumerate(zip(names,training_commands(
             args.data_dir,args.cache_dir,args.output_dir,args.num_workers,study)),start=1):
-        print(f'Model {i}/2: {name}',flush=True)
+        print(f'Model {i}/{len(names)}: {name}',flush=True)
         stem=checkpoint_stem(name,study)
         checkpoint=args.output_dir/(stem+'.pt')
         # Interrupted epochs are restarted; optimizer/RNG resume is not implemented.

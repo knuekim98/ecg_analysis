@@ -1,5 +1,7 @@
 """Verify transfer contents and command dispatch without a remote connection."""
 import subprocess
+import json
+import hashlib
 import tarfile
 import tempfile
 from pathlib import Path
@@ -38,7 +40,7 @@ class VastLauncherChecks(unittest.TestCase):
             calls = []
             def run(command, **kwargs):
                 calls.append(command)
-                return subprocess.CompletedProcess(command, 0)
+                return subprocess.CompletedProcess(command, 0, stdout='ECG_RUN_DIR=/workspace/ecg_checkpoints/active/masked_pretraining/20261201T000000Z\n', stderr='')
             argv = ['start_vast.py', '--port', '2222', '--identity', str(key)]
             with patch.object(start_vast, 'ROOT', root), patch('sys.argv', argv), \
                  patch.object(start_vast, 'pack_data') as pack, \
@@ -53,12 +55,57 @@ class VastLauncherChecks(unittest.TestCase):
             self.assertEqual(calls[2][calls[2].index('-P') + 1], '2222')
             self.assertEqual(calls[2][calls[2].index('-i') + 1], str(key.resolve()))
             self.assertNotIn(str(key), calls[2][-3:])
-            self.assertTrue(calls[3][-1].endswith('a' * 40))
+            self.assertIn('a' * 40 + ' pretrain', calls[3][-1])
             self.assertEqual((root / 'outputs/_transfer/run_vast.sh').read_bytes(), b'#!/bin/bash\necho test\n')
             pack.assert_called_once()
 
+    def test_saved_config_reuses_remote_cache_without_packing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'tools').mkdir(); (root/'tools/run_vast.sh').write_text('#!/bin/bash\n')
+            (root/'.ssh').mkdir(); (root/'.ssh/key').touch()
+            (root/'.ssh/vast.json').write_text(json.dumps(dict(host='example.org',port=2222,identity='.ssh/key',data_dir='/workspace/ecg_data/existing')))
+            output='ECG_RUN_DIR=/workspace/ecg_checkpoints/active/template_morphology/20261201T000000Z\n'
+            with patch.object(start_vast,'ROOT',root), patch('sys.argv',['start','--study','template']), \
+                 patch.object(start_vast,'pack_data') as pack, \
+                 patch.object(start_vast.subprocess,'check_output',return_value='a'*40), \
+                 patch.object(start_vast.subprocess,'run',return_value=subprocess.CompletedProcess([],0,output,'')) as run:
+                start_vast.main()
+            pack.assert_not_called()
+            upload=run.call_args_list[2].args[0]
+            self.assertFalse(any('ecg_transfer.tar' in arg for arg in upload))
+            self.assertIn('template /workspace/ecg_data/existing',run.call_args.args[0][-1])
+            receipt=json.loads((root/'outputs/_transfer/vast_last_run.json').read_text())
+            self.assertEqual(receipt['study'],'template')
+
+    def test_fetch_checks_file_hash_and_refuses_overwrite(self):
+        for corrupt in (False,True):
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp); staging=root/'outputs/_transfer';staging.mkdir(parents=True)
+                run_id='20261201T000000Z'
+                remote='/workspace/ecg_checkpoints/active/template_morphology/'+run_id
+                (staging/'vast_last_run.json').write_text(json.dumps(dict(remote_dir=remote,host='example.org',port=2222)))
+                hashes=json.dumps({'exit_code.txt':hashlib.sha256(b'0\n').hexdigest()})
+                def download(command,**kwargs):
+                    if command[0]=='scp':
+                        folder=Path(command[-1])/run_id;folder.mkdir(exist_ok=True)
+                        (folder/'exit_code.txt').write_bytes(b'bad' if corrupt else b'0\n')
+                    return subprocess.CompletedProcess(command,0)
+                with patch.object(start_vast,'ROOT',root),patch('sys.argv',['start','--host','example.org','--port','2222','--action','fetch']), \
+                     patch.object(start_vast.subprocess,'run',side_effect=download), \
+                     patch.object(start_vast.subprocess,'check_output',return_value=hashes):
+                    destination=root/'checkpoints/active/template_morphology'/run_id
+                    if corrupt:
+                        with self.assertRaisesRegex(ValueError,'verification failed'):start_vast.main()
+                        self.assertFalse(destination.exists())
+                    else:
+                        start_vast.main()
+                        self.assertEqual((destination/'exit_code.txt').read_bytes(),b'0\n')
+                        with self.assertRaises(FileExistsError):start_vast.main()
+
     def test_failed_ssh_probe_stops_before_packing_or_upload(self):
-        with patch('sys.argv', ['start_vast.py', '--port', '2222']), \
+        with tempfile.TemporaryDirectory() as tmp, patch.object(start_vast,'ROOT',Path(tmp)), \
+             patch('sys.argv', ['start_vast.py', '--port', '2222']), \
              patch.object(start_vast, 'pack_data') as pack, \
              patch.object(start_vast.subprocess, 'check_output', return_value='a' * 40), \
              patch.object(start_vast.subprocess, 'run', side_effect=subprocess.CalledProcessError(255, 'ssh')) as run:
