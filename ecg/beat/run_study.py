@@ -70,7 +70,7 @@ def main(study='consistency'):
     parser.add_argument('--num-workers',type=int,default=0,help='Use 2 on the GPU server or Colab')
     if study in ('quant', 'rank', 'ema'):
         parser.add_argument('--validation-fold',type=int,choices=(8,9),default=8)
-    if study=='rank':
+    if study in ('rank','ema'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     args=parser.parse_args()
     if study=='ema' and args.validation_fold!=8:
@@ -91,7 +91,7 @@ def main(study='consistency'):
         device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu',
         threads=4,workers=args.num_workers,data_dir=str(args.data_dir),cache_dir=str(args.cache_dir),
         qrs_sha256=hashlib.sha256((args.cache_dir/PEAK_FILE).read_bytes()).hexdigest())
-    if study=='rank':
+    if study in ('rank','ema'):
         environment['seed']=seed
     args.output_dir.mkdir(parents=True,exist_ok=True)
     env_path=args.output_dir/'environment.json'
@@ -142,7 +142,7 @@ def main(study='consistency'):
         subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'check.py'),
             '--checkpoint',str(checkpoint),'--data-dir',str(args.data_dir),'--cache-dir',str(args.cache_dir),
             '--output-dir',str(args.output_dir/(stem+'_alignment'))],check=True,cwd=ROOT)
-    seed_args=['--seed',str(seed)] if study=='rank' else []
+    seed_args=['--seed',str(seed)] if study in ('rank','ema') else []
     subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'summarize.py'),
         '--checkpoint-dir',str(args.output_dir),'--data-dir',str(args.data_dir),*seed_args],check=True,cwd=ROOT)
 

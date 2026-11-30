@@ -14,7 +14,7 @@ import torch
 
 from ecg.beat.cache import PEAK_FILE
 from ecg.beat.summarize_study import checkpoint_stem
-from experiments.active.ranking_loss import repeat
+from ecg.beat import repeat_study as repeat
 from experiments.active.ranking_loss.repro import seed_patient_bootstrap
 from experiments.active.ranking_loss.model import MODEL_NAMES
 from tools import start_vast

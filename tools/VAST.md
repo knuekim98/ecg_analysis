@@ -88,6 +88,8 @@ scp -P SSH_PORT -r root@SSH_HOST:/workspace/ecg_checkpoints/active/masked_pretra
 결과 폴더 전체를 받은 뒤 인스턴스를 정리한다. 스크립트는 인스턴스를 자동 삭제하거나 결제 설정을 바꾸지 않는다. 로컬 전송 묶음은 Git 제외 경로 `outputs/_transfer/`에 남는다.
 ## 내부 fold-8 대조와 fold-9 확인
 
+EMA 3-seed 확인은 `python tools/start_vast.py --study ema-repro --reference-dir /workspace/ecg_checkpoints/active/weight_averaging/20261130T220335Z`로 실행한다. 원본 seed 42를 hash 검증해 재사용하고 seed 43/44의 공유 학습 경로만 추가한다. [설계](../experiments/active/weight_averaging/REPRO_PROTOCOL.md)를 따른다.
+
 Online/EMA 대조는 `python tools/start_vast.py --study ema`로 실행한다. [사전 설계](../experiments/active/weight_averaging/README.md)에 따라 fold 8에서 **한 번의 학습**이 두 checkpoint를 생성한다. 결과는 `checkpoints/active/weight_averaging/<UTC run>/`으로 받는다. 공유 `training_seconds`를 두 번 합산하지 않는다.
 
 고정 ranking 0.1의 3-seed 확인은 `python tools/start_vast.py --study rank-repro --reference-dir /workspace/ecg_checkpoints/active/ranking_loss/20261130T205120Z`로 실행한다. 기존 seed42 묶음을 검증해 재사용하고 seed43/44만 새로 학습한다. [사전 설계](../experiments/active/ranking_loss/REPRO_PROTOCOL.md)의 고정 recipe를 따른다.

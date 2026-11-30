@@ -191,7 +191,7 @@ def main(study='consistency'):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--checkpoint-dir',type=Path,default=checkpoint_dir(study))
     parser.add_argument('--data-dir',type=Path,default=ROOT/'data/ptb-xl/1.0.3')
-    if study=='rank':
+    if study in ('rank','ema'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     args=parser.parse_args()
     summarize(args.checkpoint_dir,args.data_dir,study,getattr(args,'seed',42))
