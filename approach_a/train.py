@@ -56,7 +56,7 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
     return total / count
 
 
-def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
+def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_weights=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=model_names,
                         default="beat-mean" if family == "a" else model_names[0])
@@ -73,7 +73,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    paired = family == "consistency"
+    if family == "consistency":
+        pair_weights = WEIGHTS
+    paired = pair_weights is not None
     args.epochs = args.epochs if args.epochs is not None else (40 if args.lr_study or paired else 20)
     if args.lr_study and (family != "a" or args.model not in LR_MODELS or args.epochs <= 10):
         parser.error("LR study requires an A mean/class-attention jitter model and epochs > 10")
@@ -86,10 +88,16 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model_class(args.model).to(device)
     initial_hash = hashlib.sha256()
+    shared_hash = hashlib.sha256()
+    if family == "readout":
+        from approach_a.readout import PROJECTION_PREFIX, READOUT_CONFIGS
     if args.lr_study or paired:
         for key, value in model.state_dict().items():
             initial_hash.update(key.encode())
             initial_hash.update(value.detach().cpu().numpy().tobytes())
+            if family == "readout" and not key.startswith(PROJECTION_PREFIX):
+                shared_hash.update(key.encode())
+                shared_hash.update(value.detach().cpu().numpy().tobytes())
     parameters = sum(p.numel() for p in model.parameters())
     normalization = loaders["train"].dataset.normalization
     print(f"{args.model}: device={device}, parameters={parameters:,}, normalization={normalization}", flush=True)
@@ -99,7 +107,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
     history = []
     started = time.perf_counter()
     postfix = {}
-    consistency_weight = WEIGHTS[args.model] if paired else None
+    consistency_weight = pair_weights[args.model] if paired else None
     epoch_batches = len(loaders["train"]) + len(loaders["val"])
     with tqdm(total=epoch_batches, unit="batch", mininterval=1, dynamic_ncols=True, file=sys.stdout) as progress:
         for epoch in range(1, args.epochs + 1):
@@ -146,7 +154,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                 "max_epochs": args.epochs, "patience": args.patience, "best_epoch": best_epoch,
                 "parameters": parameters, "training_seconds": time.perf_counter() - started,
                 "history": history, "torch_version": str(torch.__version__)}
-    if family in ("scale", "consistency"):
+    if family == "scale" or paired:
         settings.update({"num_workers":args.num_workers,"cpu_threads":torch.get_num_threads(),
                          "device":str(device)})
     if paired:
@@ -155,6 +163,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a"):
                                          "validation_jitter_samples":0,"edge_policy":"clip_keep_tokens"},
                          "consistency":{"weight":consistency_weight,"divergence":"mean_bernoulli_js",
                                         "forward_order":"view1_then_view2","bn_updates_per_step":2}})
+    if family == "readout":
+        settings.update(readout=READOUT_CONFIGS[args.model],
+                        shared_initial_state_sha256=shared_hash.hexdigest())
     if args.lr_study:
         settings.update({"patience": None, "num_workers": args.num_workers,
                          "initial_state_sha256": initial_hash.hexdigest(),

@@ -2,6 +2,8 @@
 
 2026-11-30. **설계 검토 문서다. 구현 상태는 바로 아래 후속 상태를 따르며 새 학습은 실행하지 않았다.**
 
+최신 상태: [Consistency 결과](CONSISTENCY_RESULTS.md)는 원래 위치 AUROC가 비슷한 가운데 JS의 이동 강건성 추가 이득을 보였다. 두 crop + JS(λ=1)를 유지하고 [5-bin mean/max readout 대조](READOUT.md)를 구현했다. [Colab](colab_readout.ipynb)에서 두 arm을 새로 학습한다. 모델 용량도 함께 줄어드는 비교이며 학습은 아직 실행하지 않았다. 앞선 temporal-scale 후보는 원래 위치·이동 성능 모두 저하되어 중단했다. 아래 수치·후보 목록은 최초 설계 시점의 근거를 보존한 것이다.
+
 후속 상태: [5-class 오류·상보성 분석과 LR 대조](LR_STUDY.md)를 완료/준비했다. 고정 평균의 이득은 작고 공통 오류가 많아 기존 두 구조의 constant/cosine 4회 대조를 Colab용으로 구현했다. 학습은 실행하지 않았다. 아래 다른 후보들은 계속 제안 단계다.
 
 추가 상태: 사용자가 학습한 [LR 결과](LR_RESULTS.md)는 작은 불확실한 AUROC 변화만 보였다. [동일 용량의 temporal-scale 대조](TEMPORAL_SCALE.md)를 로컬 CPU 중심으로 준비했다. 이 새 모델의 학습은 아직 실행하지 않았다.

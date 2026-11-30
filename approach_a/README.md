@@ -2,7 +2,9 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
-**Next: [crop-consistency protocol](CONSISTENCY.md), [Colab GPU notebook](colab_consistency.ipynb).** The matched two-view control/JS experiment is implemented and checked, with training left to the user. Run both arms in the same GPU environment; results go to `MyDrive/ecg_checkpoints/approach_a/consistency_colab/`. Live tqdm and epoch BCE/JS/validation summaries are streamed to the cell.
+**Next: [coarse temporal readout protocol](READOUT.md), [Colab GPU notebook](colab_readout.ipynb).** Compare the original flattened readout with five ordered mean/max bins; both use two-view BCE + JS. Train both arms in the same GPU environment. Results go to `MyDrive/ecg_checkpoints/approach_a/readout_colab/`, with live tqdm and epoch BCE/JS/validation summaries. The candidate reduces parameters, so this tests readout and capacity together.
+
+The [consistency results](CONSISTENCY_RESULTS.md) show similar clean AUROC (control .932104 / JS .932091) and improved worst-offset AUROC with JS (.927667 → .928899). Patient-bootstrap intervals support this shift benefit for the trained seed, not a clean-performance gain. The [previous protocol](CONSISTENCY.md) and [notebook](colab_consistency.ipynb) remain available.
 
 The [temporal-scale results](TEMPORAL_SCALE_RESULTS.md) retain class-attention: the dilation candidate underperformed control on original-window AUROC (.927254 vs .931701) and every tested shift. Its [protocol](TEMPORAL_SCALE.md) and [notebook](colab_temporal_scale.ipynb) remain available for reproduction.
 

@@ -1,5 +1,7 @@
 # 기록 단위 crop consistency 대조
 
+후속: [업로드 결과 분석](CONSISTENCY_RESULTS.md)을 완료했다. 원래 위치 성능은 비슷하고 JS가 이동 강건성을 추가 개선했다. 다음 실행은 [readout 대조/Colab](READOUT.md)이며 아래는 완료된 consistency 실험의 재현 안내다.
+
 [Temporal-scale 분석에서 결정한 실험](TEMPORAL_SCALE_RESULTS.md)을 구현했다. 아래 노트북에서 두 arm을 같은 Colab GPU 환경에서 새로 학습한다.
 
 **[Colab에서 열기](https://colab.research.google.com/github/knuekim98/ecg_analysis/blob/main/approach_a/colab_consistency.ipynb)** · [노트북 파일](colab_consistency.ipynb)
@@ -10,7 +12,7 @@
 2. `MyDrive/ecg_data`의 metadata, `MyDrive/ecg_data/cache`의 raw `.npy`/`.json` 및 QRS JSON을 그대로 사용한다. Packed cache만 runtime 디스크로 복사하며 추가 캐싱은 필요 없다.
 3. Control 학습/평가 → JS 학습/평가 → 비교표/환자 bootstrap 순서로 자동 진행한다. 각 모델은 원래 crop validation 및 동일-token 0/±20/±40 ms 평가를 수행한다.
 
-학습 중 셀에 epoch별 tqdm/ETA와 train total·BCE·JS, validation BCE, best epoch를 표시한다. Val loss는 consistency 항이 없는 원래 crop BCE다. 총 소요 시간은 두 view의 연산과 평가를 포함하며 아직 GPU에서 측정하지 않았다.
+학습 중 셀에 epoch별 tqdm/ETA와 train total·BCE·JS, validation BCE, best epoch를 표시한다. Val loss는 consistency 항이 없는 원래 crop BCE다. 업로드된 T4 학습 시간은 각 약 6분 30초이며 최종 보고서/이동 평가/bootstrap 시간은 별도다.
 
 ## 고정 비교 조건
 
@@ -47,4 +49,4 @@ Drive의 **`MyDrive/ecg_checkpoints/approach_a/consistency_colab/`**에 저장�
 
 `consistency.py`는 기존 모델과 Bernoulli JS를 연결한다. `preprocessing.py`와 `train.py`의 paired 경로는 이번 family에만 켜진다. `run_consistency.py`가 두 학습/평가를 실행하고 `summarize_consistency.py`가 초기 가중치·설정·loss 구성·평가 기록을 확인한다. 독립 평가 진입점은 `check_consistency.py`다.
 
-합성 데이터로 기존 모델과 같은 초기화/추론, 양쪽 gradient, JS의 대칭성·극단값, 공통 이동/edge clipping/빈 기록, 2-worker·2-epoch 재현성, checkpoint 선택, 실행 명령과 notebook을 검증했다. 실제 캐시에서도 train 17,084 / validation 2,146 기록 분리 및 4개 샘플의 paired 입력과 단일-view 추론을 확인했다. Optimizer step이나 실제 모델 학습은 실행하지 않았다. Colab GPU에서의 속도와 화면 표시는 사용자 실행 후 확인한다.
+합성 데이터로 기존 모델과 같은 초기화/추론, 양쪽 gradient, JS의 대칭성·극단값, 공통 이동/edge clipping/빈 기록, 2-worker·2-epoch 재현성, checkpoint 선택, 실행 명령과 notebook을 검증했다. 실제 캐시에서도 train 17,084 / validation 2,146 기록 분리 및 4개 샘플의 paired 입력과 단일-view 추론을 확인했다. 에이전트는 optimizer step이나 실제 모델 학습을 실행하지 않았다. 후속 사용자 GPU 학습 결과와 전체 fold-9 재추론 검증은 [분석 보고서](CONSISTENCY_RESULTS.md)에 기록했다.

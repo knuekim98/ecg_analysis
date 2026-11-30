@@ -13,39 +13,49 @@ from approach_a.cache import ROOT, CLASSES
 from approach_a.consistency import MODEL_NAMES, WEIGHTS
 
 
-def checkpoint_stem(name):
-    return f'consistency_{name}_qrs-v1_seed42'
+def checkpoint_stem(name, study='consistency'):
+    return f'{study}_{name}_qrs-v1_seed42'
 
 
-def validate_run(run,name):
-    expected=dict(family='consistency',model_name=name,seed=42,parameters=215461,
+def validate_run(run,name,study='consistency'):
+    weight,parameters=WEIGHTS.get(name),215461
+    if study=='readout':
+        from approach_a.readout import WEIGHTS as READOUT_WEIGHTS, PARAMETERS, READOUT_CONFIGS
+        weight,parameters=READOUT_WEIGHTS[name],PARAMETERS[name]
+    expected=dict(family=study,model_name=name,seed=42,parameters=parameters,
         batch_size=128,lr=3e-4,weight_decay=.01,max_epochs=40,patience=5,cpu_threads=4,
         augmentation=dict(train_record_crop_samples_100hz=4,train_views=2,
                           validation_jitter_samples=0,edge_policy='clip_keep_tokens'),
-        consistency=dict(weight=WEIGHTS[name],divergence='mean_bernoulli_js',
+        consistency=dict(weight=weight,divergence='mean_bernoulli_js',
                          forward_order='view1_then_view2',bn_updates_per_step=2))
+    if study=='readout':
+        expected['readout']=READOUT_CONFIGS[name]
     for key,value in expected.items():
         if run.get(key)!=value:
-            raise ValueError(f'Wrong consistency protocol: {name}/{key}')
+            raise ValueError(f'Wrong {study} protocol: {name}/{key}')
     if run['best_epoch']!=min(run['history'],key=lambda h:h['val_loss'])['epoch']:
         raise ValueError('Checkpoint was not selected by original-window validation BCE')
     for h in run['history']:
-        if not np.isclose(h['train_loss'],h['train_bce']+WEIGHTS[name]*h['train_js'],atol=1e-7,rtol=1e-5):
+        if not np.isclose(h['train_loss'],h['train_bce']+weight*h['train_js'],atol=1e-7,rtol=1e-5):
             raise ValueError('Training loss components disagree')
 
 
-def summarize(folder,data_dir):
+def summarize(folder,data_dir,study='consistency'):
     folder=Path(folder)
-    stems={key:checkpoint_stem(name) for key,name in zip(('control','js'),MODEL_NAMES)}
+    names,keys,hash_field=MODEL_NAMES,('control','js'),'initial_state_sha256'
+    if study=='readout':
+        from approach_a.readout import MODEL_NAMES as READOUT_NAMES
+        names,keys,hash_field=READOUT_NAMES,('control','coarse'),'shared_initial_state_sha256'
+    stems={key:checkpoint_stem(name,study) for key,name in zip(keys,names)}
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems)
     ids=frames['control'].index
     y=frames['control'][['true_'+c for c in CLASSES]].to_numpy()
     rows,classes,alignment=[],[],[]
     counts=None
-    for key,name in zip(stems,MODEL_NAMES):
+    for key,name in zip(stems,names):
         run=runs[key]
-        validate_run(run,name)
-        for field in ('num_workers','device','torch_version','initial_state_sha256'):
+        validate_run(run,name,study)
+        for field in ('num_workers','device','torch_version',hash_field):
             if run[field]!=runs['control'][field]:
                 raise ValueError(f'Unmatched {field}')
         p=frames[key][['p_'+c for c in CLASSES]].to_numpy()
@@ -68,13 +78,13 @@ def summarize(folder,data_dir):
                 macro_auroc=roc_auc_score(y,q,average='macro'),macro_ap=average_precision_score(y,q,average='macro')))
         part=pd.DataFrame(alignment).query('model == @key').set_index('offset_ms')
         worst=part.macro_auroc.idxmin()
-        rows.append(dict(model=key,best_epoch=run['best_epoch'],epochs_run=len(run['history']),
+        rows.append(dict(model=key,parameters=run['parameters'],best_epoch=run['best_epoch'],epochs_run=len(run['history']),
             training_seconds=run['training_seconds'],**run['validation'],
             worst_offset_auroc=part.loc[worst,'macro_auroc'],worst_offset_ms=int(worst),
             mean_shift_auroc=part.drop(0).macro_auroc.mean(),
             zero_to_worst_drop=part.loc[0,'macro_auroc']-part.loc[worst,'macro_auroc']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
-    delta=paired_deltas(y,predictions,metadata.loc[ids].patient_id.to_numpy(),contrasts=[('js','control')])
+    delta=paired_deltas(y,predictions,metadata.loc[ids].patient_id.to_numpy(),contrasts=[(keys[1],'control')])
     for filename,frame in [('comparison',pd.DataFrame(rows)),('per_class',pd.DataFrame(classes)),
                            ('paired_deltas',delta),('alignment',pd.DataFrame(alignment))]:
         frame.to_csv(folder/(filename+'.csv'),index=False)
@@ -82,9 +92,13 @@ def summarize(folder,data_dir):
     print(delta.to_string(index=False))
 
 
-if __name__=='__main__':
+def main(study='consistency'):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--checkpoint-dir',type=Path,default=ROOT/'checkpoints/approach_a/consistency_colab')
+    parser.add_argument('--checkpoint-dir',type=Path,default=ROOT/f'checkpoints/approach_a/{study}_colab')
     parser.add_argument('--data-dir',type=Path,default=ROOT/'data/ptb-xl/1.0.3')
     args=parser.parse_args()
-    summarize(args.checkpoint_dir,args.data_dir)
+    summarize(args.checkpoint_dir,args.data_dir,study)
+
+
+if __name__=='__main__':
+    main()
