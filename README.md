@@ -41,6 +41,8 @@ data/                         metadata, 원본, packed cache (Git 제외)
 
 ## 다음 Colab 학습
 
+Vast.ai로 실행할 때는 **[자동 전송·학습 안내](tools/VAST.md)**를 사용한다. 로컬에서 `python tools/start_vast.py --port SSH_PORT`로 필요한 캐시만 전송하고 같은 실험을 백그라운드에서 실행할 수 있다. SSH 포트는 Vast의 Connect 화면에서 확인한다.
+
 1. 기존 Drive 결과도 정리하려면 **[checkpoint 이전 노트북](https://colab.research.google.com/github/knuekim98/ecg_analysis/blob/main/tools/colab_migrate_checkpoints.ipynb)**을 한 번 실행한다. `/MyDrive/ecg_checkpoints` 안에서 이동하며 원본 ECG는 건드리지 않는다. 로컬 checkpoint는 이미 정리했다.
 2. **[Masked pretraining Colab](https://colab.research.google.com/github/knuekim98/ecg_analysis/blob/main/experiments/active/masked_pretraining/colab.ipynb)**을 GPU 런타임에서 실행한다. `MyDrive/ecg_data`와 그 안의 `cache`를 그대로 사용한다.
 3. 결과 폴더 `MyDrive/ecg_checkpoints/active/masked_pretraining/` 전체를 로컬의 같은 상대 경로에 공유한다. 모델과 `_validation`, `_alignment`, 실행 설정을 함께 보관한다.
