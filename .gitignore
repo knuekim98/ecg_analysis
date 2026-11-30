@@ -1,8 +1,9 @@
+/.ssh
 /data
 /checkpoints
-/.venv/
+report
 
-/.venv
+/.venv/
 __pycache__
 
 /outputs/
