@@ -21,7 +21,7 @@ from ecg.beat.summarize_study import validate_run, checkpoint_stem
 from ecg.paths import output_dir
 
 
-def audit(folder, study):
+def audit(folder, study, seed=42, destination=None):
     if study == 'pretrain':
         from experiments.active.masked_pretraining.model import PretrainModel as Model, MODEL_NAMES
         keys = ('control', 'masked')
@@ -35,10 +35,10 @@ def audit(folder, study):
     else:
         from experiments.active.template_morphology.model import TemplateModel as Model, MODEL_NAMES
         keys = ('control', 'mean', 'median')
-    output = output_dir(study) / folder.name
+    output = Path(destination) if destination is not None else output_dir(study) / folder.name
     output.mkdir(parents=True, exist_ok=True)
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
-    stems = {k: checkpoint_stem(n, study) for k, n in zip(keys, MODEL_NAMES)}
+    stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
     if study in ('quant','rank'):
         field='quantitative' if study=='quant' else 'ranking'
@@ -52,7 +52,7 @@ def audit(folder, study):
     replay, shifted, counts, loaders = [], {}, None, None
     for key, name in zip(keys, MODEL_NAMES):
         run = runs[key]
-        validate_run(run, name, study)
+        validate_run(run, name, study, seed)
         path = folder / (stems[key]+'.pt')
         state = torch.load(path, map_location='cpu')
         assert {k:v for k,v in state.items() if k!='model'} == {k:v for k,v in run.items() if k!='validation'}
@@ -114,5 +114,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--study',choices=('pretrain','template','quant','rank'),required=True)
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
+    parser.add_argument('--seed',type=int,default=42)
+    parser.add_argument('--output-dir',type=Path)
     args=parser.parse_args()
-    audit(args.checkpoint_dir,args.study)
+    audit(args.checkpoint_dir,args.study,args.seed,args.output_dir)

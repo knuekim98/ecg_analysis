@@ -99,17 +99,18 @@ class RankingChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'components'):validate_run(bad,MODEL_NAMES[1],'rank')
 
     def test_dispatch_both_folds_keep_recipe(self):
-        for fold in (8,9):
+        for fold,seed in ((8,42),(8,43),(8,44),(9,42)):
             with tempfile.TemporaryDirectory() as tmp:
                 (Path(tmp)/PEAK_FILE).write_text('{}')
                 with patch('sys.argv',['run','--data-dir',tmp,'--cache-dir',tmp,'--output-dir',tmp,
-                                       '--num-workers','2','--validation-fold',str(fold)]), \
+                                       '--num-workers','2','--validation-fold',str(fold),'--seed',str(seed)]), \
                      patch('ecg.beat.run_study.subprocess.check_output',return_value='test'), \
                      patch('ecg.beat.run_study.subprocess.run') as launch:
                     main(study='rank')
                 commands=[c.args[0] for c in launch.call_args_list]
                 self.assertEqual(len(commands),5)
-                self.assertEqual(commands[:4:2],training_commands(tmp,tmp,tmp,2,'rank',fold))
+                self.assertEqual(commands[:4:2],training_commands(tmp,tmp,tmp,2,'rank',fold,seed))
+                self.assertEqual(commands[-1][-2:],['--seed',str(seed)])
                 self.assertEqual(json.loads((Path(tmp)/'environment.json').read_text())['protocol'],ranking_settings(MODEL_NAMES[0],fold)['protocol'])
         for a,b in zip(training_commands('d','c','o',2,'rank',8),training_commands('d','c','o',2,'rank',9)):
             self.assertEqual(a[:-1],b[:-1]);self.assertEqual((a[-1],b[-1]),('8','9'))
@@ -135,7 +136,7 @@ class RankingChecks(unittest.TestCase):
             return {'overall':{'macro_auroc':.5}}
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp)/PEAK_FILE).write_text('{}')
-            args=['train','--model',MODEL_NAMES[1],'--cache-dir',tmp,'--output-dir',tmp,'--validation-fold','8']
+            args=['train','--model',MODEL_NAMES[1],'--cache-dir',tmp,'--output-dir',tmp,'--validation-fold','8','--seed','43']
             with patch('sys.argv',args),patch.object(train,'build_dataloaders',return_value=(dict(train=Loader([None]),val=Loader([None])),['CD'],{})) as load, \
                  patch.object(train,'epoch_loss',side_effect=epoch),patch.object(train,'evaluate_model',side_effect=evaluate), \
                  patch.object(train,'tqdm'),patch.object(torch,'get_num_threads',return_value=4):
@@ -143,7 +144,8 @@ class RankingChecks(unittest.TestCase):
             self.assertEqual(load.call_args.kwargs['validation_fold'],8)
             self.assertTrue(load.call_args.kwargs['paired_train'])
             run=json.loads(next(Path(tmp).glob('*_validation/run.json')).read_text())
-            validate_run(run,MODEL_NAMES[1],'rank')
+            validate_run(run,MODEL_NAMES[1],'rank',seed=43)
+            self.assertTrue(next(Path(tmp).glob('*.pt')).stem.endswith('seed43'))
             self.assertEqual(run['best_epoch'],2)
             self.assertEqual(len(run['history']),7)
             self.assertEqual(torch.load(next(Path(tmp).glob('*.pt')))['ranking'],run['ranking'])

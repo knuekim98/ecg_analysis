@@ -6,16 +6,23 @@ if [[ -f /venv/main/bin/activate ]]; then
 fi
 revision="${1:?Expected the local Git commit}"
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 2
+run_script=run.py
 case "${2:-pretrain}" in
     pretrain) study=masked_pretraining ;;
     template) study=template_morphology ;;
     quant) study=quantitative_features ;;
     rank) study=ranking_loss ;;
+    rank-repro) study=ranking_loss; run_script=repeat.py ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"
 validation_fold="${4:-8}"
 [[ "$validation_fold" =~ ^[89]$ ]] || exit 2
+reference_dir="${5:-}"
+if [[ "$run_script" == repeat.py ]]; then
+    [[ "$validation_fold" == 8 && "$reference_dir" =~ ^/workspace/ecg_checkpoints/active/ranking_loss/[0-9]{8}T[0-9]{6}Z$ ]] || exit 2
+    test -d "$reference_dir"
+fi
 mkdir -p "/workspace/ecg_checkpoints/active/$study"
 # Keep the same lock in the detached training process, preventing duplicate jobs.
 exec 9>/workspace/ecg_transfer/study.lock
@@ -53,13 +60,14 @@ nohup bash -c '
     set +e
     fold_args=()
     if [[ "$3" == quantitative_features || "$3" == ranking_loss ]]; then fold_args=(--validation-fold "$4"); fi
-    python -u "experiments/active/$3/run.py" \
+    if [[ "$5" == repeat.py ]]; then fold_args=(--reference-dir "$6"); fi
+    python -u "experiments/active/$3/$5" \
         --data-dir "$1/ptb-xl/1.0.3" --cache-dir "$1/cache" \
         --output-dir "$2" --num-workers 2 "${fold_args[@]}"
     status=$?
     printf "%s\n" "$status" > "$2/exit_code.txt"
     exit "$status"
-' ecg-study "$data_dir" "$output_dir" "$study" "$validation_fold" > "$output_dir/console.log" 2>&1 < /dev/null &
+' ecg-study "$data_dir" "$output_dir" "$study" "$validation_fold" "$run_script" "$reference_dir" > "$output_dir/console.log" 2>&1 < /dev/null &
 printf '%s\n' "$!" > "$output_dir/launcher.pid"
 echo "Started background study PID $!."
 echo "Results: $output_dir"

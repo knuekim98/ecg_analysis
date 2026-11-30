@@ -16,7 +16,7 @@ from ecg.beat.summarize_study import validate_run, checkpoint_stem
 from ecg.paths import checkpoint_dir, experiment_dir
 
 
-def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='consistency', validation_fold=8):
+def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='consistency', validation_fold=8, seed=42):
     names=MODEL_NAMES
     if study=='readout':
         from experiments.archive.coarse_readout.model import MODEL_NAMES as names
@@ -31,7 +31,7 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
     commands=[[sys.executable,'-u',str(experiment_dir(study)/'train.py'),
              '--model',name,'--data-dir',str(data_dir),'--cache-dir',str(cache_dir),
              '--output-dir',str(output_dir),'--epochs','40','--patience','5',
-             '--batch-size','128','--num-workers',str(num_workers),'--lr','0.0003','--seed','42']
+             '--batch-size','128','--num-workers',str(num_workers),'--lr','0.0003','--seed',str(seed)]
             for name in names]
     if study=='pretrain':
         commands[1].extend(['--encoder-checkpoint',str(Path(output_dir)/PRETRAIN_FILE)])
@@ -65,7 +65,10 @@ def main(study='consistency'):
     parser.add_argument('--num-workers',type=int,default=0,help='Use 2 on the GPU server or Colab')
     if study in ('quant', 'rank'):
         parser.add_argument('--validation-fold',type=int,choices=(8,9),default=8)
+    if study=='rank':
+        parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     args=parser.parse_args()
+    seed=getattr(args,'seed',42)
     if study=='quant':
         from experiments.active.quantitative_features.data import PROTOCOLS
         protocol=PROTOCOLS[args.validation_fold]
@@ -81,6 +84,8 @@ def main(study='consistency'):
         device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu',
         threads=4,workers=args.num_workers,data_dir=str(args.data_dir),cache_dir=str(args.cache_dir),
         qrs_sha256=hashlib.sha256((args.cache_dir/PEAK_FILE).read_bytes()).hexdigest())
+    if study=='rank':
+        environment['seed']=seed
     args.output_dir.mkdir(parents=True,exist_ok=True)
     env_path=args.output_dir/'environment.json'
     if env_path.exists() and json.loads(env_path.read_text())!=environment:
@@ -102,9 +107,9 @@ def main(study='consistency'):
         source_sha=hashlib.sha256(source.read_bytes()).hexdigest()
         print('Pretrained encoder ready:',source,flush=True)
     for i,(name,command) in enumerate(zip(names,training_commands(
-            args.data_dir,args.cache_dir,args.output_dir,args.num_workers,study,getattr(args,'validation_fold',8))),start=1):
+            args.data_dir,args.cache_dir,args.output_dir,args.num_workers,study,getattr(args,'validation_fold',8),seed)),start=1):
         print(f'Model {i}/{len(names)}: {name}',flush=True)
-        stem=checkpoint_stem(name,study)
+        stem=checkpoint_stem(name,study,seed)
         checkpoint=args.output_dir/(stem+'.pt')
         # Interrupted epochs are restarted; optimizer/RNG resume is not implemented.
         if checkpoint.exists():
@@ -112,7 +117,7 @@ def main(study='consistency'):
             if not report.exists():
                 raise ValueError('Incomplete export: inspect checkpoint or use a fresh output folder')
             run=json.loads(report.read_text())
-            validate_run(run,name,study)
+            validate_run(run,name,study,seed)
             if study=='quant' and run['quantitative']['validation_fold']!=args.validation_fold:
                 raise ValueError('Existing run belongs to a different validation fold')
             if study=='rank' and run['ranking']['validation_fold']!=args.validation_fold:
@@ -128,8 +133,9 @@ def main(study='consistency'):
         subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'check.py'),
             '--checkpoint',str(checkpoint),'--data-dir',str(args.data_dir),'--cache-dir',str(args.cache_dir),
             '--output-dir',str(args.output_dir/(stem+'_alignment'))],check=True,cwd=ROOT)
+    seed_args=['--seed',str(seed)] if study=='rank' else []
     subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'summarize.py'),
-        '--checkpoint-dir',str(args.output_dir),'--data-dir',str(args.data_dir)],check=True,cwd=ROOT)
+        '--checkpoint-dir',str(args.output_dir),'--data-dir',str(args.data_dir),*seed_args],check=True,cwd=ROOT)
 
 
 if __name__=='__main__':

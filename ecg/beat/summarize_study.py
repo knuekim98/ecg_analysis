@@ -15,11 +15,11 @@ from ecg.beat.consistency import MODEL_NAMES, WEIGHTS
 from ecg.paths import checkpoint_dir
 
 
-def checkpoint_stem(name, study='consistency'):
-    return f'{study}_{name}_qrs-v1_seed42'
+def checkpoint_stem(name, study='consistency', seed=42):
+    return f'{study}_{name}_qrs-v1_seed{seed}'
 
 
-def validate_run(run,name,study='consistency'):
+def validate_run(run,name,study='consistency',seed=42):
     weight,parameters=WEIGHTS.get(name),215461
     if study=='readout':
         from experiments.archive.coarse_readout.model import WEIGHTS as READOUT_WEIGHTS, PARAMETERS, READOUT_CONFIGS
@@ -62,7 +62,7 @@ def validate_run(run,name,study='consistency'):
                 raise ValueError('Random control unexpectedly pretrained')
         elif info['config']!=CONFIG or not info['bn_reset'] or len(info['checkpoint_sha256'])!=64:
             raise ValueError('Wrong pretraining transfer protocol')
-    expected=dict(family=study,model_name=name,seed=42,parameters=parameters,
+    expected=dict(family=study,model_name=name,seed=seed,parameters=parameters,
         batch_size=128,lr=3e-4,weight_decay=.01,max_epochs=40,patience=5,cpu_threads=4,
         augmentation=dict(train_record_crop_samples_100hz=4,train_views=2,
                           validation_jitter_samples=0,edge_policy='clip_keep_tokens'),
@@ -85,7 +85,7 @@ def validate_run(run,name,study='consistency'):
             raise ValueError('Training loss components disagree')
 
 
-def summarize(folder,data_dir,study='consistency'):
+def summarize(folder,data_dir,study='consistency',seed=42):
     folder=Path(folder)
     names,keys,hash_field=MODEL_NAMES,('control','js'),'initial_state_sha256'
     if study=='readout':
@@ -103,7 +103,7 @@ def summarize(folder,data_dir,study='consistency'):
     elif study=='rank':
         from experiments.active.ranking_loss.model import MODEL_NAMES as RANK_NAMES
         names,keys=RANK_NAMES,('control','ranking')
-    stems={key:checkpoint_stem(name,study) for key,name in zip(keys,names)}
+    stems={key:checkpoint_stem(name,study,seed) for key,name in zip(keys,names)}
     fold=9
     if study in ('quant','rank'):
         field='quantitative' if study=='quant' else 'ranking'
@@ -115,7 +115,7 @@ def summarize(folder,data_dir,study='consistency'):
     counts=None
     for key,name in zip(stems,names):
         run=runs[key]
-        validate_run(run,name,study)
+        validate_run(run,name,study,seed)
         fields=('num_workers','device','torch_version',hash_field)
         if study=='rank':
             fields+=('normalization','qrs_cache_sha256')
@@ -172,8 +172,10 @@ def main(study='consistency'):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--checkpoint-dir',type=Path,default=checkpoint_dir(study))
     parser.add_argument('--data-dir',type=Path,default=ROOT/'data/ptb-xl/1.0.3')
+    if study=='rank':
+        parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     args=parser.parse_args()
-    summarize(args.checkpoint_dir,args.data_dir,study)
+    summarize(args.checkpoint_dir,args.data_dir,study,getattr(args,'seed',42))
 
 
 if __name__=='__main__':

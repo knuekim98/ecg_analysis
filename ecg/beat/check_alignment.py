@@ -83,7 +83,7 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
     extra = {'feature_settings':state['quantitative'], 'validation_fold':state['quantitative']['validation_fold']} if family=='quant' else {}
     if family == 'rank':
         from ecg.beat.summarize_study import validate_run
-        validate_run(state, state['model_name'], family)
+        validate_run(state, state['model_name'], family, state['seed'])
         extra['validation_fold'] = state['ranking']['validation_fold']
     loaders, classes, manifest = (loader_builder or build_dataloaders)(args.data_dir, args.cache_dir, batch_size=64,
         local_cache_dir=args.local_cache_dir, seed=state["seed"], normalization=state["normalization"], **extra)

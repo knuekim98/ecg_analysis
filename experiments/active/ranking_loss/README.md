@@ -1,5 +1,7 @@
 # BCE + pairwise logistic ranking: 사전 대조 설계
 
+후속 연구: 사용자의 추가 3-seed 확인 허용에 따라 [계수 0.1 고정 재현 설계](REPRO_PROTOCOL.md)를 별도로 기록했다. 아래 단일 seed의 사전 기준과 결과는 보존한다.
+
 실행 완료: [결과](RESULTS.md). 내부 AUROC 차이 +0.000175의 95% 구간에 0이 포함돼 아래 진행 기준을 통과하지 못했다. Fold-9 확인은 실행하지 않았고 기존 JS를 유지했다. 아래는 결과를 보기 전에 고정한 설계다.
 
 2026-12-01. [정량 특징 대조](../quantitative_features/RESULTS.md)의 fold-9 이득이 불확실해 기존 two-view JS를 유지한다. 입력·모델은 고정하고 학습 목적의 추가 효과를 점검한다.
