@@ -2,7 +2,7 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 공식 folds 1–8로 학습하고 fold 9로 개발·비교한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 학습은 [현재 실험: masked pretraining](experiments/active/masked_pretraining/README.md)에서 시작한다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 실험은 [대표 파형 보조 경로](experiments/active/template_morphology/README.md)에서 확인한다.**
 
 ## 파일을 찾는 기준
 
@@ -11,7 +11,8 @@ ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
-  active/masked_pretraining/  다음 학습 실험 (아직 결과 없음)
+  active/template_morphology/ 개별 beat + 평균/중앙값 파형 대조 완료
+  active/masked_pretraining/  사전학습 대조 완료, 결과·재현 코드 보존
   reference/                  보고서 본문에 필요한 기준·핵심 실험
     baselines/                baseline 재현 노트북
     data_audit/               데이터 및 QRS 점검
@@ -35,13 +36,21 @@ data/                         metadata, 원본, packed cache (Git 제외)
 `reference`에는 결론을 검증하는 대조군도 포함한다. `archive`는 삭제 목록이 아니라, 현재 후속 학습에 사용하지 않는 연구 기록이다. 각 실험의 `README.md`는 설계·실행법, `RESULTS.md`는 결과·해석, `colab.ipynb`는 재현 진입점이다. 옛 stage 번호에는 의미 있는 이름을 붙였다.
 
 - [핵심 결과와 실험별 결정](reports/RESEARCH_SUMMARY.md)
-- [전체 40개 checkpoint 목록 및 지표](reports/CHECKPOINTS.md) · [CSV/해시](reports/checkpoints.csv)
+- [전체 checkpoint 목록 및 지표](reports/CHECKPOINTS.md) · [CSV/해시](reports/checkpoints.csv)
 - [후속 연구 구상과 누적 결정](reports/RESEARCH_PLAN.md)
 - [이전 경로 → 새 경로와 보존 규칙](reports/REORGANIZATION.md)
 
-## 다음 Colab 학습
+## Vast 학습과 기존 Colab 재현
 
-Vast.ai로 실행할 때는 **[자동 전송·학습 안내](tools/VAST.md)**를 사용한다. 로컬에서 `python tools/start_vast.py --port SSH_PORT`로 필요한 캐시만 전송하고 같은 실험을 백그라운드에서 실행할 수 있다. SSH 포트는 Vast의 Connect 화면에서 확인한다.
+Vast.ai는 **[자동 실행·상태 확인·다운로드 안내](tools/VAST.md)**를 사용한다. 현재 접속 정보는 로컬 `.ssh/vast.json`에 저장하며 기존 서버 캐시를 재사용한다.
+
+```powershell
+python tools/start_vast.py --study template
+python tools/start_vast.py --action status
+python tools/start_vast.py --action fetch
+```
+
+아래 Colab 절차는 이전 사전학습 대조를 재현할 때 사용한다.
 
 1. 기존 Drive 결과도 정리하려면 **[checkpoint 이전 노트북](https://colab.research.google.com/github/knuekim98/ecg_analysis/blob/main/tools/colab_migrate_checkpoints.ipynb)**을 한 번 실행한다. `/MyDrive/ecg_checkpoints` 안에서 이동하며 원본 ECG는 건드리지 않는다. 로컬 checkpoint는 이미 정리했다.
 2. **[Masked pretraining Colab](https://colab.research.google.com/github/knuekim98/ecg_analysis/blob/main/experiments/active/masked_pretraining/colab.ipynb)**을 GPU 런타임에서 실행한다. `MyDrive/ecg_data`와 그 안의 `cache`를 그대로 사용한다.

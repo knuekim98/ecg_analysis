@@ -2,6 +2,7 @@
 import subprocess
 import json
 import hashlib
+import io
 import tarfile
 import tempfile
 from pathlib import Path
@@ -79,7 +80,7 @@ class VastLauncherChecks(unittest.TestCase):
             self.assertEqual(receipt['study'],'template')
 
     def test_fetch_checks_file_hash_and_refuses_overwrite(self):
-        for corrupt in (False,True):
+        for corrupt in (False,True,'escape','symlink'):
             with tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp); staging=root/'outputs/_transfer';staging.mkdir(parents=True)
                 run_id='20261201T000000Z'
@@ -87,17 +88,24 @@ class VastLauncherChecks(unittest.TestCase):
                 (staging/'vast_last_run.json').write_text(json.dumps(dict(remote_dir=remote,host='example.org',port=2222)))
                 hashes=json.dumps({'exit_code.txt':hashlib.sha256(b'0\n').hexdigest()})
                 def download(command,**kwargs):
-                    if command[0]=='scp':
-                        folder=Path(command[-1])/run_id;folder.mkdir(exist_ok=True)
-                        (folder/'exit_code.txt').write_bytes(b'bad' if corrupt else b'0\n')
+                    if command[-1].startswith('tar -czf'):
+                        content=b'bad' if corrupt else b'0\n'
+                        with tarfile.open(fileobj=kwargs['stdout'],mode='w:gz') as archive:
+                            entry=tarfile.TarInfo('./exit_code.txt');entry.size=len(content)
+                            if corrupt=='escape':entry.name='../escaped.txt'
+                            if corrupt=='symlink':
+                                entry.type=tarfile.SYMTYPE;entry.linkname='../escaped.txt';entry.size=0
+                            archive.addfile(entry,io.BytesIO(content))
                     return subprocess.CompletedProcess(command,0)
                 with patch.object(start_vast,'ROOT',root),patch('sys.argv',['start','--host','example.org','--port','2222','--action','fetch']), \
                      patch.object(start_vast.subprocess,'run',side_effect=download), \
                      patch.object(start_vast.subprocess,'check_output',return_value=hashes):
                     destination=root/'checkpoints/active/template_morphology'/run_id
                     if corrupt:
-                        with self.assertRaisesRegex(ValueError,'verification failed'):start_vast.main()
+                        message='Unsafe archive' if isinstance(corrupt,str) else 'verification failed'
+                        with self.assertRaisesRegex(ValueError,message):start_vast.main()
                         self.assertFalse(destination.exists())
+                        self.assertFalse((staging/('incoming_'+run_id)/'escaped.txt').exists())
                     else:
                         start_vast.main()
                         self.assertEqual((destination/'exit_code.txt').read_bytes(),b'0\n')

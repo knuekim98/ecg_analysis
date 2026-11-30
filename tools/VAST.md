@@ -1,5 +1,35 @@
 # Vast.ai에서 자동 전송·학습
 
+## 현재 인스턴스 반복 사용
+
+접속 설정은 로컬 `.ssh/vast.json`에 저장했다. 이 파일과 개인키는 Git에서 제외한다.
+
+```json
+{
+  "host": "38.34.175.110",
+  "port": 45163,
+  "user": "root",
+  "identity": ".ssh/id_ed25519",
+  "data_dir": "/workspace/ecg_data/20261130T154857Z"
+}
+```
+
+프로젝트 루트에서 다음 명령만 사용하면 된다.
+
+```powershell
+python tools/start_vast.py --study template  # control / mean / median 새 실험 시작
+python tools/start_vast.py --action status   # 마지막 실행의 종료 코드와 최근 tqdm/로그
+python tools/start_vast.py --action fetch    # 완료된 마지막 실행을 로컬로 받고 SHA-256 검증
+```
+
+`--study pretrain`은 기존 사전학습 대조를 새로 실행한다. `run`은 실제 유료 학습을 시작하므로 상태 확인에는 `--action status`를 쓴다. 서버의 기존 데이터 캐시를 재사용해 데이터 압축·업로드를 생략한다. 서버 코드의 미저장 노트북 수정은 보존하고, 각 실험은 `/workspace/ecg_runs/<UTC 실행시각>`의 별도 Git worktree에서 실행한다. 커밋과 push가 먼저 필요하다.
+
+실행 기록은 `outputs/_transfer/vast_last_run.json`에 저장한다. `status`/`fetch`는 이 기록의 마지막 작업을 대상으로 하며 연결 대상이 다르면 중단한다. `fetch`는 종료 코드 파일이 생긴 작업만 **한 개의 gzip tar 묶음으로 SSH 전송**하고, 모든 파일 목록과 SHA-256을 원격 원본과 대조한 뒤 `checkpoints/active/<실험>/<UTC 실행시각>/`로 옮긴다. 이미 있는 결과는 덮어쓰지 않는다. 실패한 작업도 로그 진단을 위해 받을 수 있으므로 종료 코드 `0`을 확인한다.
+
+새 인스턴스로 바꾸면 host/port/key를 갱신하고 `data_dir` 항목을 제거하여 최초 데이터 전송을 다시 한다. 같은 서버의 새 실험에도 캐시는 그대로 재사용한다. 이 도구는 인스턴스를 중지·삭제하지 않는다.
+
+## 최초 전송과 수동 접속
+
 Colab의 Google Drive mount 대신 **로컬 packed cache를 서버 디스크로 복사**한다. 기존 학습 코드는 그대로 사용한다. CUDA PyTorch가 설치된 Linux 인스턴스, SSH 접속, 서버의 `git`·`flock`·`nohup`이 필요하다.
 
 Vast 기본 이미지의 `/venv/main`이 있으면 자동 접속에서도 명시적으로 활성화한다. 프로젝트의 `./.ssh/id_ed25519` 키를 사용하는 현재 접속 명령은 다음과 같다. 개인키는 전송하지 않는다.
@@ -28,7 +58,7 @@ python tools/start_vast.py --host SSH_HOST --port SSH_PORT --identity "$env:USER
 
 이 명령은 **실제 유료 인스턴스에서 학습을 시작**한다. SSH/GPU를 먼저 확인하고, metadata 두 파일과 기존 raw-cache NPY/JSON·QRS JSON만 gzip으로 압축해 보낸다. 업로드 시 scp 진행률, 실행 후 로그 위치를 표시한다. 개인키·원본 ECG 수만 개·과거 checkpoint는 업로드하지 않는다.
 
-서버는 로컬 **현재 commit**을 fetch/checkout하므로 해당 commit을 먼저 GitHub에 push해야 한다. 커밋하지 않은 코드 변경은 전달되지 않는다. 로컬 Python은 표준 라이브러리만 사용하며, 서버는 기존 PyTorch 설치본을 유지한다.
+서버는 로컬 **현재 commit**을 fetch하고 별도 worktree에 checkout하므로 해당 commit을 먼저 GitHub에 push해야 한다. 커밋하지 않은 코드 변경은 전달되지 않는다. 로컬 Python은 표준 라이브러리만 사용하며, 서버는 기존 PyTorch 설치본을 유지한다.
 
 사전학습 → random control → pretrained fine-tuning → validation/offset 평가를 기존 설정(batch 128, seed 42, worker 2)으로 실행한다. 결과는 다음 경로에 실행별로 보관한다.
 

@@ -1,6 +1,6 @@
 # Train-only masked waveform pretraining 대조
 
-[Readout 결과](../../archive/coarse_readout/RESULTS.md)에 따라 원래 flatten beat encoder와 two-view + JS 분류 학습을 유지한다. 다음 질문은 **박동 파형 복원을 먼저 학습한 초기 표현이 5-superclass 분류를 개선하는가**다. 모델 학습은 Colab에서 사용자가 수행한다.
+[Readout 결과](../../archive/coarse_readout/RESULTS.md)에 따라 원래 flatten beat encoder와 two-view + JS 분류 학습을 유지한다. 질문은 **박동 파형 복원을 먼저 학습한 초기 표현이 5-superclass 분류를 개선하는가**다. **Vast 학습과 결과 분석을 완료했으며 [결과](RESULTS.md)에서 이 초기화는 채택하지 않았다.** 아래에는 재현용 사전 설계와 Colab 실행 방법을 보존한다.
 
 **[Colab에서 열기](https://colab.research.google.com/github/knuekim98/ecg_analysis/blob/main/experiments/active/masked_pretraining/colab.ipynb)** · [노트북 파일](colab.ipynb)
 
@@ -53,7 +53,7 @@ Mask된 신호를 복원하여 ECG 표현을 학습하는 방향은 [ST-MEM (ICL
 - 각 분류 checkpoint의 `_validation/`, `_alignment/`
 - `environment.json`, `comparison.csv`, `per_class.csv`, `paired_deltas.csv`, `alignment.csv`
 
-폴더 전체를 **`checkpoints/active/masked_pretraining/`**에 공유한다. 완료된 단계는 같은 코드/환경에서 건너뛰고, 미완료 단계는 처음부터 재시작한다. Epoch 중간 optimizer/RNG resume는 구현하지 않았다. 코드/GPU/PyTorch/worker가 달라지면 새 `OUTPUT_DIR`에서 모든 단계를 실행한다. 새 GPU 학습 시간은 아직 측정하지 않았다.
+폴더 전체를 **`checkpoints/active/masked_pretraining/`**에 공유한다. 완료된 단계는 같은 코드/환경에서 건너뛰고, 미완료 단계는 처음부터 재시작한다. Epoch 중간 optimizer/RNG resume는 구현하지 않았다. 코드/GPU/PyTorch/worker가 달라지면 새 `OUTPUT_DIR`에서 모든 단계를 실행한다. RTX 3090에서 사전학습 80초, control 분류 182초, pretrained 분류 193초였다.
 
 ```bash
 python experiments/active/masked_pretraining/run.py --data-dir data/ptb-xl/1.0.3 --cache-dir data/cache --output-dir checkpoints/active/masked_pretraining --num-workers 2
@@ -61,4 +61,4 @@ python experiments/active/masked_pretraining/run.py --data-dir data/ptb-xl/1.0.3
 
 ## 검증 범위
 
-Mask 비율/lead 공유/seed 재현, masked-only 기록별 loss와 빈 기록 처리, encoder/decoder gradient, control 추론 동등성, encoder 전이·BN 초기화·head/RNG 보존, 잘못된 데이터/source 거부, train-only 고정 epoch 실행, downstream checkpoint 선택, runner/summary/notebook 연결을 검증했다. 기존 59개와 신규 8개 테스트가 통과했다. 실제 캐시에서는 4개 train 샘플의 복원 및 분류 forward와 train ID 해시를 확인했다. 실제 optimizer update나 GPU 학습은 실행하지 않았다. 새로운 성능은 사용자 학습 결과로 확인한다.
+Mask 비율/lead 공유/seed 재현, masked-only 기록별 loss와 빈 기록 처리, encoder/decoder gradient, control 추론 동등성, encoder 전이·BN 초기화·head/RNG 보존, 잘못된 데이터/source 거부, train-only 고정 epoch 실행, downstream checkpoint 선택, runner/summary/notebook 연결을 검증했다. 최초 구현 시 기존 59개와 신규 8개 테스트가 통과했다. 이후 Vast GPU 학습을 완료했고, 저장된 분류 weight의 fold-9 전체 CPU replay도 원본 export와 일치했다. 세부 한계는 [결과](RESULTS.md)에 기록했다.

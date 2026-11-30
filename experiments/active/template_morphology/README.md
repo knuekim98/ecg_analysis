@@ -1,5 +1,7 @@
 # 대표 박동 파형 보조 경로
 
+**학습 완료: [결과와 결정](RESULTS.md).** 평균·중앙값 보조 경로의 이득이 확인되지 않아 기존 JS 모델을 유지한다. 아래는 재현용 사전 설계다.
+
 2026-12-01 사전 지정. Masked waveform 초기화가 AUROC·AP·crop robustness를 낮춰 random initialization + two-view JS를 유지한다. 다음 질문은 **개별 beat 정보를 유지하면서 대표 파형을 추가하면 5-superclass 분류가 개선되는가?**이다.
 
 | 조건 | 원래 개별 beat 경로 | 보조 파형 |

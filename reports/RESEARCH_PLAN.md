@@ -1,10 +1,14 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 다음 실행은 [masked pretraining](../experiments/active/masked_pretraining/README.md)이다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [대표 파형 보조 경로](../experiments/active/template_morphology/README.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
-2026-11-30. **설계 검토 문서다. 구현 상태는 바로 아래 후속 상태를 따르며 새 학습은 실행하지 않았다.**
+2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 
-최신 후속: [Readout 결과](../experiments/archive/coarse_readout/RESULTS.md)에서 coarse는 macro-AP와 MI AUROC가 낮아지고 강건성 우위도 확정적이지 않아 기존 flatten encoder를 유지한다. [Train-only masked reconstruction 대조](../experiments/active/masked_pretraining/README.md)와 [Colab](../experiments/active/masked_pretraining/colab.ipynb)을 준비했다. 학습 fold 1–8에서 고정 20 epoch 사전학습 후, random/pretrained 초기화만 달리하여 같은 two-view + JS 분류를 비교한다. 외부 weight/새 cache/fold 10을 사용하지 않고, 추가 사전학습 예산을 명시한다. 새 학습은 아직 실행하지 않았다.
+최신 후속: [Masked 결과](../experiments/active/masked_pretraining/RESULTS.md)는 AUROC 0.932089→0.929759, AP 0.826145→0.817199, 최악 offset AUROC 0.928893→0.925061로 모두 낮아졌다. 복원 MSE는 감소했지만 진단 표현 이득은 확인되지 않았다. Random two-view JS를 유지한다. 다음은 기존 계획의 대표 형태 정보를 검증하는 **control / 평균 파형 보조 / 중앙값 파형 보조** 세 조건이다. 개별 beat 경로는 보존하고 같은 encoder·초기 출력·학습 조건을 맞춘다. [사전 설계](../experiments/active/template_morphology/README.md)를 기록한 뒤 기존 Vast 인스턴스에서 실행한다. 새 입력 캐시나 fold 10은 쓰지 않는다.
+
+실행 후 결정: [대표 파형 결과](../experiments/active/template_morphology/RESULTS.md)에서 mean/median−control AUROC는 +0.000015/−0.000023이었고 AP 대비도 환자 bootstrap 구간에 0을 포함했다. Crop robustness는 유사했으며 학습 시간은 약 16–17% 늘었다. 이 보조 경로는 채택하지 않고 JS를 유지한다. 현재 공유 encoder/0.8초 입력 위에 보조 경로를 더하는 미세 구조 탐색은 여기서 멈춘다. 다음 학습을 정하기 전에 기존 오류 지도에서 신호 품질·정량 형태 정보가 어떤 5-class 오류를 설명하는지 좁히는 분석을 우선한다. 해당 분석과 별도 feature fusion 학습은 아직 실행하지 않았다.
+
+이전 후속: [Readout 결과](../experiments/archive/coarse_readout/RESULTS.md)에서 coarse는 macro-AP와 MI AUROC가 낮아지고 강건성 우위도 확정적이지 않아 기존 flatten encoder를 유지했다. 이에 따라 [Train-only masked reconstruction 대조](../experiments/active/masked_pretraining/README.md)를 준비하고 Vast에서 학습을 마쳤다. 학습 fold 1–8에서 고정 20 epoch 사전학습 후, random/pretrained 초기화만 달리하여 같은 two-view + JS 분류를 비교했다. 외부 weight/새 cache/fold 10을 사용하지 않았으며 추가 사전학습 예산을 결과에 명시했다.
 
 이전 단계: [Consistency 결과](../experiments/reference/crop_consistency/RESULTS.md)는 원래 위치 AUROC가 비슷한 가운데 JS의 이동 강건성 추가 이득을 보였다. 이를 바탕으로 [5-bin mean/max readout 대조](../experiments/archive/coarse_readout/README.md)를 구현했고 사용자 학습 결과까지 분석했다. 앞선 temporal-scale 후보는 원래 위치·이동 성능 모두 저하되어 중단했다. 아래 수치·후보 목록은 최초 설계 시점의 근거를 보존한 것이다.
 
@@ -114,7 +118,7 @@ Calibration/threshold tuning은 예측 확률 해석이나 F1에 유용하다. �
 
 ## 제안하는 실행 순서와 중단 기준
 
-모든 후보를 한 번에 조합하거나 grid 전체를 돌리지 않는다. 새 학습은 Colab에서만 수행한다. 현재는 제안 단계다.
+모든 후보를 한 번에 조합하거나 grid 전체를 돌리지 않는다. 초기에는 Colab을 사용했고 현재는 사용자가 승인한 Vast GPU에서 실행한다. 아래는 최초 제안 순서이며 완료 상태는 위 후속 기록을 따른다.
 
 1. **분석부터:** 5-class 오류 지도, mean/class 상보성, 데이터 품질/분포를 점검한다. 기존 예측의 고정 1:1 평균을 진단용으로 평가할 수 있다. 기존 fold 9에 맞춰 가중치를 탐색하지 않는다.
 2. **학습법 점검:** A class의 고정 LR 대 decay를 같은 예산으로 비교한다. 이것이 후속 구조 평가의 공통 recipe를 정하는 저비용 실험이다. Mean도 기준표에 계속 둔다. EMA/SAM/loss를 동시에 바꾸지 않는다.

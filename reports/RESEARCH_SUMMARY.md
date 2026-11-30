@@ -1,13 +1,13 @@
 # 연구 결과와 보고서 구성
 
-2026-11-30 정리. 기존 저장 결과를 종합했으며 새 학습이나 fold-10 평가를 수행하지 않았다. 다음 실험은 [train-only masked pretraining](../experiments/active/masked_pretraining/README.md)이며 아직 결과가 없다.
+2026-12-01 갱신. [Masked pretraining](../experiments/active/masked_pretraining/RESULTS.md) 및 [개별 beat + 평균/중앙값 파형](../experiments/active/template_morphology/RESULTS.md)을 분석했다. 두 방향 모두 새 기준으로 채택할 이득이 확인되지 않아 기존 two-view JS 모델을 유지한다. Fold 10은 사용하지 않았다.
 
 ## 현재 근거가 있는 결론
 
 1. **전처리에서 진폭 정보를 유지하는 것이 중요했다.** Record/lead별 z-score 대신 raw mV와 train-only 공통 RMS를 쓰면서 CNN validation AUROC는 0.900880 → 0.917689, Transformer는 0.893081 → 0.916774로 개선됐다. 당시 checkpoint의 기록 범위와 비교 조건은 [전처리 비교](../experiments/reference/preprocessing_audit/train_rms/COMPARISON.md)에 남겼다. 이 한 비교를 모든 ECG 모델에 대한 인과적 결론으로 일반화하지 않는다.
 2. **작은 beat CNN과 단순 집계가 유효했다.** Mean-jitter와 class-attention은 global CNN보다 좋은 결과를 얻었다. 두 집계 방식의 차이 +0.000519는 환자 bootstrap 95% 구간 [−0.000778, +0.001884]이므로 class-attention의 확정적 우위로 보고하지 않는다. Transformer/fusion과 uniform-window 대조는 이 결론을 설명하는 필수 ablation으로 함께 보존했다.
 3. **후속 실험의 뚜렷한 성과는 crop 위치 변화에 대한 내성이다.** Two-view 학습 묶음에서 ±20/±40 ms 위치 이동의 성능 하락이 크게 줄었다. JS의 추가 효과는 clean AUROC보다 robustness에서 나타났다. JS − two-view control의 최악 offset AUROC 차이는 +0.001232 [0.000549, 0.001783], clean 차이는 −0.000013 [−0.000300, +0.000301]이다. 합성 crop 이동 검사는 실제 QRS 검출 오류율이나 임상 robustness 자체를 측정하지 않는다.
-4. **Lead geometry, 학습률 decay, multi-scale, coarse readout의 이득은 확인되지 않았다.** 세부 설정과 negative control을 별도 보관한다. 선택한 구현이 개선되지 않았다는 결과이며 각 연구 방향 전체가 불가능하다는 뜻은 아니다.
+4. **Lead geometry, 학습률 decay, multi-scale, coarse readout, masked 초기화, 대표 파형 보조 경로의 이득은 확인되지 않았다.** Masked 초기화는 matched control 대비 macro-AUROC −0.002330 [−0.004541, −0.000133], AP −0.008946 [−0.015681, −0.001985]였다. 평균·중앙값 파형 보조 경로는 AUROC 차이 +0.000015/−0.000023으로 사실상 비슷했고, 작은 AP 상승도 구간에 0을 포함했다. 세부 설정과 negative control을 보존한다. 선택한 구현이 개선되지 않았다는 결과이며 각 연구 방향 전체가 불가능하다는 뜻은 아니다.
 
 ![저장된 fold-9 결과와 crop 위치 민감도](figures/research_overview.png)
 
@@ -47,7 +47,8 @@
 | Temporal multi-scale | Control 0.931701 → multi 0.927254. 채택하지 않음 | [결과](../experiments/archive/temporal_scale/RESULTS.md). 보관 |
 | Two-view / JS | Clean 점수는 유사, 이동 robustness 개선. JS를 다음 실험 기준으로 유지 | [결과](../experiments/reference/crop_consistency/RESULTS.md). 본문 핵심 |
 | Coarse temporal readout | AUROC 0.930763 / AP 0.819172, control AP 0.826143. MI 저하, HYP AUROC 상승만으로 채택 불가 | [결과](../experiments/archive/coarse_readout/RESULTS.md). 보관 |
-| Masked waveform pretraining | **미학습**. Encoder 초기화만 바꾸는 대조, 20 epoch train-only 복원 후 동일 분류 학습 | [설계 / Colab](../experiments/active/masked_pretraining/README.md). 다음 실행 |
+| Masked waveform pretraining | AUROC 0.929759/AP 0.817199로 control 0.932089/0.826145보다 낮음. 채택하지 않음 | [결과](../experiments/active/masked_pretraining/RESULTS.md). 복원 목적과 진단 표현의 차이 |
+| 대표 파형 보조 경로 | Control/mean/median AUROC 0.932089/0.932103/0.932066. AP와 robustness의 확정적 이득 없이 학습 시간 약 16–17% 증가. 채택하지 않음 | [결과](../experiments/active/template_morphology/RESULTS.md). Vast 대조 및 negative result |
 
 `reference` 안의 일부 성능이 낮은 모델은 비교 근거이므로 남겼다. `archive`에서도 설명력이 있는 negative control은 보고서에 인용한다. 과거 구상에서 언급한 하위 진단 학습은 채택하지 않았으며 현재 연구 목표는 계속 5 superclass다.
 

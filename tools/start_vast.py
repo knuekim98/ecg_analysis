@@ -77,8 +77,22 @@ def main():
                 raise FileExistsError(f'Refusing to overwrite existing results: {destination}')
             incoming = staging / ('incoming_'+Path(remote).name)
             incoming.mkdir(exist_ok=True)
-            subprocess.run([*scp,'-r',endpoint+':'+remote,str(incoming)],check=True)
             downloaded = incoming/Path(remote).name
+            downloaded.mkdir(exist_ok=True)
+            # Stream one compressed bundle; many small SFTP transfers can stall.
+            archive_path = incoming/'results.tar.gz'
+            with archive_path.open('wb') as output:
+                subprocess.run([*ssh,f'tar -czf - -C {remote} .'],stdout=output,check=True)
+            with tarfile.open(archive_path,'r:gz') as archive:
+                for member in archive:
+                    if member.isdir():
+                        continue
+                    file = (downloaded/member.name).resolve()
+                    if not member.isfile() or downloaded.resolve() not in file.parents:
+                        raise ValueError(f'Unsafe archive entry: {member.name}')
+                    file.parent.mkdir(parents=True,exist_ok=True)
+                    with archive.extractfile(member) as source, file.open('wb') as target:
+                        shutil.copyfileobj(source,target)
             # Read remote hashes over SSH, then verify every downloaded byte before promotion.
             code = ('import hashlib,json,pathlib; p=pathlib.Path('+repr(remote)+'); '
                     'print(json.dumps({f.relative_to(p).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() '

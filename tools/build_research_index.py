@@ -62,7 +62,7 @@ def build_index():
         values = [f'{row[k]:.6f}' if row[k] != '' else '—'
                   for k in ('macro_auroc', 'macro_ap', 'fmax', 'worst_offset_auroc')]
         label = row['checkpoint'].removeprefix('checkpoints/').removesuffix('.pt')
-        evidence = f"[metrics](../{row['evidence']})" if row['evidence'] else 'Historical protocol; not ranked'
+        evidence = f"[metrics](../{row['evidence']})" if row['evidence'] else 'No classifier metrics indexed'
         lines.append(f"| [{label}](../{row['checkpoint']}) | " + ' | '.join(values) + f' | {evidence} |')
     (out / 'CHECKPOINTS.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     plot_overview(rows, out)
