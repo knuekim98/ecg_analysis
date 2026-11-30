@@ -26,7 +26,7 @@ python tools/start_vast.py --port SSH_PORT
 python tools/start_vast.py --host SSH_HOST --port SSH_PORT --identity "$env:USERPROFILE/.ssh/id_ed25519"
 ```
 
-이 명령은 **실제 유료 인스턴스에서 학습을 시작**한다. SSH/GPU를 먼저 확인하고, metadata 두 파일과 기존 raw-cache NPY/JSON·QRS JSON만 묶어 보낸다. 업로드 시 scp 진행률, 실행 후 로그 위치를 표시한다. 개인키·원본 ECG 수만 개·과거 checkpoint는 업로드하지 않는다.
+이 명령은 **실제 유료 인스턴스에서 학습을 시작**한다. SSH/GPU를 먼저 확인하고, metadata 두 파일과 기존 raw-cache NPY/JSON·QRS JSON만 gzip으로 압축해 보낸다. 업로드 시 scp 진행률, 실행 후 로그 위치를 표시한다. 개인키·원본 ECG 수만 개·과거 checkpoint는 업로드하지 않는다.
 
 서버는 로컬 **현재 commit**을 fetch/checkout하므로 해당 commit을 먼저 GitHub에 push해야 한다. 커밋하지 않은 코드 변경은 전달되지 않는다. 로컬 Python은 표준 라이브러리만 사용하며, 서버는 기존 PyTorch 설치본을 유지한다.
 

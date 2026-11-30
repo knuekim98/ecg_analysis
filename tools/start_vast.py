@@ -20,7 +20,7 @@ def pack_data(destination):
     for path in sources:
         if not path.is_file():
             raise FileNotFoundError(path)
-    with tarfile.open(destination, 'w', dereference=True) as archive:
+    with tarfile.open(destination, 'w:gz', compresslevel=1, dereference=True) as archive:
         for i, (name, path) in enumerate(zip(FILES, sources), 1):
             print(f'Packing {i}/{len(FILES)}: {name} ({path.stat().st_size / 1e6:.1f} MB)', flush=True)
             archive.add(path, arcname=name, recursive=False)
@@ -59,13 +59,13 @@ def main():
     subprocess.run([*ssh, probe], check=True)
     staging = ROOT / 'outputs/_transfer'
     staging.mkdir(parents=True, exist_ok=True)
-    pack_data(staging / 'ecg_transfer.tar')
+    pack_data(staging / 'ecg_transfer.tar.gz')
     # Normalize Windows checkout line endings before sending the Linux script.
     script = staging / 'run_vast.sh'
     script.write_bytes((ROOT / 'tools/run_vast.sh').read_text(encoding='utf-8').encode('utf-8'))
     subprocess.run([*ssh, 'mkdir -p /workspace/ecg_transfer'], check=True)
     print('Uploading packed data (scp displays transfer progress)...', flush=True)
-    subprocess.run([*scp, str(staging / 'ecg_transfer.tar'), str(script),
+    subprocess.run([*scp, str(staging / 'ecg_transfer.tar.gz'), str(script),
                     endpoint + ':/workspace/ecg_transfer/'], check=True)
     subprocess.run([*ssh, f'bash /workspace/ecg_transfer/run_vast.sh {revision}'], check=True)
     print('Remote launch finished. Follow the log and result path printed above.', flush=True)

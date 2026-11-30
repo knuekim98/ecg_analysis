@@ -31,7 +31,7 @@ data_dir="/workspace/ecg_data/$run_id"
 output_dir="/workspace/ecg_checkpoints/active/masked_pretraining/$run_id"
 mkdir "$output_dir"
 mkdir -p "$data_dir"
-tar -xf /workspace/ecg_transfer/ecg_transfer.tar -C "$data_dir"
+tar -xzf /workspace/ecg_transfer/ecg_transfer.tar.gz -C "$data_dir"
 python -m pip freeze > "$output_dir/packages.txt"
 printf '%s\n' "$revision" > "$output_dir/source_commit.txt"
 

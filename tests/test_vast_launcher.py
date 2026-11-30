@@ -21,6 +21,7 @@ class VastLauncherChecks(unittest.TestCase):
             archive = root / 'input.tar'
             with patch.object(start_vast, 'ROOT', root):
                 start_vast.pack_data(archive)
+            self.assertEqual(archive.read_bytes()[:2], b'\x1f\x8b')
             with tarfile.open(archive) as packed:
                 self.assertEqual(packed.getnames(), list(start_vast.FILES))
                 for member in packed:
