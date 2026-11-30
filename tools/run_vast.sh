@@ -21,18 +21,16 @@ repo=/workspace/ecg_analysis
 if [[ ! -d "$repo" ]]; then
     git clone https://github.com/knuekim98/ecg_analysis.git "$repo"
 fi
-cd "$repo"
-if [[ -n "$(git status --porcelain)" ]]; then
-    echo 'Remote repository has local changes; preserve them before running setup.'
-    exit 1
-fi
-git fetch origin
-git checkout --detach "$revision"
+git -C "$repo" fetch origin
+# Preserve edits/notebooks in the interactive checkout. Each job gets fixed source.
+run_id=$(date -u +%Y%m%dT%H%M%SZ)
+mkdir -p /workspace/ecg_runs
+git -C "$repo" worktree add --detach "/workspace/ecg_runs/$run_id" "$revision"
+cd "/workspace/ecg_runs/$run_id"
 python -m pip install wfdb pandas numpy scikit-learn tqdm matplotlib
 python -c "import torch; assert torch.cuda.is_available(); print('GPU:', torch.cuda.get_device_name(0))"
 
 # A new input directory avoids replacing a cache used by another study.
-run_id=$(date -u +%Y%m%dT%H%M%SZ)
 data_dir="${reuse_data:-/workspace/ecg_data/$run_id}"
 output_dir="/workspace/ecg_checkpoints/active/$study/$run_id"
 mkdir "$output_dir"
