@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import runpy
 from unittest.mock import patch
 
 import torch
@@ -18,6 +19,13 @@ torch.set_num_threads(1)
 
 
 class TemplateChecks(unittest.TestCase):
+    def test_entrypoint_sets_threads_before_starting_training(self):
+        calls=[]
+        with patch('torch.set_num_threads',side_effect=lambda n:calls.append(('threads',n))), \
+             patch('ecg.beat.train.main',side_effect=lambda *a,**k:calls.append(('train',k['family']))):
+            runpy.run_path(str(Path(__file__).resolve().parents[1]/'experiments/active/template_morphology/train.py'),run_name='__main__')
+        self.assertEqual(calls,[('threads',4),('train','template')])
+
     def test_even_median_padding_empty_and_outlier(self):
         beats=torch.tensor([[1.,3.,999.,999.],[1.,2.,100.,999.],[999.,999.,999.,999.]]).reshape(3,4,1,1)
         mask=torch.tensor([[1,1,0,0],[1,1,1,0],[0,0,0,0]],dtype=torch.bool)
