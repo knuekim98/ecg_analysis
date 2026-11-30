@@ -72,6 +72,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--seed", type=int, default=42)
+    if family == "pretrain":
+        parser.add_argument("--encoder-checkpoint", type=Path, default=None)
     args = parser.parse_args()
     if family == "consistency":
         pair_weights = WEIGHTS
@@ -87,15 +89,22 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model_class(args.model).to(device)
+    if family == "pretrain":
+        from approach_a.pretrain import initialize_encoder, ENCODER_PREFIX
+        pretraining = initialize_encoder(model, args.model, args.encoder_checkpoint,
+            loaders["train"].dataset, manifest, hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest())
     initial_hash = hashlib.sha256()
     shared_hash = hashlib.sha256()
     if family == "readout":
         from approach_a.readout import PROJECTION_PREFIX, READOUT_CONFIGS
+        shared_exclude = PROJECTION_PREFIX
+    elif family == "pretrain":
+        shared_exclude = ENCODER_PREFIX
     if args.lr_study or paired:
         for key, value in model.state_dict().items():
             initial_hash.update(key.encode())
             initial_hash.update(value.detach().cpu().numpy().tobytes())
-            if family == "readout" and not key.startswith(PROJECTION_PREFIX):
+            if family in ("readout", "pretrain") and not key.startswith(shared_exclude):
                 shared_hash.update(key.encode())
                 shared_hash.update(value.detach().cpu().numpy().tobytes())
     parameters = sum(p.numel() for p in model.parameters())
@@ -166,6 +175,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if family == "readout":
         settings.update(readout=READOUT_CONFIGS[args.model],
                         shared_initial_state_sha256=shared_hash.hexdigest())
+    if family == "pretrain":
+        settings.update(pretraining=pretraining, shared_initial_state_sha256=shared_hash.hexdigest())
     if args.lr_study:
         settings.update({"patience": None, "num_workers": args.num_workers,
                          "initial_state_sha256": initial_hash.hexdigest(),

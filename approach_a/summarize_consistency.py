@@ -22,6 +22,18 @@ def validate_run(run,name,study='consistency'):
     if study=='readout':
         from approach_a.readout import WEIGHTS as READOUT_WEIGHTS, PARAMETERS, READOUT_CONFIGS
         weight,parameters=READOUT_WEIGHTS[name],PARAMETERS[name]
+    elif study=='pretrain':
+        from approach_a.pretrain import MODEL_NAMES as PRETRAIN_NAMES, CONFIG
+        weight=1.
+        info=run['pretraining']
+        method='random' if name==PRETRAIN_NAMES[0] else 'masked_reconstruction'
+        if info['method']!=method:
+            raise ValueError('Wrong initialization protocol')
+        if method=='random':
+            if info['checkpoint_sha256'] is not None or info['training_seconds']!=0:
+                raise ValueError('Random control unexpectedly pretrained')
+        elif info['config']!=CONFIG or not info['bn_reset'] or len(info['checkpoint_sha256'])!=64:
+            raise ValueError('Wrong pretraining transfer protocol')
     expected=dict(family=study,model_name=name,seed=42,parameters=parameters,
         batch_size=128,lr=3e-4,weight_decay=.01,max_epochs=40,patience=5,cpu_threads=4,
         augmentation=dict(train_record_crop_samples_100hz=4,train_views=2,
@@ -46,6 +58,9 @@ def summarize(folder,data_dir,study='consistency'):
     if study=='readout':
         from approach_a.readout import MODEL_NAMES as READOUT_NAMES
         names,keys,hash_field=READOUT_NAMES,('control','coarse'),'shared_initial_state_sha256'
+    elif study=='pretrain':
+        from approach_a.pretrain import MODEL_NAMES as PRETRAIN_NAMES
+        names,keys,hash_field=PRETRAIN_NAMES,('control','masked'),'shared_initial_state_sha256'
     stems={key:checkpoint_stem(name,study) for key,name in zip(keys,names)}
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems)
     ids=frames['control'].index
@@ -83,6 +98,9 @@ def summarize(folder,data_dir,study='consistency'):
             worst_offset_auroc=part.loc[worst,'macro_auroc'],worst_offset_ms=int(worst),
             mean_shift_auroc=part.drop(0).macro_auroc.mean(),
             zero_to_worst_drop=part.loc[0,'macro_auroc']-part.loc[worst,'macro_auroc']))
+        if study=='pretrain':
+            rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
+                total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     delta=paired_deltas(y,predictions,metadata.loc[ids].patient_id.to_numpy(),contrasts=[(keys[1],'control')])
     for filename,frame in [('comparison',pd.DataFrame(rows)),('per_class',pd.DataFrame(classes)),

@@ -1,5 +1,7 @@
 # 박동 내부 coarse temporal readout 대조
 
+후속: [업로드 결과 분석](READOUT_RESULTS.md)을 완료했다. Coarse는 전체 AUROC/AP 개선을 보이지 않아 원래 flatten 구조를 유지한다. 다음 실행은 [masked pretraining 대조/Colab](PRETRAIN.md)이며 아래는 완료한 readout 실험의 재현 안내다.
+
 [Consistency 결과](CONSISTENCY_RESULTS.md)에서 두 crop + JS의 이동 강건성은 좋아졌고 원래 위치 성능은 비슷했다. 다음 실험은 이 학습법을 유지하면서 박동 내부 특징을 압축하는 방식과 용량을 비교한다. 새 학습은 사용자 Colab에서 실행한다.
 
 **[Colab에서 열기](https://colab.research.google.com/github/knuekim98/ecg_analysis/blob/main/approach_a/colab_readout.ipynb)** · [노트북 파일](colab_readout.ipynb)

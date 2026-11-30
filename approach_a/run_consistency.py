@@ -19,11 +19,16 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
     names=MODEL_NAMES
     if study=='readout':
         from approach_a.readout import MODEL_NAMES as names
-    return [[sys.executable,'-u',str(ROOT/f'approach_a/train_{study}.py'),
+    elif study=='pretrain':
+        from approach_a.pretrain import MODEL_NAMES as names, PRETRAIN_FILE
+    commands=[[sys.executable,'-u',str(ROOT/f'approach_a/train_{study}.py'),
              '--model',name,'--data-dir',str(data_dir),'--cache-dir',str(cache_dir),
              '--output-dir',str(output_dir),'--epochs','40','--patience','5',
              '--batch-size','128','--num-workers',str(num_workers),'--lr','0.0003','--seed','42']
             for name in names]
+    if study=='pretrain':
+        commands[1].extend(['--encoder-checkpoint',str(Path(output_dir)/PRETRAIN_FILE)])
+    return commands
 
 
 def main(study='consistency'):
@@ -31,6 +36,9 @@ def main(study='consistency'):
     if study=='readout':
         from approach_a.readout import MODEL_NAMES as names
         protocol='coarse_readout_v1'
+    elif study=='pretrain':
+        from approach_a.pretrain import MODEL_NAMES as names, PRETRAIN_FILE, validate_pretraining
+        protocol='masked_initialization_v1'
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data-dir',type=Path,default=ROOT/'data/ptb-xl/1.0.3')
     parser.add_argument('--cache-dir',type=Path,default=ROOT/'data/cache')
@@ -52,6 +60,20 @@ def main(study='consistency'):
         raise ValueError('Environment changed: use a new output folder for BOTH runs')
     env_path.write_text(json.dumps(environment,indent=2),encoding='utf-8')
     print('Training environment:',environment,flush=True)
+    if study=='pretrain':
+        source=args.output_dir/PRETRAIN_FILE
+        if not source.exists():
+            subprocess.run([sys.executable,'-u',str(ROOT/'approach_a/prepare_pretraining.py'),
+                '--data-dir',str(args.data_dir),'--cache-dir',str(args.cache_dir),
+                '--output-dir',str(args.output_dir),'--num-workers',str(args.num_workers)],check=True,cwd=ROOT)
+        state=torch.load(source,map_location='cpu')
+        validate_pretraining(state)
+        if (state['qrs_cache_sha256']!=environment['qrs_sha256'] or state['num_workers']!=args.num_workers
+                or state['torch_version']!=str(torch.__version__)
+                or state['device']!=('cuda' if torch.cuda.is_available() else 'cpu')):
+            raise ValueError('Pretraining uses a different cache or execution environment')
+        source_sha=hashlib.sha256(source.read_bytes()).hexdigest()
+        print('Pretrained encoder ready:',source,flush=True)
     for i,(name,command) in enumerate(zip(names,training_commands(
             args.data_dir,args.cache_dir,args.output_dir,args.num_workers,study)),start=1):
         print(f'Model {i}/2: {name}',flush=True)
@@ -64,6 +86,8 @@ def main(study='consistency'):
                 raise ValueError('Incomplete export: inspect checkpoint or use a fresh output folder')
             run=json.loads(report.read_text())
             validate_run(run,name,study)
+            if study=='pretrain' and name==names[1] and run['pretraining']['checkpoint_sha256']!=source_sha:
+                raise ValueError('Existing fine-tuning run used a different pretrained encoder')
             if (run['num_workers']!=args.num_workers or run['torch_version']!=str(torch.__version__)
                     or run['device']!=('cuda' if torch.cuda.is_available() else 'cpu')):
                 raise ValueError('Existing run uses different execution settings')

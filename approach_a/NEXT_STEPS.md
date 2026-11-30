@@ -2,7 +2,9 @@
 
 2026-11-30. **설계 검토 문서다. 구현 상태는 바로 아래 후속 상태를 따르며 새 학습은 실행하지 않았다.**
 
-최신 상태: [Consistency 결과](CONSISTENCY_RESULTS.md)는 원래 위치 AUROC가 비슷한 가운데 JS의 이동 강건성 추가 이득을 보였다. 두 crop + JS(λ=1)를 유지하고 [5-bin mean/max readout 대조](READOUT.md)를 구현했다. [Colab](colab_readout.ipynb)에서 두 arm을 새로 학습한다. 모델 용량도 함께 줄어드는 비교이며 학습은 아직 실행하지 않았다. 앞선 temporal-scale 후보는 원래 위치·이동 성능 모두 저하되어 중단했다. 아래 수치·후보 목록은 최초 설계 시점의 근거를 보존한 것이다.
+최신 후속: [Readout 결과](READOUT_RESULTS.md)에서 coarse는 macro-AP와 MI AUROC가 낮아지고 강건성 우위도 확정적이지 않아 기존 flatten encoder를 유지한다. [Train-only masked reconstruction 대조](PRETRAIN.md)와 [Colab](colab_pretrain.ipynb)을 준비했다. 학습 fold 1–8에서 고정 20 epoch 사전학습 후, random/pretrained 초기화만 달리하여 같은 two-view + JS 분류를 비교한다. 외부 weight/새 cache/fold 10을 사용하지 않고, 추가 사전학습 예산을 명시한다. 새 학습은 아직 실행하지 않았다.
+
+이전 단계: [Consistency 결과](CONSISTENCY_RESULTS.md)는 원래 위치 AUROC가 비슷한 가운데 JS의 이동 강건성 추가 이득을 보였다. 이를 바탕으로 [5-bin mean/max readout 대조](READOUT.md)를 구현했고 사용자 학습 결과까지 분석했다. 앞선 temporal-scale 후보는 원래 위치·이동 성능 모두 저하되어 중단했다. 아래 수치·후보 목록은 최초 설계 시점의 근거를 보존한 것이다.
 
 후속 상태: [5-class 오류·상보성 분석과 LR 대조](LR_STUDY.md)를 완료/준비했다. 고정 평균의 이득은 작고 공통 오류가 많아 기존 두 구조의 constant/cosine 4회 대조를 Colab용으로 구현했다. 학습은 실행하지 않았다. 아래 다른 후보들은 계속 제안 단계다.
 

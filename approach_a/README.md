@@ -2,7 +2,9 @@
 
 The baseline models remain in `baseline/`. This experiment uses 100 Hz physical-unit ECGs, the same train-only RMS scaling, official train folds 1–8 and validation fold 9. Five diagnostic labels include NORM. Each ECG, including records with no detected windows, contributes one record-level BCE loss.
 
-**Next: [coarse temporal readout protocol](READOUT.md), [Colab GPU notebook](colab_readout.ipynb).** Compare the original flattened readout with five ordered mean/max bins; both use two-view BCE + JS. Train both arms in the same GPU environment. Results go to `MyDrive/ecg_checkpoints/approach_a/readout_colab/`, with live tqdm and epoch BCE/JS/validation summaries. The candidate reduces parameters, so this tests readout and capacity together.
+**Next: [train-only masked pretraining protocol](PRETRAIN.md), [Colab GPU notebook](colab_pretrain.ipynb).** Pretrain the original beat encoder by reconstructing masked waveform segments for 20 fixed epochs on folds 1–8; compare random versus pretrained initialization using the same two-view BCE + JS classification recipe. Results go to `MyDrive/ecg_checkpoints/approach_a/pretrain_colab/`. All phases stream live tqdm; pretraining adds compute and its time is reported separately.
+
+The [readout results](READOUT_RESULTS.md) retain the original flatten encoder: coarse AUROC/AP .930763/.819172 versus control .932091/.826143, with no decisive robustness advantage. The [readout protocol](READOUT.md) and [notebook](colab_readout.ipynb) remain available. The new study keeps the same inference architecture and five-superclass task.
 
 The [consistency results](CONSISTENCY_RESULTS.md) show similar clean AUROC (control .932104 / JS .932091) and improved worst-offset AUROC with JS (.927667 → .928899). Patient-bootstrap intervals support this shift benefit for the trained seed, not a clean-performance gain. The [previous protocol](CONSISTENCY.md) and [notebook](colab_consistency.ipynb) remain available.
 
