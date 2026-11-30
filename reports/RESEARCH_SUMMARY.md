@@ -1,6 +1,6 @@
 # 연구 결과와 보고서 구성
 
-2026-12-01 갱신. [같은 JS 학습 경로의 online 대 EMA 0.99](../experiments/active/weight_averaging/RESULTS.md)를 완료했다. 내부 fold-8 seed 42에서 EMA−online AUROC +0.001531 [0.000351,0.002602], AP +0.004820 [0.001973,0.007582], 최악 offset AUROC +0.002221 [0.000785,0.003192]였다. 모두 고정 seed의 환자 bootstrap 구간이며, 위치 이동에 따른 하락폭 감소 자체는 불확실했다. 후속 기준을 통과해 고정 설정의 seed 43/44 확인을 다음 우선순위로 정했다. 이번에는 추가 seed나 fold 9/10을 실행하지 않았고 기존 fold-9 대표는 유지한다.
+2026-12-01 갱신. [EMA 0.99 고정 3-seed 확인](../experiments/active/weight_averaging/REPRO_RESULTS.md)을 완료했다. 내부 fold-8 평균 EMA−online AUROC +0.001837 [0.000899,0.002787], AP +0.004879 [0.002738,0.007050]였다(환자+seed 95% 구간). AUROC·AP·최악 offset 점수가 세 seed 모두 상승했고 사전 기준을 통과했다. 다음 우선순위는 동일 설정의 fold-9 확인이다. 이번에는 fold 9/10을 실행하지 않았고 기존 fold-9 대표는 유지한다.
 
 ## 현재 근거가 있는 결론
 
@@ -11,7 +11,7 @@
 5. **높은 형태 변동을 단순히 제거할 잡음으로 볼 수 없다.** Label 조합·age·sex 보정 후 residual–BCE 연관의 BH q=0.0278이었지만 추가 파형/RR 보정 구간은 0을 포함했다. 큰 residual beat 제거는 고정 JS AUROC 0.932091→0.930718, AP 0.826143→0.821772로 낮췄다. 품질 flag의 독립적 연관, 제거의 이득, 자동 간격 fusion의 근거는 확인되지 않았다.
 6. **5개 정량 특징의 보조 MLP는 채택할 만큼 명확한 이득이 없었다.** 영벡터와 실제 특징의 같은 구조·초기 state 대조에서 내부 fold-8 AUROC는 +0.000409 [0.000047,0.000776]였다. 설정을 바꾸지 않은 fold-9 확인에서는 AUROC 0.932093→0.932364, AP 0.826102→0.826836으로 작게 높았지만 두 차이와 최악 offset 차이의 구간 모두 0을 포함했다. 내부 점수를 fold-9 성능과 직접 비교하지 않으며 이번 특징/head를 추가 탐색하지 않는다.
 7. **Ranking 보조 손실은 작은 AP 개선 신호가 있지만 채택 근거가 부족하다.** Weight 0.1 고정 3-seed 평균 AUROC는 0.942976→0.943210, AP는 0.855514→0.856178이었다. AP가 세 seed 모두 높았으나 AUROC·robustness는 seed 43에서 낮았고 평균 차이의 구간도 0을 포함했다. 기준 모델은 JS로 유지한다. 이 내부 fold-8 결과를 fold-9 성능과 직접 비교하지 않으며 모든 ranking 방식이 무효라고 결론 내리지 않는다.
-8. **EMA는 다음 seed 확인이 필요한 유망한 후보다.** 같은 JS 최적화 경로에서 online과 EMA를 각각 BCE로 선택했을 때 내부 fold-8 AUROC 0.943004→0.944535, AP 0.854634→0.859454였다. AP는 5개 클래스 모두 높았지만 HYP/STTC AUROC는 조금 낮았다. EMA는 마지막 허용 epoch 23에서 선택돼 최적 학습 길이도 미확정이다. 단일 seed 결과를 최종 채택이나 독립 test 우위로 발표하지 않는다.
+8. **EMA의 개선은 고정 3-seed에서도 반복됐다.** 같은 JS 최적화 경로에서 online과 EMA를 각각 BCE로 선택한 내부 fold-8 평균 AUROC는 0.942974→0.944812, AP는 0.855512→0.860391이었다. AUROC·AP·최악 offset이 세 seed 모두 높았고 평균 AUROC/AP 차이의 환자+seed 구간도 양수였다. 다만 EMA best가 2/3 seed에서 마지막 허용 epoch여서 최적 학습 길이는 미확정이다. 고정 설정의 fold-9 확인을 다음으로 두며, 내부 결과만으로 최종 채택이나 독립 test 우위를 발표하지 않는다.
 
 ![저장된 fold-9 결과와 crop 위치 민감도](figures/research_overview.png)
 
@@ -58,6 +58,7 @@
 | BCE + ranking loss | 내부 fold-8 AUROC +0.000175/AP +0.000282, 두 구간에 0 포함. Robustness 이득도 불확실. Fold-9 진행 기준 미달, JS 유지 | [결과](../experiments/active/ranking_loss/RESULTS.md). 동일 모델의 학습 목적 대조, 2회 Vast 학습 |
 | Ranking 0.1 고정 3-seed | 평균 AUROC +0.000234/AP +0.000664, 환자+seed 구간에 0 포함. AP 3/3, AUROC·robustness 2/3 양수. JS 유지, 계수 탐색 보류 | [결과](../experiments/active/ranking_loss/REPRO_RESULTS.md). Seed 42 재사용 + 43/44 추가 4회 학습. 평균은 ensemble 점수가 아님 |
 | 같은 경로 online / EMA 0.99 | 내부 fold-8 AUROC +0.001531/AP +0.004820 및 최악 offset +0.002221의 환자 구간 모두 양수. HYP 약점은 남음. 추가 seed 확인 후보 | [결과](../experiments/active/weight_averaging/RESULTS.md). 학습 경로 1개/두 checkpoint, 공유 학습 200.75초. 추론 ensemble 아님 |
+| EMA 0.99 고정 3-seed | 평균 AUROC +0.001837/AP +0.004879, 환자+seed 구간 모두 양수. AUROC·AP·최악 offset 3/3 개선. 고정 fold-9 확인 후보 | [결과](../experiments/active/weight_averaging/REPRO_RESULTS.md). Seed 42 재사용 + 43/44 추가 경로 2개, 신규 공유 학습 합계 401.36초 |
 
 `reference` 안의 일부 성능이 낮은 모델은 비교 근거이므로 남겼다. `archive`에서도 설명력이 있는 negative control은 보고서에 인용한다. 과거 구상에서 언급한 하위 진단 학습은 채택하지 않았으며 현재 연구 목표는 계속 5 superclass다.
 
@@ -65,6 +66,6 @@
 
 - 원본 캐시 단위, train-only RMS, 환자별 공식 split, QRS 검출 lead와 window, missing/padding 처리, record-level loss를 Methods에 명시한다.
 - AUROC/AP와 crop 이동 결과를 함께 보고한다. 주 지표가 조금 높은 한 실행만 골라 확정적 개선이나 SOTA로 부르지 않는다.
-- 일반 환자 bootstrap 구간은 고정한 weight의 표본 불확실성이다. Ranking 후속에서는 3-seed SD와 환자+seed 구간을 추가했지만, 세 seed만으로 seed 분포를 충분히 추정하거나 누적 선택 편향을 제거할 수 없다. Baseline 전체의 3-seed 확인은 별도로 보류 중이다.
+- 일반 환자 bootstrap 구간은 고정한 weight의 표본 불확실성이다. Ranking과 EMA 후속에서는 3-seed SD와 환자+seed 구간을 추가했지만, 세 seed만으로 seed 분포를 충분히 추정하거나 누적 선택 편향을 제거할 수 없다. Baseline 전체의 3-seed 확인은 별도로 보류 중이다.
 - 문헌의 test 성능과 현재 validation 성능을 직접 순위화하지 않는다. Fold 10은 최종 설정 확정 후의 평가를 위해 남긴다.
 - `outputs/`의 record별 예측·상세 그림은 로컬 분석 자료다. 보고서 공유용 지표·그림은 `reports/`에서 선별한다. 모든 지표의 원본은 checkpoint 묶음과 함께 보존한다.

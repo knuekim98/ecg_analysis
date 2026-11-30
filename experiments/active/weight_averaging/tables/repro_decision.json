@@ -1,0 +1,19 @@
+{
+  "continue_to_confirmation": true,
+  "checks": {
+    "all_seeds_auroc_positive": true,
+    "mean_ap_nonnegative": true,
+    "at_least_two_seeds_ap_nonnegative": true,
+    "joint_auroc_ci_above_zero": true,
+    "mean_worst_offset_nonnegative": true,
+    "at_least_two_seeds_worst_offset_nonnegative": true
+  },
+  "records": 2129,
+  "patients": 1854,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "interpretation": "Exploratory three-seed check; seed42 motivated selection. No ensemble or independent test."
+}

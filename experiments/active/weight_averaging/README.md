@@ -1,6 +1,6 @@
 # 같은 JS 학습 경로의 online 대 EMA
 
-후속: 사용자의 요청에 따라 [EMA 0.99 고정 3-seed 확인](REPRO_PROTOCOL.md)을 진행한다. 아래는 seed 42 단일 경로의 사전 설계를 보존한다.
+후속 완료: [EMA 0.99 고정 3-seed 결과](REPRO_RESULTS.md). 모든 seed에서 AUROC·AP·최악 offset 점수가 상승했고 사전 기준을 통과했다. 다음 우선순위는 고정 설정의 fold-9 확인이다. 아래는 seed 42 단일 경로의 사전 설계를 보존한다.
 
 실행 완료: [결과](RESULTS.md). EMA−online AUROC +0.001531/AP +0.004820의 환자 구간이 모두 0보다 높았다. Seed 42 내부 대조의 후속 확인 기준을 통과했으며, 다음 우선순위는 같은 설정의 추가 seed다. 아래는 실행 전에 고정한 설계다.
 

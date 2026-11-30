@@ -7,6 +7,7 @@ import sys
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, roc_auc_score
@@ -154,6 +155,7 @@ def summarize(folder, data_dir, study='rank'):
             ax.hlines(i,row.ci95_low,row.ci95_high,color=color,linewidth=2)
             ax.plot(row.delta,i,'o',color=color)
         ax.axvline(0,color='black',linewidth=.8,linestyle='--')
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=4))
         ax.set(yticks=range(4),yticklabels=['seed 42 (reused)','seed 43','seed 44','mean (seed + patient)'],
                title=metric,xlabel=f'{candidate.upper()} minus control, fold 8')
         ax.invert_yaxis();ax.grid(axis='x',alpha=.2)
