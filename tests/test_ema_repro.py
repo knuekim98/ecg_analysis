@@ -15,7 +15,7 @@ import torch
 from ecg.beat import repeat_study as repeat, reproduce_study as repro, run_study
 from ecg.beat.cache import CLASSES, PEAK_FILE
 from ecg.beat.summarize_study import checkpoint_stem
-from experiments.active.weight_averaging.model import MODEL_NAMES
+from experiments.active.weight_averaging.model import MODEL_NAMES, averaging_settings
 from tools import start_vast
 
 
@@ -53,7 +53,7 @@ class EmaReproductionChecks(unittest.TestCase):
                         for name in MODEL_NAMES:
                             stem=checkpoint_stem(name,'ema',seed);(p/(stem+'.pt')).touch()
                             folder=p/(stem+'_validation');folder.mkdir()
-                            (folder/'run.json').write_text(json.dumps(dict(num_workers=0,torch_version=str(torch.__version__),device='cpu')))
+                            (folder/'run.json').write_text(json.dumps(dict(num_workers=0,torch_version=str(torch.__version__),device='cpu',averaging=averaging_settings(name,8))))
                 with patch('sys.argv',['run','--cache-dir',tmp,'--output-dir',tmp,'--seed',str(seed)]), \
                      patch.object(run_study.subprocess,'check_output',return_value='test'), \
                      patch.object(run_study.subprocess,'run',side_effect=launch) as run, \

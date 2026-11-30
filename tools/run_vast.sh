@@ -15,12 +15,12 @@ case "${2:-pretrain}" in
     rank-repro) study=ranking_loss; run_script=repeat.py ;;
     ema) study=weight_averaging ;;
     ema-repro) study=weight_averaging; run_script=repeat.py ;;
+    ema-followup) study=weight_averaging; run_script=followup.py ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"
 validation_fold="${4:-8}"
 [[ "$validation_fold" =~ ^[89]$ ]] || exit 2
-if [[ "$study" == weight_averaging && "$validation_fold" != 8 ]]; then exit 2; fi
 reference_dir="${5:-}"
 if [[ "$run_script" == repeat.py ]]; then
     [[ "$validation_fold" == 8 && "$reference_dir" =~ ^/workspace/ecg_checkpoints/active/$study/[0-9]{8}T[0-9]{6}Z$ ]] || exit 2
@@ -62,8 +62,9 @@ printf '%s\n' "$revision" > "$output_dir/source_commit.txt"
 nohup bash -c '
     set +e
     fold_args=()
-    if [[ "$3" == quantitative_features || "$3" == ranking_loss ]]; then fold_args=(--validation-fold "$4"); fi
+    if [[ "$3" == quantitative_features || "$3" == ranking_loss || "$3" == weight_averaging ]]; then fold_args=(--validation-fold "$4"); fi
     if [[ "$5" == repeat.py ]]; then fold_args=(--reference-dir "$6"); fi
+    if [[ "$5" == followup.py ]]; then fold_args=(); fi
     python -u "experiments/active/$3/$5" \
         --data-dir "$1/ptb-xl/1.0.3" --cache-dir "$1/cache" \
         --output-dir "$2" --num-workers 2 "${fold_args[@]}"

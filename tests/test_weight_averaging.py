@@ -14,7 +14,7 @@ from ecg.beat import train, run_study
 from ecg.beat.cache import PEAK_FILE
 from ecg.beat.preprocessing import collate_records
 from ecg.beat.summarize_study import validate_run, checkpoint_stem
-from experiments.active.weight_averaging.model import AverageModel, MODEL_NAMES, WEIGHTS, make_average
+from experiments.active.weight_averaging.model import AverageModel, MODEL_NAMES, WEIGHTS, make_average, averaging_settings
 from tests.test_beat_system import records
 
 
@@ -116,7 +116,7 @@ class AverageChecks(unittest.TestCase):
                     for name in MODEL_NAMES:
                         stem=checkpoint_stem(name,'ema');(p/(stem+'.pt')).touch()
                         report=p/(stem+'_validation');report.mkdir()
-                        (report/'run.json').write_text(json.dumps(dict(num_workers=0,torch_version=str(torch.__version__),device='cpu')))
+                        (report/'run.json').write_text(json.dumps(dict(num_workers=0,torch_version=str(torch.__version__),device='cpu',averaging=averaging_settings(name,8))))
             with patch('sys.argv',['run','--cache-dir',tmp,'--output-dir',tmp]), \
                  patch.object(run_study.subprocess,'check_output',return_value='test'), \
                  patch.object(run_study.subprocess,'run',side_effect=launch) as run, \

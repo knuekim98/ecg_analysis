@@ -16,7 +16,7 @@ from ecg.beat.summarize_study import validate_run, checkpoint_stem
 from ecg.paths import checkpoint_dir, experiment_dir
 
 
-def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='consistency', validation_fold=8, seed=42):
+def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='consistency', validation_fold=8, seed=42, decay_study=False):
     names=MODEL_NAMES
     if study=='readout':
         from experiments.archive.coarse_readout.model import MODEL_NAMES as names
@@ -30,6 +30,8 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
         from experiments.active.ranking_loss.model import MODEL_NAMES as names
     elif study=='ema':
         from experiments.active.weight_averaging.model import MODEL_NAMES as names
+        if decay_study:
+            from experiments.active.weight_averaging.model import DECAY_MODEL_NAMES as names
     commands=[[sys.executable,'-u',str(experiment_dir(study)/'train.py'),
              '--model',name,'--data-dir',str(data_dir),'--cache-dir',str(cache_dir),
              '--output-dir',str(output_dir),'--epochs','40','--patience','5',
@@ -40,6 +42,8 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
     if study in ('quant', 'rank', 'ema'):
         for command in commands:
             command.extend(['--validation-fold',str(validation_fold)])
+            if decay_study:
+                command.append('--decay-study')
     return commands
 
 
@@ -72,9 +76,17 @@ def main(study='consistency'):
         parser.add_argument('--validation-fold',type=int,choices=(8,9),default=8)
     if study in ('rank','ema'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
+    if study=='ema':
+        parser.add_argument('--decay-study',action='store_true')
     args=parser.parse_args()
-    if study=='ema' and args.validation_fold!=8:
-        parser.error('EMA study is restricted to internal fold 8')
+    decay_study=getattr(args,'decay_study',False)
+    if study=='ema':
+        from experiments.active.weight_averaging.model import averaging_settings
+        if decay_study:
+            if args.validation_fold!=8:
+                parser.error('Decay comparisons are restricted to internal fold 8')
+            from experiments.active.weight_averaging.model import DECAY_MODEL_NAMES as names
+        protocol=averaging_settings(names[0],args.validation_fold,decay_study)['protocol']
     seed=getattr(args,'seed',42)
     if study=='quant':
         from experiments.active.quantitative_features.data import PROTOCOLS
@@ -114,7 +126,7 @@ def main(study='consistency'):
         source_sha=hashlib.sha256(source.read_bytes()).hexdigest()
         print('Pretrained encoder ready:',source,flush=True)
     for i,(name,command) in enumerate(zip(names,training_commands(
-            args.data_dir,args.cache_dir,args.output_dir,args.num_workers,study,getattr(args,'validation_fold',8),seed)),start=1):
+            args.data_dir,args.cache_dir,args.output_dir,args.num_workers,study,getattr(args,'validation_fold',8),seed,decay_study)),start=1):
         print(f'Model {i}/{len(names)}: {name}',flush=True)
         stem=checkpoint_stem(name,study,seed)
         checkpoint=args.output_dir/(stem+'.pt')
@@ -129,6 +141,8 @@ def main(study='consistency'):
                 raise ValueError('Existing run belongs to a different validation fold')
             if study=='rank' and run['ranking']['validation_fold']!=args.validation_fold:
                 raise ValueError('Existing run belongs to a different validation fold')
+            if study=='ema' and run['averaging']!=averaging_settings(name,args.validation_fold,decay_study):
+                raise ValueError('Existing run belongs to a different EMA fold or decay comparison')
             if study=='pretrain' and name==names[1] and run['pretraining']['checkpoint_sha256']!=source_sha:
                 raise ValueError('Existing fine-tuning run used a different pretrained encoder')
             if (run['num_workers']!=args.num_workers or run['torch_version']!=str(torch.__version__)
@@ -143,6 +157,8 @@ def main(study='consistency'):
             '--checkpoint',str(checkpoint),'--data-dir',str(args.data_dir),'--cache-dir',str(args.cache_dir),
             '--output-dir',str(args.output_dir/(stem+'_alignment'))],check=True,cwd=ROOT)
     seed_args=['--seed',str(seed)] if study in ('rank','ema') else []
+    if decay_study:
+        seed_args.append('--decay-study')
     subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'summarize.py'),
         '--checkpoint-dir',str(args.output_dir),'--data-dir',str(args.data_dir),*seed_args],check=True,cwd=ROOT)
 

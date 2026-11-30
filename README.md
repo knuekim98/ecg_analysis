@@ -2,7 +2,7 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 [EMA 0.99의 3-seed 결과](experiments/active/weight_averaging/REPRO_RESULTS.md)를 확인한다. 세 seed 모두 AUROC·AP·최악 이동 점수가 높아 사전 기준을 통과했다. 다음 우선순위는 고정 설정의 fold-9 확인이며, 아직 실행하지 않았다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 현재 [EMA fold-9 확인 및 decay 민감도 설계](experiments/active/weight_averaging/FOLLOWUP_PROTOCOL.md)를 확인한다. [고정 3-seed 결과](experiments/active/weight_averaging/REPRO_RESULTS.md)의 후속으로 fold 9의 0.99 대조와 fold 8의 0.9/0.99/0.999 대조를 구분해 실행한다.**
 
 ## 파일을 찾는 기준
 

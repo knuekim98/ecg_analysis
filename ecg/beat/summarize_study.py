@@ -53,12 +53,14 @@ def validate_run(run,name,study='consistency',seed=42):
     elif study=='ema':
         from experiments.active.weight_averaging.model import averaging_settings, MODEL_NAMES as AVG_NAMES
         weight=1.
-        if (run['averaging']!=averaging_settings(name,8) or run.get('validation_split')!='fold8'
-                or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'
+        fold=run['averaging']['validation_fold']
+        decay_study='comparison_decays' in run['averaging']
+        if (run['averaging']!=averaging_settings(name,fold,decay_study) or run.get('validation_split')!=f'fold{fold}'
+                or run['normalization'].get('fit_split')!=f'labeled_train_folds_1_to_{fold-1}'
                 or run['ema_updates']!=len(run['history'])*run['steps_per_epoch']):
             raise ValueError('Wrong EMA averaging protocol, split or update count')
         field='online_val_loss' if name==AVG_NAMES[0] else 'ema_val_loss'
-        if any(h['val_loss']!=h[field] for h in run['history']):
+        if any(h['val_loss']!=(h['decay_val_losses'][name] if decay_study and name!=AVG_NAMES[0] else h[field]) for h in run['history']):
             raise ValueError('Wrong online/EMA validation loss for selection')
     elif study=='pretrain':
         from experiments.active.masked_pretraining.model import MODEL_NAMES as PRETRAIN_NAMES, CONFIG
@@ -95,7 +97,7 @@ def validate_run(run,name,study='consistency',seed=42):
             raise ValueError('Training loss components disagree')
 
 
-def summarize(folder,data_dir,study='consistency',seed=42):
+def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
     folder=Path(folder)
     names,keys,hash_field=MODEL_NAMES,('control','js'),'initial_state_sha256'
     if study=='readout':
@@ -116,6 +118,9 @@ def summarize(folder,data_dir,study='consistency',seed=42):
     elif study=='ema':
         from experiments.active.weight_averaging.model import MODEL_NAMES as AVG_NAMES
         names,keys=AVG_NAMES,('control','ema')
+        if decay_study:
+            from experiments.active.weight_averaging.model import DECAY_MODEL_NAMES
+            names,keys=DECAY_MODEL_NAMES,('control','ema','ema09','ema0999')
     stems={key:checkpoint_stem(name,study,seed) for key,name in zip(keys,names)}
     fold=9
     if study in ('quant','rank','ema'):
@@ -142,7 +147,9 @@ def summarize(folder,data_dir,study='consistency',seed=42):
         if study=='rank' and run['ranking']['validation_fold']!=fold:
             raise ValueError('Unmatched ranking split')
         if study=='ema':
-            for field in ('epoch','train_loss','train_bce','train_js','online_val_loss','ema_val_loss'):
+            if run['averaging']['validation_fold']!=fold or ('comparison_decays' in run['averaging'])!=decay_study:
+                raise ValueError('Unmatched EMA fold or decay comparison')
+            for field in ('epoch','train_loss','train_bce','train_js','online_val_loss','ema_val_loss')+ (('decay_val_losses',) if decay_study else ()):
                 if [h[field] for h in run['history']]!=[h[field] for h in runs['control']['history']]:
                     raise ValueError('Online and EMA must share a single trajectory/history')
         p=frames[key][['p_'+c for c in CLASSES]].to_numpy()
@@ -179,6 +186,8 @@ def summarize(folder,data_dir,study='consistency',seed=42):
     contrasts=[(key,'control') for key in keys[1:]]
     if study=='template':
         contrasts.append(('median','mean'))
+    if decay_study:
+        contrasts.extend([('ema09','ema'),('ema0999','ema')])
     delta=paired_deltas(y,predictions,metadata.loc[ids].patient_id.to_numpy(),contrasts=contrasts)
     for filename,frame in [('comparison',pd.DataFrame(rows)),('per_class',pd.DataFrame(classes)),
                            ('paired_deltas',delta),('alignment',pd.DataFrame(alignment))]:
@@ -193,8 +202,10 @@ def main(study='consistency'):
     parser.add_argument('--data-dir',type=Path,default=ROOT/'data/ptb-xl/1.0.3')
     if study in ('rank','ema'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
+    if study=='ema':
+        parser.add_argument('--decay-study',action='store_true')
     args=parser.parse_args()
-    summarize(args.checkpoint_dir,args.data_dir,study,getattr(args,'seed',42))
+    summarize(args.checkpoint_dir,args.data_dir,study,getattr(args,'seed',42),getattr(args,'decay_study',False))
 
 
 if __name__=='__main__':

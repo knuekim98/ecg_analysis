@@ -47,7 +47,8 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
                 loss.backward()
                 optimizer.step()
                 if averaged_model is not None:
-                    averaged_model.update_parameters(model)
+                    for shadow in averaged_model if isinstance(averaged_model,tuple) else (averaged_model,):
+                        shadow.update_parameters(model)
             n = len(batch["labels"])
             total += loss.item() * n
             count += n
@@ -87,9 +88,15 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
     if family in ("quant", "rank", "ema"):
         parser.add_argument("--validation-fold", type=int, choices=(8,9), default=8)
+    if family=='ema':
+        parser.add_argument('--decay-study',action='store_true',help='Fixed 0.9/0.99/0.999 shadows; internal fold 8 only')
     args = parser.parse_args()
-    if family == 'ema' and (args.model != model_names[0] or args.validation_fold != 8):
-        parser.error('Start the online arm on fold 8; one trajectory exports BOTH checkpoints')
+    if family == 'ema':
+        if args.model != model_names[0] or (args.decay_study and args.validation_fold!=8):
+            parser.error('Start the online arm; decay comparisons are restricted to fold 8')
+        if args.decay_study:
+            from experiments.active.weight_averaging.model import DECAY_MODEL_NAMES
+            model_names=DECAY_MODEL_NAMES
     if args.lr_study:
         from experiments.archive.lr_schedule.study import MODELS as LR_MODELS, epoch_lr, checkpoint_stem
     if family == "consistency":
@@ -136,17 +143,18 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     postfix = {}
     consistency_weight = pair_weights[args.model] if paired else None
     rank_options = {}
-    average, average_best, average_state, average_epoch = None, float('inf'), None, 0
+    averages, average_best, average_state, average_epoch = {}, {}, {}, {}
     if family == 'ema':
-        from experiments.active.weight_averaging.model import make_average, averaging_settings
-        average = make_average(model)
-        rank_options['averaged_model'] = average
+        from experiments.active.weight_averaging.model import make_average, averaging_settings, DECAYS
+        averages={name:make_average(model,DECAYS[name]) for name in model_names[1:]}
+        average_best={name:float('inf') for name in averages}
+        average_epoch={name:0 for name in averages}
+        rank_options['averaged_model'] = tuple(averages.values()) if args.decay_study else averages[model_names[1]]
     if family == 'rank':
         from experiments.active.ranking_loss.model import RANK_WEIGHTS, ranking_settings
         rank_options['ranking_weight'] = RANK_WEIGHTS[args.model]
     epoch_batches = len(loaders["train"]) + len(loaders["val"])
-    if average is not None:
-        epoch_batches += len(loaders['val'])
+    epoch_batches += len(averages)*len(loaders['val'])
     with tqdm(total=epoch_batches, unit="batch", mininterval=1, dynamic_ncols=True, file=sys.stdout) as progress:
         for epoch in range(1, args.epochs + 1):
             postfix.clear()
@@ -164,17 +172,21 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
             val_loss = epoch_loss(model, loaders["val"], device, criterion,
                                   progress=progress, postfix=postfix)
             history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss, **components})
-            if average is not None:
-                progress.set_description(f'{args.model} {epoch}/{args.epochs} EMA val', refresh=False)
+            if averages:
+                losses={}
                 # An extra DataLoader iterator must not change the online dropout/worker RNG stream.
                 devices = [torch.cuda.current_device()] if device.type == 'cuda' else []
-                with torch.random.fork_rng(devices=devices):
-                    average_loss = epoch_loss(average, loaders['val'], device, criterion,
-                        progress=progress, postfix=postfix, metric_name='ema_val')
-                history[-1].update(online_val_loss=val_loss, ema_val_loss=average_loss)
-                if average_loss < average_best:
-                    average_best, average_epoch = average_loss, epoch
-                    average_state = {k:v.detach().cpu().clone() for k,v in average.module.state_dict().items()}
+                for name,average in averages.items():
+                    progress.set_description(f'EMA {DECAYS[name]} {epoch}/{args.epochs} val', refresh=False)
+                    with torch.random.fork_rng(devices=devices):
+                        losses[name] = epoch_loss(average, loaders['val'], device, criterion,
+                            progress=progress, postfix=postfix, metric_name=f'ema_{DECAYS[name]}')
+                    if losses[name] < average_best[name]:
+                        average_best[name], average_epoch[name] = losses[name], epoch
+                        average_state[name] = {k:v.detach().cpu().clone() for k,v in average.module.state_dict().items()}
+                history[-1].update(online_val_loss=val_loss, ema_val_loss=losses[model_names[1]])
+                if args.decay_study:
+                    history[-1]['decay_val_losses']=losses
             if args.lr_study:
                 history[-1]["lr"] = applied_lr
             if val_loss < best_loss:
@@ -187,8 +199,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
             detail = f"bce={components['train_bce']:.4f} js={components['train_js']:.4f} " if paired else ""
             if family == 'rank':
                 detail += f"rank={components['train_rank']:.4f} "
-            if average is not None:
-                detail += f'ema_val={average_loss:.4f} ema_best={average_best:.4f}@{average_epoch} '
+            if averages:
+                detail += ' '.join(f'ema{DECAYS[n]}={losses[n]:.4f} best={average_best[n]:.4f}@{average_epoch[n]}' for n in averages)+' '
             progress.write(f"epoch {epoch:02d}/{args.epochs}: train_loss={train_loss:.4f} {detail}"
                            f"val_loss={val_loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
                            f"best={best_loss:.4f}@{best_epoch}", file=sys.stdout)
@@ -197,7 +209,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         progress.total = progress.n
         status = "early stop" if not args.lr_study and stale >= args.patience else "done"
         progress.set_description(f"{args.model} {status} {epoch}/{args.epochs}", refresh=False)
-    if average is not None:
+    if averages:
         trajectory_hash = hashlib.sha256()
         for key,value in model.state_dict().items():
             trajectory_hash.update(key.encode())
@@ -234,10 +246,10 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if family == 'rank':
         settings.update(ranking=ranking_settings(args.model, args.validation_fold),
                         validation_split=f'fold{args.validation_fold}')
-    if average is not None:
-        settings.update(averaging=averaging_settings(args.model,args.validation_fold),validation_split='fold8',
+    if averages:
+        settings.update(averaging=averaging_settings(args.model,args.validation_fold,args.decay_study),validation_split=f'fold{args.validation_fold}',
                         online_final_state_sha256=trajectory_hash.hexdigest(),
-                        ema_updates=int(average.n_averaged),steps_per_epoch=len(loaders['train']))
+                        ema_updates=int(averages[model_names[1]].n_averaged),steps_per_epoch=len(loaders['train']))
     if args.lr_study:
         settings.update({"patience": None, "num_workers": args.num_workers,
                          "initial_state_sha256": initial_hash.hexdigest(),
@@ -247,11 +259,11 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     stem = (checkpoint_stem(args.model, args.lr_study, args.seed) if args.lr_study else
             f"{family}_{args.model}_qrs-v1_seed{args.seed}")
     exports = [(stem, best_state, settings)]
-    if average is not None:
-        ema_settings = {**settings, 'model_name':model_names[1], 'best_epoch':average_epoch,
-            'averaging':averaging_settings(model_names[1],args.validation_fold),
-            'history':[{**h,'val_loss':h['ema_val_loss']} for h in history]}
-        exports.append((f'{family}_{model_names[1]}_qrs-v1_seed{args.seed}',average_state,ema_settings))
+    for name in averages:
+        ema_settings = {**settings, 'model_name':name, 'best_epoch':average_epoch[name],
+            'averaging':averaging_settings(name,args.validation_fold,args.decay_study),
+            'history':[{**h,'val_loss':h['decay_val_losses'][name] if args.decay_study else h['ema_val_loss']} for h in history]}
+        exports.append((f'{family}_{name}_qrs-v1_seed{args.seed}',average_state[name],ema_settings))
     for stem,state,record in exports:
         checkpoint = args.output_dir / (stem + '.pt')
         torch.save({'model':state, **record}, checkpoint)

@@ -21,7 +21,7 @@ from ecg.beat.summarize_study import validate_run, checkpoint_stem
 from ecg.paths import output_dir
 
 
-def audit(folder, study, seed=42, destination=None):
+def audit(folder, study, seed=42, destination=None, decay_study=False, replay_only=False):
     if study == 'pretrain':
         from experiments.active.masked_pretraining.model import PretrainModel as Model, MODEL_NAMES
         keys = ('control', 'masked')
@@ -35,6 +35,9 @@ def audit(folder, study, seed=42, destination=None):
     elif study == 'ema':
         from experiments.active.weight_averaging.model import AverageModel as Model, MODEL_NAMES
         keys = ('control', 'ema')
+        if decay_study:
+            from experiments.active.weight_averaging.model import DECAY_MODEL_NAMES as MODEL_NAMES
+            keys = ('control','ema','ema09','ema0999')
     else:
         from experiments.active.template_morphology.model import TemplateModel as Model, MODEL_NAMES
         keys = ('control', 'mean', 'median')
@@ -90,15 +93,19 @@ def audit(folder, study, seed=42, destination=None):
             q = f[['p_'+c for c in CLASSES]].to_numpy()
             assert np.isfinite(q).all() and ((q>=0)&(q<=1)).all()
             shifted[key][offset] = q
+    (output/'replay.json').write_text(json.dumps(dict(split=split,records=len(ids),patients=len(np.unique(patients)),checks=replay),indent=2))
+    if replay_only:
+        print(json.dumps(replay,indent=2))
+        return
     contrasts = [(k,'control') for k in keys[1:]]
     if study=='template': contrasts.append(('median','mean'))
+    if decay_study: contrasts.extend([('ema09','ema'),('ema0999','ema')])
     robust=[]
     for candidate,reference in contrasts:
         result=robustness_bootstrap(y,{'control':shifted[reference],'multi':shifted[candidate]},patients)
         result.insert(0,'contrast',f'{candidate} minus {reference}')
         robust.append(result)
     pd.concat(robust).to_csv(output/'robustness_paired_deltas.csv',index=False)
-    (output/'replay.json').write_text(json.dumps(dict(split=split,records=len(ids),patients=len(np.unique(patients)),checks=replay),indent=2))
     fig,axes=plt.subplots(1,2,figsize=(11,4))
     from sklearn.metrics import roc_auc_score
     for key,run in runs.items():
@@ -121,5 +128,6 @@ if __name__=='__main__':
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
     parser.add_argument('--seed',type=int,default=42)
     parser.add_argument('--output-dir',type=Path)
+    parser.add_argument('--decay-study',action='store_true')
     args=parser.parse_args()
-    audit(args.checkpoint_dir,args.study,args.seed,args.output_dir)
+    audit(args.checkpoint_dir,args.study,args.seed,args.output_dir,args.decay_study)

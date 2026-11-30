@@ -38,8 +38,8 @@ def main():
     parser.add_argument('--user', default=config.get('user', 'root'))
     parser.add_argument('--identity', type=Path, default=config.get('identity'), help='Local private key; never uploaded')
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
-    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro'), default='pretrain')
-    parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant/rank study: internal 8 or confirmation 9')
+    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup'), default='pretrain')
+    parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant/rank/EMA: internal 8 or confirmation 9')
     parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
     parser.add_argument('--reference-dir', help='Existing remote seed42 bundle for rank-repro or ema-repro')
     args = parser.parse_args()
@@ -49,8 +49,8 @@ def main():
             parser.error(f'{args.study} requires an existing remote {group} --reference-dir')
     elif args.reference_dir:
         parser.error('--reference-dir is only for reproduction execution')
-    if args.study not in ('quant','rank') and args.validation_fold!=8:
-        parser.error('--validation-fold is only for the quant/rank studies')
+    if args.study not in ('quant','rank','ema') and args.validation_fold!=8:
+        parser.error('--validation-fold is only for the quant/rank/ema studies')
     if args.port is None or not 1 <= args.port <= 65535:
         parser.error('port must be between 1 and 65535')
     # Destination arguments must not be parsed as options or remote shell syntax.
@@ -151,7 +151,7 @@ def main():
     if result.stderr: print(result.stderr,flush=True)
     result.check_returncode()
     remote = next(line.removeprefix('ECG_RUN_DIR=') for line in result.stdout.splitlines() if line.startswith('ECG_RUN_DIR='))
-    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro') else 9),indent=2))
+    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=None if args.study=='ema-followup' else args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro') else 9),indent=2))
     print('Remote launch finished. Follow the log and result path printed above.', flush=True)
 
 
