@@ -1,11 +1,13 @@
 # Ranking 0.1의 3-seed 재현 확인
 
+실행 완료: [3-seed 결과](REPRO_RESULTS.md). 아래는 실행 전에 고정한 설계이며 결과를 보고 진행 기준을 변경하지 않았다.
+
 2026-12-01 사전 설계. 사용자는 직전 양의 점 차이에 대해 계수 탐색이나 3-seed 확인을 포함한 후속 연구를 허용했다. [Seed 42 결과](RESULTS.md)는 AUROC +0.000175/AP +0.000282/최악 offset +0.000256이었지만 구간에 0을 포함했다. 기존 중단 기록은 보존하고 **계수는 고정한 채 seed 변동을 확인하는 별도 후속 실험**을 수행한다.
 
 ## 선택 이유와 고정 범위
 
 - 계수 sweep은 동일 validation에서 선택하는 후보 수를 늘린다. 현재는 작은 양의 차이가 초기화·shuffle·jitter seed에 따라 반복되는지가 미지수다. 3-seed paired 대조를 먼저 확인한다.
-- 새 입력/구조를 바꾸는 EMA·ASL·긴 문맥 등의 후보는 이번에 함께 변경하지 않는다. 성능이 더 나아질 것을 가정하기보다 ranking 후속 투자의 근거를 얻는 실험이다.
+- EMA·ASL·긴 문맥 등의 다른 후보는 이번에 함께 적용하지 않는다. 성능이 더 나아질 것을 가정하기보다 ranking 후속 투자의 근거를 얻는 실험이다.
 - **Seeds 42, 43, 44**, 각 seed의 control 대 ranking 0.1. Seed 42는 `20261130T205120Z`의 기존 두 모델을 그대로 재사용하고 새 seed 43/44의 두 조건씩 **4회 새 학습**을 한다. 좋은 seed만 선택하거나 seed별 계수를 바꾸지 않는다.
 - 모델, BCE/JS/ranking 식, batch 128, LR 3e-4, AdamW/weight decay .01, 최대 40 epoch, patience 5, validation BCE checkpoint 선택, worker 2/CPU threads 4/FP32를 모두 유지한다. 각 seed 내 초기 state와 데이터 순서/두 crop 난수 흐름을 맞춘다.
 - **Folds 1–7 train / fold 8 validation**. Train-only RMS를 매번 적합하고 동일 값을 확인한다. 새 cache나 정량 head는 없다. 이번 범위는 내부 3-seed 확인까지이며 fold 9/10 학습·평가를 실행하지 않는다.

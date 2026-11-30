@@ -1,6 +1,6 @@
 # 연구 결과와 보고서 구성
 
-2026-12-01 갱신. [BCE + ranking loss 대조](../experiments/active/ranking_loss/RESULTS.md)의 내부 fold-8 두 조건 학습을 완료했다. AUROC 차이 +0.000175 [−0.000450,+0.000809], AP +0.000282 [−0.001169,+0.001948]로 사전 진행 기준을 충족하지 못했다. Crop robustness의 확정적 이득도 없어 기존 two-view JS와 전체 beat를 유지한다. 이번 실험의 fold-9 확인 학습, fold 10, 3-seed는 진행하지 않았다.
+2026-12-01 갱신. [Ranking 0.1의 내부 fold-8 3-seed 대조](../experiments/active/ranking_loss/REPRO_RESULTS.md)를 완료했다. 기존 seed 42를 재사용하고 seeds 43/44의 두 조건씩 4회 새로 학습했다. 평균 AUROC 차이 +0.000234 [−0.000748,+0.001488], AP +0.000664 [−0.001375,+0.003548]는 환자+seed 재표집 구간에 0을 포함했다. AP는 3/3 seed에서 높았지만 AUROC와 최악 offset은 2/3이었다. 기존 two-view JS와 전체 beat를 유지하며 계수 grid·fold-9 확인으로 확대하지 않는다. Fold 10은 계속 사용하지 않았다.
 
 ## 현재 근거가 있는 결론
 
@@ -10,7 +10,7 @@
 4. **Lead geometry, 학습률 decay, multi-scale, coarse readout, masked 초기화, 대표 파형 보조 경로의 이득은 확인되지 않았다.** Masked 초기화는 matched control 대비 macro-AUROC −0.002330 [−0.004541, −0.000133], AP −0.008946 [−0.015681, −0.001985]였다. 평균·중앙값 파형 보조 경로는 AUROC 차이 +0.000015/−0.000023으로 사실상 비슷했고, 작은 AP 상승도 구간에 0을 포함했다. 세부 설정과 negative control을 보존한다. 선택한 구현이 개선되지 않았다는 결과이며 각 연구 방향 전체가 불가능하다는 뜻은 아니다.
 5. **높은 형태 변동을 단순히 제거할 잡음으로 볼 수 없다.** Label 조합·age·sex 보정 후 residual–BCE 연관의 BH q=0.0278이었지만 추가 파형/RR 보정 구간은 0을 포함했다. 큰 residual beat 제거는 고정 JS AUROC 0.932091→0.930718, AP 0.826143→0.821772로 낮췄다. 품질 flag의 독립적 연관, 제거의 이득, 자동 간격 fusion의 근거는 확인되지 않았다.
 6. **5개 정량 특징의 보조 MLP는 채택할 만큼 명확한 이득이 없었다.** 영벡터와 실제 특징의 같은 구조·초기 state 대조에서 내부 fold-8 AUROC는 +0.000409 [0.000047,0.000776]였다. 설정을 바꾸지 않은 fold-9 확인에서는 AUROC 0.932093→0.932364, AP 0.826102→0.826836으로 작게 높았지만 두 차이와 최악 offset 차이의 구간 모두 0을 포함했다. 내부 점수를 fold-9 성능과 직접 비교하지 않으며 이번 특징/head를 추가 탐색하지 않는다.
-7. **Ranking 보조 손실의 효과도 이번 설정에서는 미확정이다.** 같은 JS에 weight 0.1의 batch-local logistic ranking 항을 추가했을 때 내부 fold-8 AUROC는 0.943006→0.943181이었으나 차이의 구간에 0을 포함했다. 두 모델 모두 best epoch 18 / stop 23이며 validation BCE는 0.243279→0.243570으로 약간 높아졌다. 사전 기준에 따라 fold-9 확인을 실행하지 않았다. 모든 ranking loss 방식이 무효라는 결론은 아니다.
+7. **Ranking 보조 손실은 작은 AP 개선 신호가 있지만 채택 근거가 부족하다.** Weight 0.1 고정 3-seed 평균 AUROC는 0.942976→0.943210, AP는 0.855514→0.856178이었다. AP가 세 seed 모두 높았으나 AUROC·robustness는 seed 43에서 낮았고 평균 차이의 구간도 0을 포함했다. 기준 모델은 JS로 유지한다. 이 내부 fold-8 결과를 fold-9 성능과 직접 비교하지 않으며 모든 ranking 방식이 무효라고 결론 내리지 않는다.
 
 ![저장된 fold-9 결과와 crop 위치 민감도](figures/research_overview.png)
 
@@ -55,6 +55,7 @@
 | JS 품질·정량 형태 분석 | 높은 residual과 오류 연관. 단순 beat 제거는 성능 저하; 파형/RR 추가 보정 후 연관 불확실 | [결과](../experiments/reference/quality_morphology/RESULTS.md). 오류 분석·다음 실험 근거 |
 | 정량 특징 보조 MLP | 내부 fold-8 기준 통과 후 동일 설정으로 fold-9 확인. AUROC +0.000271, AP +0.000734이나 구간에 0 포함. 기존 JS 유지 | [결과](../experiments/active/quantitative_features/RESULTS.md). 입력 정보의 추가 가치 대조, 총 4회 Vast 학습 |
 | BCE + ranking loss | 내부 fold-8 AUROC +0.000175/AP +0.000282, 두 구간에 0 포함. Robustness 이득도 불확실. Fold-9 진행 기준 미달, JS 유지 | [결과](../experiments/active/ranking_loss/RESULTS.md). 동일 모델의 학습 목적 대조, 2회 Vast 학습 |
+| Ranking 0.1 고정 3-seed | 평균 AUROC +0.000234/AP +0.000664, 환자+seed 구간에 0 포함. AP 3/3, AUROC·robustness 2/3 양수. JS 유지, 계수 탐색 보류 | [결과](../experiments/active/ranking_loss/REPRO_RESULTS.md). Seed 42 재사용 + 43/44 추가 4회 학습. 평균은 ensemble 점수가 아님 |
 
 `reference` 안의 일부 성능이 낮은 모델은 비교 근거이므로 남겼다. `archive`에서도 설명력이 있는 negative control은 보고서에 인용한다. 과거 구상에서 언급한 하위 진단 학습은 채택하지 않았으며 현재 연구 목표는 계속 5 superclass다.
 
@@ -62,6 +63,6 @@
 
 - 원본 캐시 단위, train-only RMS, 환자별 공식 split, QRS 검출 lead와 window, missing/padding 처리, record-level loss를 Methods에 명시한다.
 - AUROC/AP와 crop 이동 결과를 함께 보고한다. 주 지표가 조금 높은 한 실행만 골라 확정적 개선이나 SOTA로 부르지 않는다.
-- 환자 bootstrap 구간은 고정한 weight의 표본 불확실성이다. Seed 분산이나 fold 9를 반복 확인한 선택 편향은 포함하지 않는다. 3-seed는 보류 중이다.
+- 일반 환자 bootstrap 구간은 고정한 weight의 표본 불확실성이다. Ranking 후속에서는 3-seed SD와 환자+seed 구간을 추가했지만, 세 seed만으로 seed 분포를 충분히 추정하거나 누적 선택 편향을 제거할 수 없다. Baseline 전체의 3-seed 확인은 별도로 보류 중이다.
 - 문헌의 test 성능과 현재 validation 성능을 직접 순위화하지 않는다. Fold 10은 최종 설정 확정 후의 평가를 위해 남긴다.
 - `outputs/`의 record별 예측·상세 그림은 로컬 분석 자료다. 보고서 공유용 지표·그림은 `reports/`에서 선별한다. 모든 지표의 원본은 checkpoint 묶음과 함께 보존한다.

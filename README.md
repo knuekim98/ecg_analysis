@@ -2,7 +2,7 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 현재 실험은 [ranking 0.1의 3-seed 재현 확인](experiments/active/ranking_loss/REPRO_PROTOCOL.md)에서 확인한다. 직전 결과는 [단일 seed ranking 대조](experiments/active/ranking_loss/RESULTS.md)다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 실험은 [ranking 0.1의 3-seed 결과](experiments/active/ranking_loss/REPRO_RESULTS.md)에서 확인한다. AP는 세 seed 모두 높았지만 AUROC·robustness 방향이 일치하지 않고 차이의 구간에 0을 포함해 기존 JS를 유지한다.**
 
 ## 파일을 찾는 기준
 
@@ -11,7 +11,7 @@ ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
-  active/ranking_loss/         단일 seed 결과 보존, 3-seed 재현 확인
+  active/ranking_loss/         단일 seed 및 3-seed 대조 완료, 결과·재현 코드
   active/quantitative_features/ RR·형태·전압 특징의 내부·확인 대조 완료
   active/template_morphology/ 개별 beat + 평균/중앙값 파형 대조 완료
   active/masked_pretraining/  사전학습 대조 완료, 결과·재현 코드 보존
@@ -76,4 +76,4 @@ python tools/build_research_index.py
 python ecg/beat/evaluate.py --checkpoint checkpoints/reference/beat_models/a_beat-class-attention-jitter_qrs-v1_seed42.pt
 ```
 
-평가의 주 지표는 macro-AUROC, 보조는 macro-AP와 클래스별 지표다. Fmax는 validation에서 임계값을 탐색한 sample-centric 지표다. 기존 대화의 micro-F1이나 문헌의 test AUROC와 섞어서 비교하지 않는다. 3-seed 확인은 보류 상태다.
+평가의 주 지표는 macro-AUROC, 보조는 macro-AP와 클래스별 지표다. Fmax는 validation에서 임계값을 탐색한 sample-centric 지표다. 기존 대화의 micro-F1이나 문헌의 test AUROC와 섞어서 비교하지 않는다. Ranking 내부 대조의 3-seed 확인은 완료했고 baseline 전체의 3-seed 확인은 보류 상태다.

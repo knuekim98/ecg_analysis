@@ -1,10 +1,12 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [BCE + ranking loss 대조](../experiments/active/ranking_loss/RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [Ranking 0.1의 3-seed 확인](../experiments/active/ranking_loss/REPRO_RESULTS.md)이다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 
-최신 실행 후 결정: **BCE + pairwise ranking loss 내부 대조를 완료했다.** [결과](../experiments/active/ranking_loss/RESULTS.md)는 AUROC +0.000175 [−0.000450,+0.000809], AP +0.000282 [−0.001169,+0.001948]이며 최악 crop 이동 차이도 불확실했다. Validation BCE는 0.243279→0.243570으로 약간 높았다. 사전 AUROC 기준 미달로 fold-9 확인을 실행하지 않았고, 기존 JS를 유지한다. 같은 자료에서 ranking 가중치 sweep이나 AUROC-best checkpoint 재선택은 하지 않는다. 이번 계수/목적 조합의 실행은 종료했으며 다른 후보는 아래 제안 상태로 남긴다. Fold 10 및 3-seed는 계속 보류한다.
+최신 실행 후 결정: **Ranking weight 0.1 고정 3-seed 대조를 완료했다.** 사용자가 계수 탐색/추가 seed 확인을 허용한 뒤, 작은 효과의 seed 변동을 먼저 확인하기로 사전 설계했다. 기존 seed 42를 보존하고 43/44 두 조건씩 4회 추가 학습했다. [결과](../experiments/active/ranking_loss/REPRO_RESULTS.md)는 평균 AUROC +0.000234 [−0.000748,+0.001488], AP +0.000664 [−0.001375,+0.003548]였다(환자+seed 구간). AP는 세 seed 모두 높았지만 AUROC·robustness는 seed 43에서 낮았다. 사전 기준 미달로 JS를 유지하고 계수 grid·fold-9 확인으로 확대하지 않는다. 다음에는 EMA/SWA 같은 학습 경로 평균화를 검토할 수 있으나 아직 제안 단계다. Baseline 전체의 3-seed 확인과 fold 10은 계속 보류한다.
+
+이전 실행 후 결정: **BCE + pairwise ranking loss 단일 seed 내부 대조를 완료했다.** [결과](../experiments/active/ranking_loss/RESULTS.md)는 AUROC +0.000175 [−0.000450,+0.000809], AP +0.000282 [−0.001169,+0.001948]이며 최악 crop 이동 차이도 불확실했다. 사전 AUROC 기준 미달로 fold-9 확인은 하지 않았다. 이후 사용자가 허용한 별도 후속의 설계·결과는 위 최신 기록을 따른다. 원래 단일 seed 결과와 중단 결정은 보존한다.
 
 이전 실행 후 결정: **정량 특징 대 영벡터 대조 4회 학습을 완료했다.** [결과](../experiments/active/quantitative_features/RESULTS.md)에서 내부 folds 1–7/8 AUROC 차이 +0.000409 [0.000047,0.000776]로 사전 기준을 통과했다. 특징/head를 고정한 folds 1–8/9 확인에서는 +0.000271 [−0.000113,+0.000666]이며 AP/robustness 차이도 불확실했다. 보조 MLP는 채택하지 않고 기존 JS를 유지했다. 입력이나 미세 구조 재탐색보다 같은 JS 표현에서 학습 목적의 영향을 분리하기 위해 원래 계획의 BCE + pairwise ranking loss 대조를 선택했고, 완료 상태는 위 기록을 따른다.
 
@@ -61,7 +63,7 @@
 
 **평가 설계도 성능 연구의 일부다.** Fold 9를 이미 반복 확인했으므로 추가 후보마다 작은 차이를 최고 성능으로 발표하면 선택 편향이 커진다 [2]. 공식 train 1–8/validation 9는 최종 기존 실험과의 비교에 유지한다. 새 조정안을 선별할 때는 train 내부에서 예를 들어 folds 1–7로 학습하고 8에서 비교한 뒤, 선정한 설정만 folds 1–8로 재학습하여 9에서 확인할 수 있다. 정규화·샘플링·통계는 매번 해당 학습 부분에서만 맞춘다. Fold 8은 과거 모델 학습에 쓰였으므로 새 독립 test가 아니며, 현재 제안에 대한 내부 검증 역할이다. 아직 split을 바꾸지는 않았다.
 
-주 지표는 macro-AUROC, 보조는 macro-AP/5-class별 AUROC·AP다. Fmax와 고정 threshold F1은 구분하고, threshold는 별도 개발 예측에서 결정한다. 동일 환자를 함께 재표집한 paired bootstrap으로 차이를 보고, 환자 가중치를 동일하게 준 민감도 분석도 가능하다. 기존 500회는 탐색용이고 확정 후보에서 2,000회 이상으로 수치 안정성을 확인할 수 있다. 횟수를 늘려도 seed 변동이나 선택 편향을 해결하지는 못한다. 3-seed는 사용자 요청대로 보류한다. Fold 10은 계속 열지 않는다.
+주 지표는 macro-AUROC, 보조는 macro-AP/5-class별 AUROC·AP다. Fmax와 고정 threshold F1은 구분하고, threshold는 별도 개발 예측에서 결정한다. 동일 환자를 함께 재표집한 paired bootstrap으로 차이를 보고, 환자 가중치를 동일하게 준 민감도 분석도 가능하다. 기존 500회는 탐색용이고 확정 후보에서 2,000회 이상으로 수치 안정성을 확인할 수 있다. 횟수만 늘려도 seed 변동이나 선택 편향을 해결하지는 못한다. Ranking 후속만 사용자 허용에 따라 3-seed와 환자+seed 1,000회 구간을 추가했다. Baseline 전체의 3-seed 확인은 보류하며 fold 10은 계속 열지 않는다.
 
 ## 모델 구조 후보 — A의 장점을 유지하면서 바꿀 곳
 
