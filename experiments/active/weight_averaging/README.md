@@ -1,5 +1,7 @@
 # 같은 JS 학습 경로의 online 대 EMA
 
+실행 완료: [결과](RESULTS.md). EMA−online AUROC +0.001531/AP +0.004820의 환자 구간이 모두 0보다 높았다. Seed 42 내부 대조의 후속 확인 기준을 통과했으며, 다음 우선순위는 같은 설정의 추가 seed다. 아래는 실행 전에 고정한 설계다.
+
 2026-12-01 사전 설계. [Ranking 3-seed](../ranking_loss/REPRO_RESULTS.md)는 작은 AP 상승 가능성을 남겼지만 AUROC·robustness 개선 방향이 seed에 따라 달랐다. 기존 JS와 입력을 유지하고 이번에는 **가중치의 시간 평균화**를 검증한다. Ranking·새 loss·학습률 decay·새 encoder를 동시에 추가하지 않는다.
 
 ## 가설과 선택

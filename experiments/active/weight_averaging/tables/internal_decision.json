@@ -1,0 +1,15 @@
+{
+  "protocol": "same_trajectory_ema_internal8_v1",
+  "seed": 42,
+  "validation_fold": 8,
+  "source_commit": "bcd0deea4af66dccdbb753d51ece5e882c25b9c0",
+  "passed_internal_followup_criteria": true,
+  "checks": {
+    "auroc_ci_low_positive": true,
+    "ap_point_nondecreasing": true,
+    "no_class_auroc_interval_wholly_negative": true,
+    "worst_offset_interval_not_wholly_negative": true
+  },
+  "next_candidate": "Fixed protocol at seeds 43 and 44; not executed in this run",
+  "interpretation": "Patient bootstrap conditional on one training seed; not an independent test or adoption decision."
+}

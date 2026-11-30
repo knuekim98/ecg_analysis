@@ -2,7 +2,7 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 현재 실험은 [같은 JS 학습 경로의 online 대 EMA](experiments/active/weight_averaging/README.md)에서 확인한다. 직전 [ranking 3-seed 결과](experiments/active/ranking_loss/REPRO_RESULTS.md)는 개선이 미확정이어서 기존 JS를 유지했다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 [online 대 EMA 결과](experiments/active/weight_averaging/RESULTS.md)를 확인한다. 내부 fold-8 seed 42에서 EMA의 AUROC/AP/이동 후 AUROC가 개선돼 추가 seed 확인 후보로 정했다.**
 
 ## 파일을 찾는 기준
 
@@ -11,7 +11,7 @@ ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
-  active/weight_averaging/     같은 JS 학습 경로의 online / EMA 대조
+  active/weight_averaging/     online / EMA 대조 완료, 추가 seed 확인 후보
   active/ranking_loss/         단일 seed 및 3-seed 대조 완료, 결과·재현 코드
   active/quantitative_features/ RR·형태·전압 특징의 내부·확인 대조 완료
   active/template_morphology/ 개별 beat + 평균/중앙값 파형 대조 완료

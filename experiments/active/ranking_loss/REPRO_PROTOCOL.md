@@ -27,6 +27,8 @@ Seed 42 원본의 종료 코드·protocol·환경을 확인한다. 학습 계산
 
 ## 실행
 
+이 3-seed 실험의 실행 source는 `b0f40a9f64d1a0fa27291eab82d16b864ed5ae40`다. 이후 EMA 지원으로 공통 학습 파일이 바뀌었으므로 원 실험을 재실행할 때는 해당 commit의 checkout을 사용한다. 최신 코드에서 학습 source hash 검사가 거부하는 것은 기존 조건의 무심코 바뀐 재사용을 막기 위한 동작이다.
+
 ```powershell
 python tools/start_vast.py --study rank-repro --reference-dir /workspace/ecg_checkpoints/active/ranking_loss/20261130T205120Z
 python tools/start_vast.py --action status

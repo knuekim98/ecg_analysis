@@ -105,7 +105,9 @@ def audit(folder, study, seed=42, destination=None):
         axes[0].plot(OFFSETS,[roc_auc_score(y,shifted[key][o],average='macro') for o in OFFSETS],'o-',label=key)
         h=pd.DataFrame(run['history'])
         axes[1].plot(h.epoch,h.val_loss,label=key+' val')
-        axes[1].plot(h.epoch,h.train_bce,'--',label=key+' train')
+        if study!='ema' or key=='control':
+            axes[1].plot(h.epoch,h.train_bce,'--',
+                         label='shared online train' if study=='ema' else key+' train')
     axes[0].set(xlabel='Offset (ms)',ylabel='Macro-AUROC',title='Matched-token robustness')
     axes[1].set(xlabel='Epoch',ylabel='BCE',title='Learning curves')
     for ax in axes: ax.legend(); ax.grid(alpha=.2)
