@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Called by start_vast.py on a CUDA-enabled PyTorch instance.
 set -euo pipefail
+if [[ -f /venv/main/bin/activate ]]; then
+    source /venv/main/bin/activate
+fi
 revision="${1:?Expected the local Git commit}"
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 2
 mkdir -p /workspace/ecg_checkpoints/active/masked_pretraining

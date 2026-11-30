@@ -46,14 +46,16 @@ def main():
         path = args.identity.expanduser().resolve(strict=True)
         identity = ['-i', str(path)]
     endpoint = f'{args.user}@{args.host}'
-    ssh = ['ssh', '-o', 'ConnectTimeout=20', '-p', str(args.port), *identity, endpoint]
-    scp = ['scp', '-o', 'ConnectTimeout=20', '-P', str(args.port), *identity]
+    ssh = ['ssh', '-o', 'ConnectTimeout=20', '-o', 'IdentitiesOnly=yes', '-p', str(args.port), *identity, endpoint]
+    scp = ['scp', '-o', 'ConnectTimeout=20', '-o', 'IdentitiesOnly=yes', '-P', str(args.port), *identity]
     revision = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
     if not re.fullmatch(r'[0-9a-f]{40}', revision):
         raise ValueError('Cannot determine the source commit')
     print('Checking SSH, GPU, and available server tools before uploading...', flush=True)
-    probe = "command -v git && command -v flock && command -v nohup && python -c " + shlex.quote(
-        "import torch; assert torch.cuda.is_available(), 'CUDA GPU unavailable'; print(torch.__version__, torch.cuda.get_device_name(0))")
+    probe = "if [ -f /venv/main/bin/activate ]; then . /venv/main/bin/activate; fi; "
+    probe += "command -v git && command -v flock && command -v nohup && python -c " + shlex.quote(
+        "import torch; assert torch.cuda.is_available(), 'CUDA GPU unavailable'; "
+        "print(torch.__version__, torch.cuda.get_device_name(0)); print(torch.ones(1).cuda().cpu())")
     subprocess.run([*ssh, probe], check=True)
     staging = ROOT / 'outputs/_transfer'
     staging.mkdir(parents=True, exist_ok=True)

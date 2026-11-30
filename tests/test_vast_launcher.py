@@ -46,6 +46,7 @@ class VastLauncherChecks(unittest.TestCase):
                 start_vast.main()
             self.assertEqual(len(calls), 4)
             self.assertEqual(calls[0][0], 'ssh')
+            self.assertIn('. /venv/main/bin/activate', calls[0][-1])
             self.assertIn('torch.cuda.is_available()', calls[0][-1])
             self.assertEqual(calls[2][0], 'scp')
             self.assertEqual(calls[2][calls[2].index('-P') + 1], '2222')

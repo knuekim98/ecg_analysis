@@ -2,6 +2,12 @@
 
 Colab의 Google Drive mount 대신 **로컬 packed cache를 서버 디스크로 복사**한다. 기존 학습 코드는 그대로 사용한다. CUDA PyTorch가 설치된 Linux 인스턴스, SSH 접속, 서버의 `git`·`flock`·`nohup`이 필요하다.
 
+Vast 기본 이미지의 `/venv/main`이 있으면 자동 접속에서도 명시적으로 활성화한다. 프로젝트의 `./.ssh/id_ed25519` 키를 사용하는 현재 접속 명령은 다음과 같다. 개인키는 전송하지 않는다.
+
+```powershell
+python tools/start_vast.py --host 38.34.175.110 --port 45163 --identity ./.ssh/id_ed25519
+```
+
 ## 접속 정보
 
 Vast.ai의 Connect/SSH 화면에 나오는 명령의 호스트·외부 포트를 사용한다. `38.34.175.110:45187 → 10100/tcp`만으로는 SSH 서비스인지 알 수 없다. **10100이 SSH로 설정된 것이 확인되지 않았다면 45187을 SSH 포트로 사용하지 않는다.** Jupyter 주소와 SSH 주소는 다를 수 있다.
