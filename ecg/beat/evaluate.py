@@ -34,7 +34,7 @@ def score_predictions(labels, probabilities):
 
 
 @torch.inference_mode()
-def evaluate_model(model, loader, device, output_dir, show_progress=True):
+def evaluate_model(model, loader, device, output_dir, show_progress=True, split="fold9"):
     model.eval()
     labels, probabilities, ids, sources, counts = [], [], [], [], []
     for batch in tqdm(loader, desc="Validation predictions", leave=False, mininterval=1,
@@ -45,7 +45,7 @@ def evaluate_model(model, loader, device, output_dir, show_progress=True):
         sources.extend(batch["source"])
         counts.extend(batch["beat_mask"].sum(dim=1).tolist())
     y, p = np.concatenate(labels), np.concatenate(probabilities)
-    metrics = {"split": "fold9", "n_records": len(y), "overall": score_predictions(y, p),
+    metrics = {"split": split, "n_records": len(y), "overall": score_predictions(y, p),
                "records_without_beats": int(np.sum(np.asarray(counts) == 0)),
                "median_beats": float(np.median(counts)), "per_class": {}, "by_source": {}}
     for k, c in enumerate(CLASSES):

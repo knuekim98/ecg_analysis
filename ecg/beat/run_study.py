@@ -24,6 +24,8 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
         from experiments.active.masked_pretraining.model import MODEL_NAMES as names, PRETRAIN_FILE
     elif study=='template':
         from experiments.active.template_morphology.model import MODEL_NAMES as names
+    elif study=='quant':
+        from experiments.active.quantitative_features.model import MODEL_NAMES as names
     commands=[[sys.executable,'-u',str(experiment_dir(study)/'train.py'),
              '--model',name,'--data-dir',str(data_dir),'--cache-dir',str(cache_dir),
              '--output-dir',str(output_dir),'--epochs','40','--patience','5',
@@ -45,6 +47,9 @@ def main(study='consistency'):
     elif study=='template':
         from experiments.active.template_morphology.model import MODEL_NAMES as names
         protocol='template_morphology_v1'
+    elif study=='quant':
+        from experiments.active.quantitative_features.model import MODEL_NAMES as names
+        protocol='quantitative_features_internal8_v1'
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data-dir',type=Path,default=ROOT/'data/ptb-xl/1.0.3')
     parser.add_argument('--cache-dir',type=Path,default=ROOT/'data/cache')

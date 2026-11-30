@@ -38,7 +38,7 @@ def main():
     parser.add_argument('--user', default=config.get('user', 'root'))
     parser.add_argument('--identity', type=Path, default=config.get('identity'), help='Local private key; never uploaded')
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
-    parser.add_argument('--study', choices=('pretrain','template'), default='pretrain')
+    parser.add_argument('--study', choices=('pretrain','template','quant'), default='pretrain')
     parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
     args = parser.parse_args()
     if args.port is None or not 1 <= args.port <= 65535:
@@ -64,7 +64,7 @@ def main():
         if (job['host'],job['port']) != (args.host,args.port):
             raise ValueError('Receipt belongs to a different instance endpoint')
         remote = job['remote_dir']
-        if not re.fullmatch(r'/workspace/ecg_checkpoints/active/(masked_pretraining|template_morphology)/[0-9]{8}T[0-9]{6}Z',remote):
+        if not re.fullmatch(r'/workspace/ecg_checkpoints/active/(masked_pretraining|template_morphology|quantitative_features)/[0-9]{8}T[0-9]{6}Z',remote):
             raise ValueError('Invalid result directory in receipt')
         if args.action == 'status':
             command = f"if test -f {remote}/exit_code.txt; then cat {remote}/exit_code.txt; else echo RUNNING; fi; "

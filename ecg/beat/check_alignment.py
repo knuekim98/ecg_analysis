@@ -63,7 +63,7 @@ def predict(model, loader, device, description):
 
 
 def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-jitter") + ATTENTION_NAMES,
-         family="a"):
+         family="a", loader_builder=None):
     parser = argparse.ArgumentParser(description=__doc__)
     default_name = "beat-mean" if family == "a" else supported_names[0]
     parser.add_argument("--checkpoint", type=Path, default=checkpoint_dir(family) /
@@ -80,10 +80,13 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
         raise ValueError("This crop-only check is defined for beat mean/attention models")
     if hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest() != state["qrs_cache_sha256"]:
         raise ValueError("Use the training QRS cache")
-    loaders, classes, manifest = build_dataloaders(args.data_dir, args.cache_dir, batch_size=64,
-        local_cache_dir=args.local_cache_dir, seed=state["seed"], normalization=state["normalization"])
+    extra = {'feature_settings':state['quantitative']} if family=='quant' else {}
+    loaders, classes, manifest = (loader_builder or build_dataloaders)(args.data_dir, args.cache_dir, batch_size=64,
+        local_cache_dir=args.local_cache_dir, seed=state["seed"], normalization=state["normalization"], **extra)
     if classes != state["classes"] or manifest != state["qrs_manifest"]:
         raise ValueError("Checkpoint data configuration differs")
+    if family == 'quant' and loaders['train'].dataset.settings != state['quantitative']:
+        raise ValueError('Quantitative features or fitting split differ')
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model_class(state["model_name"]).to(device).eval()
     model.load_state_dict(state["model"])
@@ -101,7 +104,7 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
              **score_predictions(labels, original)}]
     same_counts, class_rows = None, []
     for offset in (0, -4, -2, 2, 4):
-        loader = DataLoader(ShiftedValidation(base, offset), batch_size=64, collate_fn=collate_records)
+        loader = DataLoader(ShiftedValidation(base, offset), batch_size=64, collate_fn=loaders['val'].collate_fn)
         p, y, condition_ids, counts = predict(model, loader, device, f"Offset {offset * 10:+d} ms")
         if condition_ids != ids or not np.array_equal(y, labels):
             raise ValueError("Perturbation changed validation records/labels")
@@ -121,7 +124,7 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
     pd.DataFrame(rows).to_csv(args.output_dir / "comparison.csv", index=False)
     pd.DataFrame(class_rows).to_csv(args.output_dir / "class_auroc.csv", index=False)
     (args.output_dir / "summary.json").write_text(json.dumps({
-        "split": "fold9", "records": len(ids), "model": state["model_name"], "seed": state["seed"],
+        "split": state.get('validation_split','fold9'), "records": len(ids), "model": state["model_name"], "seed": state["seed"],
         "checkpoint_sha256": hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
         "max_checkpoint_replay_error": error, "conditions": rows,
         "interpretation": "Fixed weights, shared crop offset within each condition; no detector accuracy claim. "

@@ -56,7 +56,8 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
     return total / count
 
 
-def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_weights=None):
+def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_weights=None,
+         loader_builder=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=model_names,
                         default="beat-mean" if family == "a" else model_names[0])
@@ -86,7 +87,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    loaders, classes, manifest = build_dataloaders(
+    loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -182,6 +183,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if family == "template":
         from experiments.active.template_morphology.model import CONFIGS
         settings.update(template=CONFIGS[args.model], template_gate=model.template_gate.detach().cpu().tolist())
+    if family == "quant":
+        settings.update(quantitative=loaders['train'].dataset.settings, validation_split='fold8')
     if args.lr_study:
         settings.update({"patience": None, "num_workers": args.num_workers,
                          "initial_state_sha256": initial_hash.hexdigest(),
@@ -193,7 +196,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     checkpoint = args.output_dir / (stem + ".pt")
     torch.save({"model": best_state, **settings}, checkpoint)
     report_dir = checkpoint.parent / (checkpoint.stem + "_validation")
-    metrics = evaluate_model(model, loaders["val"], device, report_dir, show_progress=False)
+    metrics = evaluate_model(model, loaders["val"], device, report_dir, show_progress=False,
+                             split=settings.get('validation_split','fold9'))
     (report_dir / "run.json").write_text(json.dumps({**settings, "validation": metrics["overall"]}, indent=2),
                                          encoding="utf-8")
     print(f"saved: {checkpoint}", flush=True)

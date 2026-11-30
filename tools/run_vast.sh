@@ -9,6 +9,7 @@ revision="${1:?Expected the local Git commit}"
 case "${2:-pretrain}" in
     pretrain) study=masked_pretraining ;;
     template) study=template_morphology ;;
+    quant) study=quantitative_features ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

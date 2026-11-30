@@ -48,9 +48,9 @@ def robustness_bootstrap(y, predictions, patients, repetitions=500):
         ('worst_offset_auroc','mean_nonzero_offset_auroc','matched_zero_to_worst_drop'))])
 
 
-def load_exports(folder, data_dir, stems):
+def load_exports(folder, data_dir, stems, validation_fold=9):
     metadata, frame, labels = read_metadata(data_dir)
-    keep = frame.strat_fold.eq(9).to_numpy()
+    keep = frame.strat_fold.eq(validation_fold).to_numpy()
     expected = frame.index[keep]
     runs, frames = {}, {}
     for name, stem in stems.items():
@@ -60,7 +60,7 @@ def load_exports(folder, data_dir, stems):
             raise ValueError(f"Run identity does not match filename: {name}")
         pred = pd.read_csv(directory / "validation_predictions.csv").set_index("ecg_id")
         if not pred.index.is_unique or set(pred.index) != set(expected):
-            raise ValueError(f"Expected the complete labeled fold 9: {name}")
+            raise ValueError(f"Expected the complete labeled fold {validation_fold}: {name}")
         pred = pred.loc[expected]
         if run["classes"] != CLASSES or not np.array_equal(pred[["true_" + c for c in CLASSES]], labels[keep]):
             raise ValueError(f"Label mismatch: {name}")

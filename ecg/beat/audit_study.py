@@ -25,6 +25,10 @@ def audit(folder, study):
     if study == 'pretrain':
         from experiments.active.masked_pretraining.model import PretrainModel as Model, MODEL_NAMES
         keys = ('control', 'masked')
+    elif study == 'quant':
+        from experiments.active.quantitative_features.model import QuantModel as Model, MODEL_NAMES
+        from experiments.active.quantitative_features.data import build_feature_loaders
+        keys = ('control', 'real')
     else:
         from experiments.active.template_morphology.model import TemplateModel as Model, MODEL_NAMES
         keys = ('control', 'mean', 'median')
@@ -32,7 +36,8 @@ def audit(folder, study):
     output.mkdir(parents=True, exist_ok=True)
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study) for k, n in zip(keys, MODEL_NAMES)}
-    metadata, _, _, frames, runs = load_exports(folder, data, stems)
+    split = 'fold8' if study=='quant' else 'fold9'
+    metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=8 if study=='quant' else 9)
     ids = frames['control'].index
     y = frames['control'][['true_'+c for c in CLASSES]].to_numpy()
     patients = metadata.loc[ids].patient_id.to_numpy()
@@ -47,10 +52,14 @@ def audit(folder, study):
         sha = hashlib.sha256(path.read_bytes()).hexdigest()
         alignment = folder/(stems[key]+'_alignment')
         info = json.loads((alignment/'summary.json').read_text())
-        assert info['checkpoint_sha256']==sha and info['split']=='fold9' and info['records']==len(ids)
+        assert info['checkpoint_sha256']==sha and info['split']==split and info['records']==len(ids)
         assert hashlib.sha256((cache/PEAK_FILE).read_bytes()).hexdigest()==run['qrs_cache_sha256']
         if loaders is None:
-            loaders, classes, manifest = build_dataloaders(data, cache, batch_size=128, normalization=run['normalization'])
+            if study=='quant':
+                loaders, classes, manifest = build_feature_loaders(data, cache, batch_size=128,
+                    normalization=run['normalization'], feature_settings=run['quantitative'])
+            else:
+                loaders, classes, manifest = build_dataloaders(data, cache, batch_size=128, normalization=run['normalization'])
         assert classes==state['classes'] and manifest==state['qrs_manifest']
         model = Model(name).eval()
         model.load_state_dict(state['model'], strict=True)
@@ -78,7 +87,7 @@ def audit(folder, study):
         result.insert(0,'contrast',f'{candidate} minus {reference}')
         robust.append(result)
     pd.concat(robust).to_csv(output/'robustness_paired_deltas.csv',index=False)
-    (output/'replay.json').write_text(json.dumps(dict(records=len(ids),patients=len(np.unique(patients)),checks=replay),indent=2))
+    (output/'replay.json').write_text(json.dumps(dict(split=split,records=len(ids),patients=len(np.unique(patients)),checks=replay),indent=2))
     fig,axes=plt.subplots(1,2,figsize=(11,4))
     from sklearn.metrics import roc_auc_score
     for key,run in runs.items():
@@ -95,7 +104,7 @@ def audit(folder, study):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--study',choices=('pretrain','template'),required=True)
+    parser.add_argument('--study',choices=('pretrain','template','quant'),required=True)
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
     args=parser.parse_args()
     audit(args.checkpoint_dir,args.study)

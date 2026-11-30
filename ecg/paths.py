@@ -5,7 +5,8 @@ ROOT = Path(__file__).resolve().parents[1]
 GROUPS = {'a':'reference/beat_models', 'b':'archive/lead_geometry',
           'consistency':'reference/crop_consistency', 'pretrain':'active/masked_pretraining',
           'readout':'archive/coarse_readout', 'scale':'archive/temporal_scale',
-          'lr':'archive/lr_schedule', 'template':'active/template_morphology'}
+          'lr':'archive/lr_schedule', 'template':'active/template_morphology',
+          'quant':'active/quantitative_features'}
 
 
 def experiment_dir(family):

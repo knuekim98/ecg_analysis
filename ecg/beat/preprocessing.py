@@ -100,17 +100,23 @@ def collate_records(records):
 
 def build_dataloaders(data_dir=ROOT / "data/ptb-xl/1.0.3", cache_dir=ROOT / "data/cache",
                       local_cache_dir=None, batch_size=128, seed=42, num_workers=0,
-                      uniform=False, normalization=None, train_jitter=0, paired_train=False):
+                      uniform=False, normalization=None, train_jitter=0, paired_train=False,
+                      validation_fold=9):
+    if validation_fold not in (8,9):
+        raise ValueError("Use fold 8 for internal development or fold 9 for validation")
     seed_everything(seed)
     metadata, frame, labels = read_metadata(data_dir)
     peaks = load_peak_cache(cache_dir / PEAK_FILE, metadata, frame)
     signals = load_signal_cache(metadata, 100, cache_dir, local_cache_dir)
-    train_mask = frame.strat_fold.le(8).to_numpy()
+    selected = frame.strat_fold.le(validation_fold).to_numpy()
+    frame, labels = frame.loc[selected], labels[selected]
+    train_mask = frame.strat_fold.lt(validation_fold).to_numpy()
     indices = metadata.index.get_indexer(frame.index)
     if set(frame.loc[train_mask].patient_id) & set(frame.loc[~train_mask].patient_id):
         raise ValueError("Train and validation share patients")
     if normalization is None:
-        normalization = fit_train_rms(signals, indices[train_mask])
+        normalization = fit_train_rms(signals, indices[train_mask],
+            fit_split=f"labeled_train_folds_1_to_{validation_fold-1}")
     if normalization["method"] != "train_rms_v1":
         raise ValueError("Approach A uses voltage-preserving train RMS scaling")
     options = {"num_workers": num_workers, "pin_memory": torch.cuda.is_available(),

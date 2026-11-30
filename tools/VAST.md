@@ -86,3 +86,6 @@ scp -P SSH_PORT -r root@SSH_HOST:/workspace/ecg_checkpoints/active/masked_pretra
 ```
 
 결과 폴더 전체를 받은 뒤 인스턴스를 정리한다. 스크립트는 인스턴스를 자동 삭제하거나 결제 설정을 바꾸지 않는다. 로컬 전송 묶음은 Git 제외 경로 `outputs/_transfer/`에 남는다.
+## 정량 특징 내부 대조 실행
+
+`python tools/start_vast.py --study quant`는 folds 1–7 학습/fold 8 검증의 real-feature 대 zero-vector 비교를 실행한다. 결과는 `checkpoints/active/quantitative_features/<UTC run>/`에 받는다. 기존 waveform cache를 재사용하고 작은 정량 특징 cache만 추가한다. [사전 설계](../experiments/active/quantitative_features/README.md)를 따른다. `--action status`와 `--action fetch`는 마지막 실행의 receipt를 사용한다.

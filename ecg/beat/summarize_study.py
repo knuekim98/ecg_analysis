@@ -28,6 +28,18 @@ def validate_run(run,name,study='consistency'):
         weight,parameters=1.,215466
         if run['template']!=CONFIGS[name]:
             raise ValueError('Wrong template protocol')
+    elif study=='quant':
+        from experiments.active.quantitative_features.data import PROTOCOL, FEATURES
+        from experiments.active.quantitative_features.model import PARAMETERS
+        weight,parameters=1.,PARAMETERS
+        info=run['quantitative']
+        if (info['protocol']!=PROTOCOL or info['train_folds']!=list(range(1,8))
+                or info['validation_fold']!=8 or info['features']!=list(FEATURES)
+                or not info['missing_flags'] or info['scaler']['clip']!=5.
+                or info['head']!='10_to_16_GELU_to_5_zero_final'
+                or run.get('validation_split')!='fold8'
+                or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'):
+            raise ValueError('Wrong quantitative internal-development protocol')
     elif study=='pretrain':
         from experiments.active.masked_pretraining.model import MODEL_NAMES as PRETRAIN_NAMES, CONFIG
         weight=1.
@@ -70,8 +82,11 @@ def summarize(folder,data_dir,study='consistency'):
     elif study=='template':
         from experiments.active.template_morphology.model import MODEL_NAMES as TEMPLATE_NAMES
         names,keys=TEMPLATE_NAMES,('control','mean','median')
+    elif study=='quant':
+        from experiments.active.quantitative_features.model import MODEL_NAMES as QUANT_NAMES
+        names,keys=QUANT_NAMES,('control','real')
     stems={key:checkpoint_stem(name,study) for key,name in zip(keys,names)}
-    metadata,_,_,frames,runs=load_exports(folder,data_dir,stems)
+    metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=8 if study=='quant' else 9)
     ids=frames['control'].index
     y=frames['control'][['true_'+c for c in CLASSES]].to_numpy()
     rows,classes,alignment=[],[],[]
@@ -82,6 +97,8 @@ def summarize(folder,data_dir,study='consistency'):
         for field in ('num_workers','device','torch_version',hash_field):
             if run[field]!=runs['control'][field]:
                 raise ValueError(f'Unmatched {field}')
+        if study=='quant' and run['quantitative']!=runs['control']['quantitative']:
+            raise ValueError('Unmatched quantitative fitting protocol')
         p=frames[key][['p_'+c for c in CLASSES]].to_numpy()
         classes.extend({"model":key,"class":c,**binary_scores(y[:,k],p[:,k])} for k,c in enumerate(CLASSES))
         for offset in (-40,-20,0,20,40):
@@ -110,6 +127,8 @@ def summarize(folder,data_dir,study='consistency'):
         if study=='pretrain':
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
+        if study=='quant':
+            rows[-1].update(split='fold8',validation_bce=min(h['val_loss'] for h in run['history']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     contrasts=[(key,'control') for key in keys[1:]]
     if study=='template':
