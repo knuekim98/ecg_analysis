@@ -1,10 +1,12 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 분석은 [신호 품질·정량 형태 오류](../experiments/reference/quality_morphology/RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [정량 특징의 내부·확인 대조](../experiments/active/quantitative_features/RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 
-최신 분석 후 결정: [고정 JS의 품질·정량 형태 분석](../experiments/reference/quality_morphology/RESULTS.md)을 완료했다. 품질 주석 자체의 보정 연관은 뚜렷하지 않았다. Beat residual은 주 보정에서 BH q=0.0278이었으나 RR·beat 수·전압·저주파 power 추가 보정 시 BCE 효과 +0.02471 [−0.00698,+0.05641]로 불확실했다. 큰 residual beat 제거는 AUROC 0.932091→0.930718로 낮아져 채택하지 않는다. 모든 beat와 JS를 유지하고, **RR/변동/전압 등 5개 정량 특징의 추가 정보 대 영벡터 용량 대조**를 다음 후보로 정한다. 자동 QRS/PR은 분포와 outlier의 측정 검증이 부족해 제외한다. 새 후보는 train 내부 folds 1–7/8에서 학습·비교하며 해당 학습 subset에 맞춰 RMS/특징 scaling을 새로 적합하는 방향이다. 현재 fold 8을 본 checkpoint를 그 내부 검증에 재사용하지 않는다. 새 학습 코드와 GPU 실행은 아직 진행하지 않았다.
+최신 실행 후 결정: **정량 특징 대 영벡터 대조 4회 학습을 완료했다.** [결과](../experiments/active/quantitative_features/RESULTS.md)에서 내부 folds 1–7/8 AUROC 차이 +0.000409 [0.000047,0.000776]로 사전 기준을 통과했다. 특징/head를 고정한 folds 1–8/9 확인에서는 +0.000271 [−0.000113,+0.000666]이며 AP/robustness 차이도 불확실했다. 보조 MLP는 채택하지 않고 기존 JS를 유지한다. 다음 후보는 원래 계획의 **BCE + pairwise ranking loss 대조**다. 추가 정보나 미세 구조 재탐색보다 같은 JS 표현에서 학습 목적의 영향을 분리한다. AUROC뿐 아니라 AP·BCE·클래스별 손실과 crop robustness를 함께 점검한다. 이 후속 실험은 아직 구현·실행하지 않았다. Fold 10 및 3-seed는 보류한다.
+
+이전 분석 후 결정: [고정 JS의 품질·정량 형태 분석](../experiments/reference/quality_morphology/RESULTS.md)을 완료했다. 품질 주석 자체의 보정 연관은 뚜렷하지 않았다. Beat residual은 주 보정에서 BH q=0.0278이었으나 RR·beat 수·전압·저주파 power 추가 보정 시 BCE 효과 +0.02471 [−0.00698,+0.05641]로 불확실했다. 큰 residual beat 제거는 AUROC 0.932091→0.930718로 낮아져 채택하지 않았다. 모든 beat와 JS를 유지하고, **RR/변동/전압 등 5개 정량 특징의 추가 정보 대 영벡터 용량 대조**를 다음 후보로 정했다. 자동 QRS/PR은 분포와 outlier의 측정 검증이 부족해 제외했다. Train 내부 folds 1–7/8에서 처음부터 학습·비교하고 해당 학습 subset에 맞춰 RMS/특징 scaling을 새로 적합했다. 완료 결과는 위 기록을 따른다.
 
 최신 후속: [Masked 결과](../experiments/active/masked_pretraining/RESULTS.md)는 AUROC 0.932089→0.929759, AP 0.826145→0.817199, 최악 offset AUROC 0.928893→0.925061로 모두 낮아졌다. 복원 MSE는 감소했지만 진단 표현 이득은 확인되지 않았다. Random two-view JS를 유지한다. 다음은 기존 계획의 대표 형태 정보를 검증하는 **control / 평균 파형 보조 / 중앙값 파형 보조** 세 조건이다. 개별 beat 경로는 보존하고 같은 encoder·초기 출력·학습 조건을 맞춘다. [사전 설계](../experiments/active/template_morphology/README.md)를 기록한 뒤 기존 Vast 인스턴스에서 실행한다. 새 입력 캐시나 fold 10은 쓰지 않는다.
 

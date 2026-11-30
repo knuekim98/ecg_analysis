@@ -89,3 +89,5 @@ scp -P SSH_PORT -r root@SSH_HOST:/workspace/ecg_checkpoints/active/masked_pretra
 ## 정량 특징 내부 대조 실행
 
 `python tools/start_vast.py --study quant`는 folds 1–7 학습/fold 8 검증의 real-feature 대 zero-vector 비교를 실행한다. 결과는 `checkpoints/active/quantitative_features/<UTC run>/`에 받는다. 기존 waveform cache를 재사용하고 작은 정량 특징 cache만 추가한다. [사전 설계](../experiments/active/quantitative_features/README.md)를 따른다. `--action status`와 `--action fetch`는 마지막 실행의 receipt를 사용한다.
+
+내부 기준 통과 후의 folds 1–8 학습/fold 9 확인은 `--study quant --validation-fold 9`로 실행한다. 두 단계는 별도의 UTC 결과 폴더와 split metadata를 가지며 이전 모델을 덮어쓰지 않는다. 이번 두 단계의 실행은 완료됐으며 [결과](../experiments/active/quantitative_features/RESULTS.md)에 기록했다.

@@ -1,8 +1,8 @@
 # PTB-XL 5-superclass ECG 연구
 
-CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 공식 folds 1–8로 학습하고 fold 9로 개발·비교한다. 새로운 실험에서 fold 10은 사용하지 않는다.
+CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 현재 실험은 [정량 특징의 내부 fold-8 대조](experiments/active/quantitative_features/README.md)에서 확인한다. 설계 근거는 [신호 품질·정량 형태 오류](experiments/reference/quality_morphology/RESULTS.md)다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 결과는 [정량 특징의 내부·확인 대조](experiments/active/quantitative_features/RESULTS.md)에서 확인한다. 설계 근거는 [신호 품질·정량 형태 오류](experiments/reference/quality_morphology/RESULTS.md)다.**
 
 ## 파일을 찾는 기준
 
@@ -11,7 +11,7 @@ ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
-  active/quantitative_features/ RR·형태·전압 특징의 내부 fold-8 대조
+  active/quantitative_features/ RR·형태·전압 특징의 내부·확인 대조 완료
   active/template_morphology/ 개별 beat + 평균/중앙값 파형 대조 완료
   active/masked_pretraining/  사전학습 대조 완료, 결과·재현 코드 보존
   reference/                  보고서 본문에 필요한 기준·핵심 실험
