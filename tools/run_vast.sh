@@ -10,6 +10,7 @@ case "${2:-pretrain}" in
     pretrain) study=masked_pretraining ;;
     template) study=template_morphology ;;
     quant) study=quantitative_features ;;
+    rank) study=ranking_loss ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"
@@ -51,7 +52,7 @@ printf '%s\n' "$revision" > "$output_dir/source_commit.txt"
 nohup bash -c '
     set +e
     fold_args=()
-    if [[ "$3" == quantitative_features ]]; then fold_args=(--validation-fold "$4"); fi
+    if [[ "$3" == quantitative_features || "$3" == ranking_loss ]]; then fold_args=(--validation-fold "$4"); fi
     python -u "experiments/active/$3/run.py" \
         --data-dir "$1/ptb-xl/1.0.3" --cache-dir "$1/cache" \
         --output-dir "$2" --num-workers 2 "${fold_args[@]}"

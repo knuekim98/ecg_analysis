@@ -81,6 +81,10 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
     if hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest() != state["qrs_cache_sha256"]:
         raise ValueError("Use the training QRS cache")
     extra = {'feature_settings':state['quantitative'], 'validation_fold':state['quantitative']['validation_fold']} if family=='quant' else {}
+    if family == 'rank':
+        from ecg.beat.summarize_study import validate_run
+        validate_run(state, state['model_name'], family)
+        extra['validation_fold'] = state['ranking']['validation_fold']
     loaders, classes, manifest = (loader_builder or build_dataloaders)(args.data_dir, args.cache_dir, batch_size=64,
         local_cache_dir=args.local_cache_dir, seed=state["seed"], normalization=state["normalization"], **extra)
     if classes != state["classes"] or manifest != state["qrs_manifest"]:

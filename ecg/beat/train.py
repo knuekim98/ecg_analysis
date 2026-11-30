@@ -20,10 +20,11 @@ from ecg.paths import checkpoint_dir
 
 
 def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
-               postfix=None, metric_name="val", consistency_weight=None, components=None):
+               postfix=None, metric_name="val", consistency_weight=None, components=None,
+               ranking_weight=None):
     model.train(optimizer is not None)
     total, count = 0.0, 0
-    bce_total, js_total = 0.0, 0.0
+    bce_total, js_total, rank_total = 0.0, 0.0, 0.0
     if postfix is None:
         postfix = {}
     with torch.set_grad_enabled(optimizer is not None):
@@ -34,9 +35,12 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
             if consistency_weight is None:
                 loss = criterion(model(batch), batch["labels"])
             else:
-                loss, bce, js = paired_loss(model, batch, criterion, consistency_weight)
+                extra = {}
+                loss, bce, js = paired_loss(model, batch, criterion, consistency_weight, ranking_weight, extra)
                 bce_total += bce.item() * len(batch["labels"])
                 js_total += js.item() * len(batch["labels"])
+                if ranking_weight is not None:
+                    rank_total += extra['rank'].item() * len(batch['labels'])
             if not torch.isfinite(loss):
                 raise ValueError("Non-finite loss")
             if optimizer is not None:
@@ -49,10 +53,14 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
                 postfix[metric_name] = f"{total / count:.4f}"
                 if consistency_weight is not None:
                     postfix.update(bce=f"{bce_total/count:.4f}", js=f"{js_total/count:.4f}")
+                if ranking_weight is not None:
+                    postfix['rank'] = f'{rank_total/count:.4f}'
                 progress.set_postfix(postfix, refresh=False)
                 progress.update(1)
     if components is not None and consistency_weight is not None:
         components.update(train_bce=bce_total/count, train_js=js_total/count)
+        if ranking_weight is not None:
+            components['train_rank'] = rank_total/count
     return total / count
 
 
@@ -75,7 +83,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--seed", type=int, default=42)
     if family == "pretrain":
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
-    if family == "quant":
+    if family in ("quant", "rank"):
         parser.add_argument("--validation-fold", type=int, choices=(8,9), default=8)
     args = parser.parse_args()
     if args.lr_study:
@@ -89,7 +97,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    data_options = {'validation_fold':args.validation_fold} if family=='quant' else {}
+    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank') else {}
     loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired, **data_options)
@@ -123,6 +131,10 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     started = time.perf_counter()
     postfix = {}
     consistency_weight = pair_weights[args.model] if paired else None
+    rank_options = {}
+    if family == 'rank':
+        from experiments.active.ranking_loss.model import RANK_WEIGHTS, ranking_settings
+        rank_options['ranking_weight'] = RANK_WEIGHTS[args.model]
     epoch_batches = len(loaders["train"]) + len(loaders["val"])
     with tqdm(total=epoch_batches, unit="batch", mininterval=1, dynamic_ncols=True, file=sys.stdout) as progress:
         for epoch in range(1, args.epochs + 1):
@@ -136,7 +148,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
             progress.set_description(f"{args.model} {epoch}/{args.epochs} train", refresh=False)
             components = {}
             train_loss = epoch_loss(model, loaders["train"], device, criterion, optimizer,
-                                    progress, postfix, "train", consistency_weight, components)
+                                    progress, postfix, "train", consistency_weight, components, **rank_options)
             progress.set_description(f"{args.model} {epoch}/{args.epochs} val", refresh=False)
             val_loss = epoch_loss(model, loaders["val"], device, criterion,
                                   progress=progress, postfix=postfix)
@@ -151,6 +163,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
             postfix["best"] = f"{best_loss:.4f}@{best_epoch}"
             progress.set_postfix(postfix, refresh=False)
             detail = f"bce={components['train_bce']:.4f} js={components['train_js']:.4f} " if paired else ""
+            if family == 'rank':
+                detail += f"rank={components['train_rank']:.4f} "
             progress.write(f"epoch {epoch:02d}/{args.epochs}: train_loss={train_loss:.4f} {detail}"
                            f"val_loss={val_loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
                            f"best={best_loss:.4f}@{best_epoch}", file=sys.stdout)
@@ -188,6 +202,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         settings.update(template=CONFIGS[args.model], template_gate=model.template_gate.detach().cpu().tolist())
     if family == "quant":
         settings.update(quantitative=loaders['train'].dataset.settings, validation_split=f'fold{args.validation_fold}')
+    if family == 'rank':
+        settings.update(ranking=ranking_settings(args.model, args.validation_fold),
+                        validation_split=f'fold{args.validation_fold}')
     if args.lr_study:
         settings.update({"patience": None, "num_workers": args.num_workers,
                          "initial_state_sha256": initial_hash.hexdigest(),

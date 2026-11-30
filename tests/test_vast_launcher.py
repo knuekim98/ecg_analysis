@@ -122,6 +122,20 @@ class VastLauncherChecks(unittest.TestCase):
             pack.assert_not_called()
             run.assert_called_once()
 
+    def test_ranking_confirmation_dispatch_and_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'tools').mkdir()
+            (root/'tools/run_vast.sh').write_text('#!/bin/bash\n')
+            result='ECG_RUN_DIR=/workspace/ecg_checkpoints/active/ranking_loss/20261201T000000Z\n'
+            with patch.object(start_vast,'ROOT',root),patch('sys.argv',['start','--port','2222','--study','rank',
+                 '--validation-fold','9','--remote-data-dir','/workspace/ecg_data/existing']), \
+                 patch.object(start_vast.subprocess,'check_output',return_value='a'*40), \
+                 patch.object(start_vast.subprocess,'run',return_value=subprocess.CompletedProcess([],0,result,'')) as run:
+                start_vast.main()
+            self.assertTrue(run.call_args.args[0][-1].endswith(' rank /workspace/ecg_data/existing 9'))
+            receipt=json.loads((root/'outputs/_transfer/vast_last_run.json').read_text())
+            self.assertEqual((receipt['study'],receipt['validation_fold']),('rank',9))
+
 
 if __name__ == '__main__':
     unittest.main()

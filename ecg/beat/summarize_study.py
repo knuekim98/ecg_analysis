@@ -42,6 +42,14 @@ def validate_run(run,name,study='consistency'):
                 or run.get('validation_split')!=f'fold{fold}'
                 or run['normalization'].get('fit_split')!=f'labeled_train_folds_1_to_{fold-1}'):
             raise ValueError('Wrong quantitative internal-development protocol')
+    elif study=='rank':
+        from experiments.active.ranking_loss.model import ranking_settings
+        weight=1.
+        fold=run['ranking']['validation_fold']
+        if (run['ranking']!=ranking_settings(name,fold)
+                or run.get('validation_split')!=f'fold{fold}'
+                or run['normalization'].get('fit_split')!=f'labeled_train_folds_1_to_{fold-1}'):
+            raise ValueError('Wrong ranking protocol or normalization split')
     elif study=='pretrain':
         from experiments.active.masked_pretraining.model import MODEL_NAMES as PRETRAIN_NAMES, CONFIG
         weight=1.
@@ -68,7 +76,12 @@ def validate_run(run,name,study='consistency'):
     if run['best_epoch']!=min(run['history'],key=lambda h:h['val_loss'])['epoch']:
         raise ValueError('Checkpoint was not selected by original-window validation BCE')
     for h in run['history']:
-        if not np.isclose(h['train_loss'],h['train_bce']+weight*h['train_js'],atol=1e-7,rtol=1e-5):
+        expected_loss=h['train_bce']+weight*h['train_js']
+        if study=='rank':
+            if not np.isfinite(h['train_rank']) or h['train_rank']<0:
+                raise ValueError('Invalid ranking loss')
+            expected_loss+=run['ranking']['weight']*h['train_rank']
+        if not np.isclose(h['train_loss'],expected_loss,atol=1e-7,rtol=1e-5):
             raise ValueError('Training loss components disagree')
 
 
@@ -87,10 +100,14 @@ def summarize(folder,data_dir,study='consistency'):
     elif study=='quant':
         from experiments.active.quantitative_features.model import MODEL_NAMES as QUANT_NAMES
         names,keys=QUANT_NAMES,('control','real')
+    elif study=='rank':
+        from experiments.active.ranking_loss.model import MODEL_NAMES as RANK_NAMES
+        names,keys=RANK_NAMES,('control','ranking')
     stems={key:checkpoint_stem(name,study) for key,name in zip(keys,names)}
     fold=9
-    if study=='quant':
-        fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())['quantitative']['validation_fold']
+    if study in ('quant','rank'):
+        field='quantitative' if study=='quant' else 'ranking'
+        fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=fold)
     ids=frames['control'].index
     y=frames['control'][['true_'+c for c in CLASSES]].to_numpy()
@@ -99,11 +116,16 @@ def summarize(folder,data_dir,study='consistency'):
     for key,name in zip(stems,names):
         run=runs[key]
         validate_run(run,name,study)
-        for field in ('num_workers','device','torch_version',hash_field):
+        fields=('num_workers','device','torch_version',hash_field)
+        if study=='rank':
+            fields+=('normalization','qrs_cache_sha256')
+        for field in fields:
             if run[field]!=runs['control'][field]:
                 raise ValueError(f'Unmatched {field}')
         if study=='quant' and run['quantitative']!=runs['control']['quantitative']:
             raise ValueError('Unmatched quantitative fitting protocol')
+        if study=='rank' and run['ranking']['validation_fold']!=fold:
+            raise ValueError('Unmatched ranking split')
         p=frames[key][['p_'+c for c in CLASSES]].to_numpy()
         classes.extend({"model":key,"class":c,**binary_scores(y[:,k],p[:,k])} for k,c in enumerate(CLASSES))
         for offset in (-40,-20,0,20,40):
@@ -132,7 +154,7 @@ def summarize(folder,data_dir,study='consistency'):
         if study=='pretrain':
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
-        if study=='quant':
+        if study in ('quant','rank'):
             rows[-1].update(split=f'fold{fold}',validation_bce=min(h['val_loss'] for h in run['history']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     contrasts=[(key,'control') for key in keys[1:]]

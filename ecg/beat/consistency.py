@@ -27,10 +27,17 @@ def bernoulli_js(first, second):
     return (0.5 * terms.sum(dim=-1)).clamp_min(0).mean()
 
 
-def paired_loss(model, batch, criterion, weight):
+def paired_loss(model, batch, criterion, weight, ranking_weight=None, components=None):
     # Identical sequential forwards / two BatchNorm updates in BOTH arms, even when weight=0.
     first = model(batch)
     second = model({**batch, "beats": batch["beats2"]})
     bce = (criterion(first, batch["labels"]) + criterion(second, batch["labels"])) / 2
     js = bernoulli_js(first, second)
-    return bce + weight * js, bce, js
+    loss = bce + weight * js
+    if ranking_weight is not None:
+        from experiments.active.ranking_loss.loss import pairwise_logistic
+        rank = (pairwise_logistic(first, batch['labels']) + pairwise_logistic(second, batch['labels'])) / 2
+        loss = loss + ranking_weight * rank
+        if components is not None:
+            components['rank'] = rank.detach()
+    return loss, bce, js

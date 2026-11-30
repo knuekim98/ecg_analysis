@@ -29,6 +29,9 @@ def audit(folder, study):
         from experiments.active.quantitative_features.model import QuantModel as Model, MODEL_NAMES
         from experiments.active.quantitative_features.data import build_feature_loaders
         keys = ('control', 'real')
+    elif study == 'rank':
+        from experiments.active.ranking_loss.model import RankingModel as Model, MODEL_NAMES
+        keys = ('control', 'ranking')
     else:
         from experiments.active.template_morphology.model import TemplateModel as Model, MODEL_NAMES
         keys = ('control', 'mean', 'median')
@@ -37,8 +40,9 @@ def audit(folder, study):
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study=='quant':
-        fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())['quantitative']['validation_fold']
+    if study in ('quant','rank'):
+        field='quantitative' if study=='quant' else 'ranking'
+        fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
     ids = frames['control'].index
@@ -62,7 +66,8 @@ def audit(folder, study):
                 loaders, classes, manifest = build_feature_loaders(data, cache, batch_size=128,
                     normalization=run['normalization'], feature_settings=run['quantitative'], validation_fold=fold)
             else:
-                loaders, classes, manifest = build_dataloaders(data, cache, batch_size=128, normalization=run['normalization'])
+                loaders, classes, manifest = build_dataloaders(data, cache, batch_size=128,
+                    normalization=run['normalization'], validation_fold=fold)
         assert classes==state['classes'] and manifest==state['qrs_manifest']
         model = Model(name).eval()
         model.load_state_dict(state['model'], strict=True)
@@ -107,7 +112,7 @@ def audit(folder, study):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--study',choices=('pretrain','template','quant'),required=True)
+    parser.add_argument('--study',choices=('pretrain','template','quant','rank'),required=True)
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
     args=parser.parse_args()
     audit(args.checkpoint_dir,args.study)
