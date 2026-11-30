@@ -92,6 +92,8 @@ EMA 3-seed 확인은 `python tools/start_vast.py --study ema-repro --reference-d
 
 후속 fold-9 확인 + 내부 decay 3-seed는 `python tools/start_vast.py --study ema-followup`으로 한 묶음에 실행한다. [고정 설계](../experiments/active/weight_averaging/FOLLOWUP_PROTOCOL.md)에 따라 `confirmation/`은 fold 9/seed 42/0.99, `decay/seed42|43|44/`는 fold 8/0.9·0.99·0.999다. 학습 경로 4개가 checkpoint 14개를 만들므로 공유 시간을 중복 합산하지 않는다. 단일 0.99 fold-9 대조만 재현할 때는 `--study ema --validation-fold 9`를 사용한다. 과거 `ema-repro`의 source 고정 재현은 당시 commit `528fa3f`에서 실행한다.
 
+Windows SSH 스트리밍이 끊기거나 매우 느리면 `python tools/start_vast.py --action fetch --sftp`로 서버에서 만든 압축 파일 하나를 내려받는다. 로컬 `paramiko`가 필요하며 없으면 `python -m pip install paramiko`로 설치한다. 기존 known-host 검증, 전체 SHA-256 대조, 경로 검사와 덮어쓰기 방지는 동일하게 적용한다. 원격 학습 환경에는 이 의존성이 필요 없다.
+
 Online/EMA 대조는 `python tools/start_vast.py --study ema`로 실행한다. [사전 설계](../experiments/active/weight_averaging/README.md)에 따라 fold 8에서 **한 번의 학습**이 두 checkpoint를 생성한다. 결과는 `checkpoints/active/weight_averaging/<UTC run>/`으로 받는다. 공유 `training_seconds`를 두 번 합산하지 않는다.
 
 고정 ranking 0.1의 3-seed 확인은 `python tools/start_vast.py --study rank-repro --reference-dir /workspace/ecg_checkpoints/active/ranking_loss/20261130T205120Z`로 실행한다. 기존 seed42 묶음을 검증해 재사용하고 seed43/44만 새로 학습한다. [사전 설계](../experiments/active/ranking_loss/REPRO_PROTOCOL.md)의 고정 recipe를 따른다.

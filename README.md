@@ -2,7 +2,7 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 현재 [EMA fold-9 확인 및 decay 민감도 설계](experiments/active/weight_averaging/FOLLOWUP_PROTOCOL.md)를 확인한다. [고정 3-seed 결과](experiments/active/weight_averaging/REPRO_RESULTS.md)의 후속으로 fold 9의 0.99 대조와 fold 8의 0.9/0.99/0.999 대조를 구분해 실행한다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 [EMA fold-9 확인 및 decay 결과](experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)를 확인한다. 내부 3-seed 이득이 fold 9에서는 확정되지 않아 기존 JS를 유지한다. 다음은 [5-superclass 조합별 학습 기여 균형](experiments/active/class_balance/README.md)이며, 분포·오류 분석과 대조 설계를 준비했다.**
 
 ## 파일을 찾는 기준
 
@@ -11,7 +11,8 @@ ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
-  active/weight_averaging/     online / EMA 단일 및 3-seed 대조 완료
+  active/class_balance/        조합 분포·오류 분석 및 다음 대조 설계 (미학습)
+  active/weight_averaging/     online / EMA 3-seed·fold-9·decay 대조 완료
   active/ranking_loss/         단일 seed 및 3-seed 대조 완료, 결과·재현 코드
   active/quantitative_features/ RR·형태·전압 특징의 내부·확인 대조 완료
   active/template_morphology/ 개별 beat + 평균/중앙값 파형 대조 완료

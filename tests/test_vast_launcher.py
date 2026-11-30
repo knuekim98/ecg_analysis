@@ -3,6 +3,7 @@ import subprocess
 import json
 import hashlib
 import io
+import itertools
 import tarfile
 import tempfile
 from pathlib import Path
@@ -97,7 +98,7 @@ class VastLauncherChecks(unittest.TestCase):
             self.assertEqual(receipt['study'],'template')
 
     def test_fetch_checks_file_hash_and_refuses_overwrite(self):
-        for corrupt in (False,True,'escape','symlink'):
+        for corrupt,sftp in itertools.product((False,True,'escape','symlink'),(False,True)):
             with tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp); staging=root/'outputs/_transfer';staging.mkdir(parents=True)
                 run_id='20261201T000000Z'
@@ -114,7 +115,10 @@ class VastLauncherChecks(unittest.TestCase):
                                 entry.type=tarfile.SYMTYPE;entry.linkname='../escaped.txt';entry.size=0
                             archive.addfile(entry,io.BytesIO(content))
                     return subprocess.CompletedProcess(command,0)
-                with patch.object(start_vast,'ROOT',root),patch('sys.argv',['start','--host','example.org','--port','2222','--action','fetch']), \
+                def transfer(remote,archive,*args):
+                    with archive.open('wb') as output:download(['tar -czf'],stdout=output)
+                with patch.object(start_vast,'ROOT',root),patch('sys.argv',['start','--host','example.org','--port','2222','--action','fetch']+(['--sftp'] if sftp else [])), \
+                     patch.object(start_vast,'download_sftp',side_effect=transfer), \
                      patch.object(start_vast.subprocess,'run',side_effect=download), \
                      patch.object(start_vast.subprocess,'check_output',return_value=hashes):
                     destination=root/'checkpoints/active/template_morphology'/run_id

@@ -1,5 +1,7 @@
 # EMA 0.99: 고정 설정 3-seed 결과
 
+후속 완료: [fold-9 확인 및 decay 민감도](FOLLOWUP_RESULTS.md). 아래는 내부 3-seed 결과와 당시 결정을 보존한다.
+
 2026-12-01. **EMA의 AUROC·AP·이동 후 최저 AUROC 개선이 세 seed 모두에서 반복됐다.** 평균 EMA−online 차이는 AUROC +0.001837, AP +0.004879이며, 환자+seed bootstrap 95% 구간도 모두 0보다 높았다. 사전 진행 기준을 통과했으므로 다음 우선순위는 **설정을 그대로 유지한 fold-9 확인**이다. 이번 실행은 내부 fold-8 3-seed까지이며 기존 fold-9 대표 모델은 유지한다.
 
 ## 비교 조건과 실행

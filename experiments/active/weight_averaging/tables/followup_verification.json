@@ -1,0 +1,142 @@
+{
+  "source_commit": "3facb2cafd32aabc77d320d1ee02b16b1edfe366",
+  "run_id": "20261130T231605Z",
+  "downloaded_files": 231,
+  "checkpoints": 14,
+  "old_reference_checks": [
+    {
+      "seed": 42,
+      "model": "online",
+      "identical_weights_histories_exports": true
+    },
+    {
+      "seed": 42,
+      "model": "ema",
+      "identical_weights_histories_exports": true
+    },
+    {
+      "seed": 43,
+      "model": "online",
+      "identical_weights_histories_exports": true
+    },
+    {
+      "seed": 43,
+      "model": "ema",
+      "identical_weights_histories_exports": true
+    },
+    {
+      "seed": 44,
+      "model": "online",
+      "identical_weights_histories_exports": true
+    },
+    {
+      "seed": 44,
+      "model": "ema",
+      "identical_weights_histories_exports": true
+    }
+  ],
+  "training_seconds": 952.8693446195684,
+  "cpu_torch_version": "1.12.1",
+  "cpu_replays": {
+    "confirmation": {
+      "split": "fold9",
+      "records": 2146,
+      "patients": 1917,
+      "checks": [
+        {
+          "model": "control",
+          "checkpoint_sha256": "d12491b02227b419d27189d5a9b92c21af9b6d2b2e77107ded540099f5472724",
+          "max_probability_error": 5.245399474773649e-07
+        },
+        {
+          "model": "ema",
+          "checkpoint_sha256": "71a4ffff0cbd3cfe215c74275e9e73d5235315bb389dc2b54984ca0cf9b15ceb",
+          "max_probability_error": 5.946882629670469e-07
+        }
+      ]
+    },
+    "decay/seed42": {
+      "split": "fold8",
+      "records": 2129,
+      "patients": 1854,
+      "checks": [
+        {
+          "model": "control",
+          "checkpoint_sha256": "009c027b5cf716d0a12bd76ca2b05a02dbe87969a34b33c0a4a5c0654ff7ff90",
+          "max_probability_error": 1.0120114135592218e-06
+        },
+        {
+          "model": "ema",
+          "checkpoint_sha256": "858902eda435bbb56f197393aaba58d82e02c9518917156d423b199850732602",
+          "max_probability_error": 7.732241821267749e-07
+        },
+        {
+          "model": "ema09",
+          "checkpoint_sha256": "0a7c875d0fa9e3bb5957c17b7f155b5789c729d192e587356f764aaf62c66d3c",
+          "max_probability_error": 7.421692657660905e-07
+        },
+        {
+          "model": "ema0999",
+          "checkpoint_sha256": "40662c35641efbd926f8c4bbaf1960a929a5af98a62b3709983d3b552bdfb280",
+          "max_probability_error": 3.10357666011285e-07
+        }
+      ]
+    },
+    "decay/seed43": {
+      "split": "fold8",
+      "records": 2129,
+      "patients": 1854,
+      "checks": [
+        {
+          "model": "control",
+          "checkpoint_sha256": "1b96171618cf7df206d49f7378086bd53764b527942c7fbccbe5bca4872e2f95",
+          "max_probability_error": 9.58135681128347e-07
+        },
+        {
+          "model": "ema",
+          "checkpoint_sha256": "9a0bd478c749bbc054192b4e48ad55f33eab9b9586444339eef851086dad0bfd",
+          "max_probability_error": 6.556436157323375e-07
+        },
+        {
+          "model": "ema09",
+          "checkpoint_sha256": "eee55cb53f0ad55a6653e1ac6b35193d5f63ef94e59f50b552ce3fbf334b0e90",
+          "max_probability_error": 9.416900634828806e-07
+        },
+        {
+          "model": "ema0999",
+          "checkpoint_sha256": "e6508765afa7a3a8fd4fc730736e8bab155a394f3384433e1f9e8272ac49a295",
+          "max_probability_error": 3.8908050536967664e-07
+        }
+      ]
+    },
+    "decay/seed44": {
+      "split": "fold8",
+      "records": 2129,
+      "patients": 1854,
+      "checks": [
+        {
+          "model": "control",
+          "checkpoint_sha256": "b84f7f4ff724e04eb85fa4c9909f7d9f658603843507151c01625967761b947a",
+          "max_probability_error": 7.563079833516895e-07
+        },
+        {
+          "model": "ema",
+          "checkpoint_sha256": "3369d517e5554daea976ace15dff947dbd450348a13b100847d3be4a40b1a7e6",
+          "max_probability_error": 7.701299286066998e-07
+        },
+        {
+          "model": "ema09",
+          "checkpoint_sha256": "ee0872288f2ee40bcf670a68699c0cfad7de3327dc3bb642a4143a94a3546f5e",
+          "max_probability_error": 6.903327942064941e-07
+        },
+        {
+          "model": "ema0999",
+          "checkpoint_sha256": "0e6659940530122e1cf5f4949468cc9758c51a2c628e08b6496777963395d5b1",
+          "max_probability_error": 2.49485778813785e-07
+        }
+      ]
+    }
+  },
+  "max_probability_error": 1.0120114135592218e-06,
+  "unit_tests_passed": 133
+}

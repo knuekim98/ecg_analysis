@@ -1,0 +1,13 @@
+{
+  "confirmation_supported": false,
+  "checks": {
+    "auroc_ci_above_zero": false,
+    "ap_nonnegative": true,
+    "no_class_entire_ci_below_zero": true,
+    "worst_offset_not_entirely_below_zero": true
+  },
+  "selected_decay": 0.99,
+  "decay_selection_on_fold9": false,
+  "new_training_trajectories": 4,
+  "shared_training_seconds": 952.8693446195684
+}

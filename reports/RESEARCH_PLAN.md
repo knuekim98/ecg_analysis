@@ -1,10 +1,12 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [EMA 고정 3-seed 결과](../experiments/active/weight_averaging/REPRO_RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [EMA fold-9 및 decay 결과](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)다. 다음은 [5-class 조합 균형 대조 설계](../experiments/active/class_balance/README.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 
-최신 실행 후 결정: **EMA .99 고정 3-seed 확인을 완료했다.** [결과](../experiments/active/weight_averaging/REPRO_RESULTS.md)는 평균 AUROC +0.001837 [0.000899,0.002787], AP +0.004879 [0.002738,0.007050]였다(환자+seed 구간). AUROC·AP·최악 offset이 3/3 seed에서 높아 사전 기준을 모두 통과했다. 다음 우선순위는 **동일 계수·BN 정책·JS·LR·online patience를 고정한 folds 1–8/9 확인**이다. EMA best가 2/3 seed에서 예산 경계에 있었지만 이번 결과를 보고 학습 기간을 늘리지는 않는다. 이번 범위는 fold-8 재현 확인까지이며 fold 9/10은 아직 실행하지 않았다. 기존 fold-9 대표는 유지한다.
+최신 실행 후 결정: **EMA .99의 fold-9 확인과 내부 0.9/.99/.999 세 seed 대조를 완료했다.** [결과](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)에서 fold-9 AUROC 차이는 +0.001228 [−0.000082,0.002712], AP 차이는 +0.000041 [−0.003894,0.003665]였다. 사전 AUROC 기준을 통과하지 못해 JS를 유지한다. 내부 decay 대조에서는 .99의 AUROC/AP가 세 seed 모두 가장 높았고 .999는 같은 예산에서 뒤처졌다. 계수·epoch·BN 추가 탐색 없이 EMA 주제를 정리한다. 다음은 기존 계획의 **동시 superclass 조합에 대한 제한 가중 BCE**다. [분포·오류 분석 및 설계](../experiments/active/class_balance/README.md)를 준비했으며 재가중 학습은 아직 하지 않았다. Uniform JS 대 bounded-weight JS 두 조건만 내부 fold 8에서 비교할 예정이다. Fold 10은 계속 보류한다.
+
+이전 실행 후 결정: **EMA .99 고정 3-seed 확인을 완료했다.** [결과](../experiments/active/weight_averaging/REPRO_RESULTS.md)는 평균 AUROC +0.001837 [0.000899,0.002787], AP +0.004879 [0.002738,0.007050]였다(환자+seed 구간). AUROC·AP·최악 offset이 3/3 seed에서 높아 사전 기준을 모두 통과해 동일 계수·BN 정책·JS·LR·online patience의 fold-9 확인으로 진행했다. EMA best가 2/3 seed에서 예산 경계였지만 학습 기간을 늘리지 않았으며, 후속 완료 상태는 위 기록을 따른다.
 
 이전 실행 후 결정: **동일 JS 학습 경로의 online 대 EMA 0.99 대조를 완료했다.** [결과](../experiments/active/weight_averaging/RESULTS.md)는 내부 fold-8 AUROC +0.001531 [0.000351,0.002602], AP +0.004820 [0.001973,0.007582], 최악 offset +0.002221 [0.000785,0.003192]였다. 사전 후속 기준을 통과했다. 하락폭 감소 자체의 구간은 0을 포함하고 HYP 약점도 남았다. 원 모델 best 18/EMA best 23, 공유 학습은 23 epoch에서 종료됐다. 이에 같은 계수·BN 정책·online early stopping 예산의 seeds 43/44 대조를 우선했고 완료 상태는 위 기록을 따른다.
 

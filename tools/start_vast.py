@@ -18,6 +18,28 @@ FILES = (
 )
 
 
+def download_sftp(remote, destination, host, port, user, identity=None):
+    """Optional single-archive transfer for Windows SSH stream stalls; host keys remain pinned."""
+    import paramiko
+    from tqdm.auto import tqdm
+    client=paramiko.SSHClient()
+    client.load_system_host_keys()
+    try:
+        client.connect(host,port=port,username=user,key_filename=str(identity) if identity else None,
+                       look_for_keys=identity is None,allow_agent=False,timeout=20,banner_timeout=20,auth_timeout=20)
+        packed='/workspace/ecg_transfer/results_'+Path(remote).name+'.tar.gz'
+        stdin,stdout,stderr=client.exec_command(f'tar -czf {packed} -C {remote} .',timeout=60)
+        stdin.close()
+        if stdout.channel.recv_exit_status()!=0:
+            raise RuntimeError(stderr.read().decode('utf-8',errors='replace'))
+        with client.open_sftp() as sftp:
+            sftp.get_channel().settimeout(60)
+            with tqdm(total=sftp.stat(packed).st_size,unit='B',unit_scale=True,desc='Downloading results',mininterval=1) as progress:
+                sftp.get(packed,str(destination),callback=lambda done,total:progress.update(done-progress.n))
+    finally:
+        client.close()
+
+
 def pack_data(destination):
     sources = [ROOT / 'data' / name for name in FILES]
     for path in sources:
@@ -38,11 +60,14 @@ def main():
     parser.add_argument('--user', default=config.get('user', 'root'))
     parser.add_argument('--identity', type=Path, default=config.get('identity'), help='Local private key; never uploaded')
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
+    parser.add_argument('--sftp',action='store_true',help='Fetch one archive using installed paramiko; retain SHA-256 checks')
     parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup'), default='pretrain')
     parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant/rank/EMA: internal 8 or confirmation 9')
     parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
     parser.add_argument('--reference-dir', help='Existing remote seed42 bundle for rank-repro or ema-repro')
     args = parser.parse_args()
+    if args.sftp and args.action!='fetch':
+        parser.error('--sftp is only for --action fetch')
     if args.action=='run' and args.study in ('rank-repro','ema-repro'):
         group='ranking_loss' if args.study=='rank-repro' else 'weight_averaging'
         if not args.reference_dir or not re.fullmatch('/workspace/ecg_checkpoints/active/'+group+r'/[0-9]{8}T[0-9]{6}Z',args.reference_dir):
@@ -89,10 +114,13 @@ def main():
             incoming.mkdir(exist_ok=True)
             downloaded = incoming/Path(remote).name
             downloaded.mkdir(exist_ok=True)
-            # Stream one compressed bundle; many small SFTP transfers can stall.
+            # Both transports download one archive, then use identical integrity checks.
             archive_path = incoming/'results.tar.gz'
-            with archive_path.open('wb') as output:
-                subprocess.run([*ssh,f'tar -czf - -C {remote} .'],stdout=output,check=True)
+            if args.sftp:
+                download_sftp(remote,archive_path,args.host,args.port,args.user,path if args.identity else None)
+            else:
+                with archive_path.open('wb') as output:
+                    subprocess.run([*ssh,f'tar -czf - -C {remote} .'],stdout=output,check=True)
             with tarfile.open(archive_path,'r:gz') as archive:
                 for member in archive:
                     if member.isdir():
@@ -117,6 +145,8 @@ def main():
                 if downloaded.resolve() not in file.parents or hashlib.sha256(file.read_bytes()).hexdigest()!=digest:
                     raise ValueError(f'Download verification failed: {name}')
             destination.parent.mkdir(parents=True,exist_ok=True)
+            if ROOT.resolve() not in downloaded.resolve().parents or ROOT.resolve() not in destination.resolve().parents:
+                raise ValueError('Transfer promotion must stay inside the project')
             shutil.move(str(downloaded),str(destination))
             print(f'Downloaded and verified {len(hashes)} files: {destination}')
         return
