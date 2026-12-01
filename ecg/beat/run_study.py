@@ -167,7 +167,7 @@ def main(study='consistency'):
     parser.add_argument('--num-workers',type=int,default=0,help='Use 2 on the GPU server or Colab')
     if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl', 'noise','sam','curve','confidence','experts','mix','pool'):
         parser.add_argument('--validation-fold',type=int,choices=(8,) if study in ('balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool') else (8,9),default=8)
-    if study in ('rank','ema','combo'):
+    if study in ('rank','ema','combo','noise','pool'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     if study=='ema':
         parser.add_argument('--decay-study',action='store_true')
@@ -196,7 +196,7 @@ def main(study='consistency'):
         device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu',
         threads=4,workers=args.num_workers,data_dir=str(args.data_dir),cache_dir=str(args.cache_dir),
         qrs_sha256=hashlib.sha256((args.cache_dir/PEAK_FILE).read_bytes()).hexdigest())
-    if study in ('rank','ema','balance','head','context','combo','alias','depth'):
+    if study in ('rank','ema','balance','head','context','combo','alias','depth','noise','pool'):
         environment['seed']=seed
     if study in ('depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool'):
         environment['precision']=PRECISION.copy()
@@ -253,7 +253,7 @@ def main(study='consistency'):
         subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'check.py'),
             '--checkpoint',str(checkpoint),'--data-dir',str(args.data_dir),'--cache-dir',str(args.cache_dir),
             '--output-dir',str(args.output_dir/(stem+'_alignment'))],check=True,cwd=ROOT)
-    seed_args=['--seed',str(seed)] if study in ('rank','ema','combo') else []
+    seed_args=['--seed',str(seed)] if study in ('rank','ema','combo','noise','pool') else []
     if decay_study:
         seed_args.append('--decay-study')
     subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'summarize.py'),

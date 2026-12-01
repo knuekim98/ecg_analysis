@@ -386,7 +386,7 @@ def main(study='consistency'):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--checkpoint-dir',type=Path,default=checkpoint_dir(study))
     parser.add_argument('--data-dir',type=Path,default=ROOT/'data/ptb-xl/1.0.3')
-    if study in ('rank','ema','combo'):
+    if study in ('rank','ema','combo','noise','pool'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     if study=='ema':
         parser.add_argument('--decay-study',action='store_true')

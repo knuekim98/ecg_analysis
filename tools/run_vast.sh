@@ -29,12 +29,14 @@ case "${2:-pretrain}" in
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;
     noise) study=signal_noise ;;
+    noise-repro) study=signal_noise; run_script=repeat.py ;;
     sam) study=sharpness ;;
     curve) study=data_scaling ;;
     confidence) study=annotation_weighting ;;
     experts) study=morphology_experts ;;
     mix) study=representation_mixup ;;
     pool) study=pooling_shrinkage ;;
+    pool-repro) study=pooling_shrinkage; run_script=repeat.py ;;
     external) study=external_pretraining ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac

@@ -35,9 +35,16 @@ def download_sftp(remote, destination, host, port, user, identity=None):
             raise RuntimeError(stderr.read().decode('utf-8',errors='replace'))
         with client.open_sftp() as sftp:
             sftp.get_channel().settimeout(60)
-            with tqdm(total=sftp.stat(packed).st_size,unit='B',unit_scale=True,desc='Downloading results',mininterval=1) as progress:
-                sftp.get(packed,str(destination),prefetch=False,
-                         callback=lambda done,total:progress.update(done-progress.n))
+            total=sftp.stat(packed).st_size
+            with tqdm(total=total,unit='B',unit_scale=True,desc='Downloading results',mininterval=1) as progress:
+                # readv works with old Paramiko too. Bound each prefetch batch to
+                # 32 protocol-sized requests instead of queueing the entire file.
+                with sftp.open(packed,'rb') as source, destination.open('wb') as target:
+                    for start in range(0,total,32*32768):
+                        blocks=[(i,min(32768,total-i)) for i in range(start,min(start+32*32768,total),32768)]
+                        for chunk in source.readv(blocks):
+                            target.write(chunk)
+                            progress.update(len(chunk))
     finally:
         client.close()
 
@@ -64,7 +71,7 @@ def main():
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
     parser.add_argument('--sftp',action='store_true',help='Fetch one archive using installed paramiko; retain SHA-256 checks')
     parser.add_argument('--run-dir',help='Status/fetch an explicit remote result folder instead of the latest receipt')
-    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup','balance','head','context','combo','combo-repro','alias','depth','select','select-repro','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool','external'), default='pretrain')
+    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup','balance','head','context','combo','combo-repro','alias','depth','select','select-repro','hz','asl','ssl','noise','noise-repro','sam','curve','confidence','experts','mix','pool','pool-repro','external'), default='pretrain')
     parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant/rank/EMA: internal 8 or confirmation 9')
     parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
     parser.add_argument('--reference-dir', help='Existing remote seed42 bundle for a reproduction study')
@@ -73,8 +80,8 @@ def main():
         parser.error('--sftp is only for --action fetch')
     if args.run_dir and args.action=='run':
         parser.error('--run-dir is only for status/fetch')
-    if args.action=='run' and args.study in ('rank-repro','ema-repro','combo-repro'):
-        group={'rank-repro':'ranking_loss','ema-repro':'weight_averaging','combo-repro':'residual_ema'}[args.study]
+    if args.action=='run' and args.study in ('rank-repro','ema-repro','combo-repro','noise-repro','pool-repro'):
+        group={'rank-repro':'ranking_loss','ema-repro':'weight_averaging','combo-repro':'residual_ema','noise-repro':'signal_noise','pool-repro':'pooling_shrinkage'}[args.study]
         if not args.reference_dir or not re.fullmatch('/workspace/ecg_checkpoints/active/'+group+r'/[0-9]{8}T[0-9]{6}Z',args.reference_dir):
             parser.error(f'{args.study} requires an existing remote {group} --reference-dir')
     elif args.reference_dir:
@@ -186,7 +193,7 @@ def main():
     if result.stderr: print(result.stderr,flush=True)
     result.check_returncode()
     remote = next(line.removeprefix('ECG_RUN_DIR=') for line in result.stdout.splitlines() if line.startswith('ECG_RUN_DIR='))
-    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=7 if args.study in ('select','select-repro') else None if args.study=='ema-followup' else args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro','balance','head','context','combo','combo-repro','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool','external') else 9),indent=2))
+    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=7 if args.study in ('select','select-repro') else None if args.study=='ema-followup' else args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro','balance','head','context','combo','combo-repro','alias','depth','hz','asl','ssl','noise','noise-repro','sam','curve','confidence','experts','mix','pool','pool-repro','external') else 9),indent=2))
     print('Remote launch finished. Follow the log and result path printed above.', flush=True)
 
 
