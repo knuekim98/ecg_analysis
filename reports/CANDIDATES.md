@@ -10,7 +10,7 @@
 | 작은 신호, 후순위 | Ranking loss .1, 정량 특징 MLP | Ranking 3-seed AP 방향은 일관적이나 AUROC·robustness 미확정. 정량 특징은 내부 개선 후 fold-9 차이 불확실. 즉시 grid하지 않되 보조 후보로 보존 |
 | 현재 구현의 추가 가치 작음 | 평균/중앙값 파형 보조 | AUROC 차이 거의 0, AP/robustness 불확실, 비용 증가. 모든 template 방법이 무효라는 뜻은 아님 |
 | 현재 구현에서 손실 확인 | Temporal multi-scale, coarse readout, masked waveform 초기화, 조합 가중 BCE | 특정 class 또는 전체/offset 성능 손실, 이득 대비 비용·tradeoff 불리. 구조/목적을 바꾸는 새 근거 없이 그대로 조합하지 않음 |
-| 새 정보 가설, 미평가 | 확장 P/T 문맥 | 일부 누락은 확인됐지만 오류와의 단순 관계 없음. 같은 용량 padded 대조로 추가 정보를 검증 |
+| 현재 구현에서 손실 확인 | 실제 1.2초 확장 문맥 | 같은 용량 padded보다 AUROC −.003009, 최악 offset −.002459이고 두 구간 모두 음수. 원래 0.8초보다도 낮음. 길이 grid 보류. Padded−anchor의 작은 양의 신호는 미확정 |
 
 근거: [연구 요약](RESEARCH_SUMMARY.md), [EMA](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md), [residual](../experiments/active/nonlinear_readout/RESULTS.md). 후보 채택을 위해 항상 AUROC 구간 하한 >0만 요구하는 이진 선별은 사용하지 않는다. 확정 주장에는 강한 근거가 필요하지만, 조합 탐색에는 효과 방향·구간·AP·안정성·비용이 합리적인 유망 후보도 포함한다.
 
