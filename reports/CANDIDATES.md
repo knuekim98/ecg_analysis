@@ -33,6 +33,7 @@
 | 현재 구현에서 손실 확인 | 주석 확신도 가중 .5 | 원BCE 대비 AUROC −.002872/AP −.005890/worst −.002587, 구간 음수. Class-mean 대비 primary −.001425는 구간0 포함하나 HYP도 손실. 가중 grid·조합 중단 |
 | Class tradeoff 불리, 후순위 | Post-pooling mixup .4 | AUROC −.000749/AP +.000499/worst +.000060은 구간0 포함. HYP −.006967의 구간 음수, 약1.31배 학습시간. Fmax상승만으로 채택하지 않고 grid·조합 보류 |
 | 현재 추가 가치 작음 | 원500 Hz의 추가 대역 | 같은250 Hz encoder의 high−low AUROC −.000131/AP −.000362, 구간0 포함. 대역 grid 중단. 두250 Hz 경로와 기존100 Hz의 차이는 전처리·구조가 얽힌 미확인 후속 신호 |
+| 현재폭의 이득없음·robustness 손실 | 원100 Hz parameter-matched 폭확대 | AUROC−.002302/AP−.002119 구간0포함, 다섯class AUROC점음수. Worst−.002567의구간음수. 같은parameter예산의보간250Hz보다낮지만순수격자효과의증명은아님. Widthgrid중단 |
 
 근거: [연구 요약](RESEARCH_SUMMARY.md), [EMA](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md), [residual](../experiments/active/nonlinear_readout/RESULTS.md). 후보 채택을 위해 항상 AUROC 구간 하한 >0만 요구하는 이진 선별은 사용하지 않는다. 확정 주장에는 강한 근거가 필요하지만, 조합 탐색에는 효과 방향·구간·AP·안정성·비용이 합리적인 유망 후보도 포함한다.
 

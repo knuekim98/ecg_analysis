@@ -14,7 +14,8 @@ from ecg.beat.check_alignment import predict
 from ecg.beat.analysis import paired_deltas, robustness_bootstrap
 from ecg.beat.evaluate import score_predictions
 from experiments.active.encoder_depth.model import configure_precision
-from experiments.active.global_architectures.analyze import read_prediction, ANCHOR
+from experiments.active.global_architectures.analyze import read_prediction, ANCHOR, load_checkpoint
+from experiments.active.global_architectures.data import verify_normalization
 from experiments.active.normalization_context.model import MODELS, PROTOCOL, NormalizationModel, InputTransform
 from experiments.active.normalization_context.run import TRAINING
 
@@ -29,23 +30,27 @@ def main():
     torch.set_num_threads(4)
     configure_precision()
     loaders, classes, manifest = build_dataloaders(ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache', validation_fold=8)
+    normalization = json.loads((folder/'native_validation/run.json').read_text())['normalization']
+    verify_normalization(loaders['train'].dataset.normalization, normalization)
+    for loader in loaders.values():
+        loader.dataset.normalization = normalization
     dataset = loaders['val'].dataset
     frame, y = dataset.frame, dataset.labels
     predictions, shifted, checks, states = {}, {}, [], {}
     rows = []
     for name in MODELS:
         path = folder/(name+'.pt')
-        state = torch.load(path, map_location='cpu', weights_only=True)
         run = json.loads((folder/(name+'_validation')/'run.json').read_text())
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if run['checkpoint_sha256'] != digest:
+            raise ValueError('Checkpoint digest differs')
+        state = load_checkpoint(path)
         if state['protocol'] != PROTOCOL or state['training'] != TRAINING or state['classes'] != CLASSES or state['model_name'] != name:
             raise ValueError('Wrong normalization protocol')
         if state['normalization'] != dataset.normalization or state['qrs_manifest'] != manifest:
             raise ValueError('Wrong preprocessing or QRS')
         if hashlib.sha256((ROOT/'data/cache'/PEAK_FILE).read_bytes()).hexdigest() != state['qrs_cache_sha256']:
             raise ValueError('QRS hash differs')
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if run['checkpoint_sha256'] != digest:
-            raise ValueError('Checkpoint digest differs')
         if state['best_epoch'] != int(np.argmin([h['val_loss'] for h in state['history']]))+1:
             raise ValueError('Wrong checkpoint selection')
         model = NormalizationModel(name).eval()
@@ -65,7 +70,7 @@ def main():
                          training_seconds=state['training_seconds'], **score_predictions(y, saved)))
     if len({s['initial_state_sha256'] for s in states.values()}) != 1:
         raise ValueError('Unmatched initial tensors')
-    anchor = torch.load(ANCHOR.with_name(ANCHOR.name.removesuffix('_validation')+'.pt'), map_location='cpu', weights_only=True)
+    anchor = load_checkpoint(ANCHOR.with_name(ANCHOR.name.removesuffix('_validation')+'.pt'))
     if anchor['initial_state_sha256'] != states['native']['initial_state_sha256']:
         raise ValueError('Native initialization differs from original A')
     anchor_info = dict(history_equal=anchor['history'] == states['native']['history'],

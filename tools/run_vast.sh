@@ -30,6 +30,7 @@ case "${2:-pretrain}" in
     grid) study=sampling_grid ;;
     global) study=global_architectures ;;
     norm) study=normalization_context ;;
+    recurrent) study=recurrent_replication ;;
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;
     wander) study=baseline_wander ;;
@@ -57,6 +58,10 @@ fi
 if [[ "$study" == external_adaptation ]]; then
     [[ "$validation_fold" == 8 && "$reference_dir" =~ ^/workspace/ecg_checkpoints/active/external_pretraining/[0-9]{8}T[0-9]{6}Z$ ]] || exit 2
     test -f "$reference_dir/run.json"
+fi
+if [[ "$study" == recurrent_replication ]]; then
+    [[ "$validation_fold" == 8 && "$reference_dir" =~ ^/workspace/ecg_checkpoints/active/global_architectures/[0-9]{8}T[0-9]{6}Z$ ]] || exit 2
+    test -f "$reference_dir/selected_by_bce.csv"
 fi
 mkdir -p "/workspace/ecg_checkpoints/active/$study"
 # Keep the same lock in the detached training process, preventing duplicate jobs.
@@ -97,7 +102,7 @@ nohup bash -c '
     fold_args=()
     if [[ "$3" == quantitative_features || "$3" == ranking_loss || "$3" == weight_averaging ]]; then fold_args=(--validation-fold "$4"); fi
     if [[ "$5" == repeat.py ]]; then fold_args=(--reference-dir "$6"); fi
-    if [[ "$3" == external_adaptation ]]; then fold_args=(--reference-dir "$6"); fi
+    if [[ "$3" == external_adaptation || "$3" == recurrent_replication ]]; then fold_args=(--reference-dir "$6"); fi
     if [[ "$5" == followup.py ]]; then fold_args=(); fi
     script="$5"
     if [[ "$5" == repeat_selection.py ]]; then script=repeat.py; fi

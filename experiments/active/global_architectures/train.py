@@ -52,8 +52,8 @@ def export_predictions(path, frame, y, p):
     result.to_csv(path, index_label='ecg_id')
 
 
-def fit(name, lr, loaders, cohort, frame, output, device):
-    seed_everything(42)
+def fit(name, lr, loaders, cohort, frame, output, device, seed=42):
+    seed_everything(seed)
     configure_precision()
     torch.use_deterministic_algorithms(True)
     model = make_model(name)
@@ -62,7 +62,7 @@ def fit(name, lr, loaders, cohort, frame, output, device):
     head_hash = state_hash(model, 'head.') if name in ('cnn', 'bigru') else None
     model.to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=TRAINING['weight_decay'])
-    stem = arm_name(name, lr)
+    stem = arm_name(name, lr, seed)
     checkpoint = output / (stem + '.pt')
     if checkpoint.exists():
         raise FileExistsError(checkpoint)
@@ -98,8 +98,8 @@ def fit(name, lr, loaders, cohort, frame, output, device):
         torch.cuda.synchronize()
     elapsed = time.perf_counter() - started
     model.load_state_dict(best_state)
-    info = dict(protocol=PROTOCOL, family='global_architectures', model_name=name, seed=42,
-                classes=CLASSES, validation_split='fold8', **cohort, training=TRAINING, learning_rate=lr,
+    info = dict(protocol=PROTOCOL, family='global_architectures', model_name=name, seed=seed,
+                classes=CLASSES, validation_split='fold8', **cohort, training={**TRAINING, 'seed':seed}, learning_rate=lr,
                 stft=STFT if name.startswith('stft') else None,
                 history=history, best_epoch=best_epoch, training_seconds=elapsed,
                 parameters=sum(p.numel() for p in model.parameters()), initial_state_sha256=initial,

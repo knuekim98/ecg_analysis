@@ -1,11 +1,14 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 import numpy as np
 import pandas as pd
 import torch
 from experiments.active.global_architectures.model import make_model, MODELS, STFTCNN
-from experiments.active.global_architectures.data import prepare, Waveforms, loaders
+from experiments.active.global_architectures.data import prepare, Waveforms, loaders, verify_normalization
 from experiments.active.global_architectures.train import state_hash
+from experiments.active.global_architectures.analyze import load_checkpoint
 
 
 class GlobalArchitectureChecks(unittest.TestCase):
@@ -22,11 +25,29 @@ class GlobalArchitectureChecks(unittest.TestCase):
                 logits = model(x)
                 self.assertEqual(logits.shape, (2, 5))
                 torch.nn.functional.binary_cross_entropy_with_logits(logits, torch.rand(2, 5)).backward()
-                self.assertTrue(all(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters()))
+                invalid = [key for key,p in model.named_parameters() if p.grad is None or not torch.isfinite(p.grad).all()]
+                self.assertFalse(invalid, f'Invalid gradients: {invalid}')
                 model.eval()
                 other = make_model(name).eval()
                 other.load_state_dict(model.state_dict())
                 torch.testing.assert_close(model(x), other(x), rtol=0, atol=0)
+
+    def test_local_checkpoint_and_ulp_rms_compatibility(self):
+        model = make_model('bigru')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'own_checkpoint.pt'
+            torch.save(dict(model=model.state_dict(), name='bigru', seed=42), path)
+            saved = load_checkpoint(path)
+            self.assertEqual(saved['seed'], 42)
+            copy = make_model('bigru')
+            copy.load_state_dict(saved['model'])
+            self.assertEqual(state_hash(model), state_hash(copy))
+        fitted = dict(method='train_rms_v1', fit_split='labeled_train_folds_1_to_7', scale_mv=.2330642199671367)
+        verify_normalization(fitted, dict(fitted, scale_mv=np.nextafter(fitted['scale_mv'], 0)))
+        with self.assertRaises(ValueError):
+            verify_normalization(fitted, dict(fitted, scale_mv=fitted['scale_mv']*1.001))
+        with self.assertRaises(ValueError):
+            verify_normalization(fitted, dict(fitted, fit_split='fold8'))
 
     def test_recurrent_control_shares_stem_head_and_similar_capacity(self):
         torch.manual_seed(42)

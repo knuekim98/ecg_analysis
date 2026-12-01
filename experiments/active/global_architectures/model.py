@@ -76,7 +76,7 @@ def make_model(name):
     raise ValueError(name)
 
 
-def arm_name(name, lr):
-    if name not in MODELS or lr not in LEARNING_RATES:
+def arm_name(name, lr, seed=42):
+    if name not in MODELS or lr not in LEARNING_RATES or seed not in (42, 43, 44):
         raise ValueError('Unregistered architecture or learning rate')
-    return f'global_{name}_lr{lr:g}_seed42'
+    return f'global_{name}_lr{lr:g}_seed{seed}'

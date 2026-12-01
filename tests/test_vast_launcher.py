@@ -14,6 +14,21 @@ from tools import start_vast
 
 
 class VastLauncherChecks(unittest.TestCase):
+    def test_recurrent_dispatch_requires_fixed_global_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'tools').mkdir()
+            (root/'tools/run_vast.sh').write_text('#!/bin/bash\n')
+            output='ECG_RUN_DIR=/workspace/ecg_checkpoints/active/recurrent_replication/20261201T000000Z\n'
+            reference='/workspace/ecg_checkpoints/active/global_architectures/20261201T085639Z'
+            with patch.object(start_vast,'ROOT',root),patch('sys.argv',['start','--port','2222','--study','recurrent',
+                 '--remote-data-dir','/workspace/ecg_data/existing','--reference-dir',reference]), \
+                 patch.object(start_vast.subprocess,'check_output',return_value='a'*40), \
+                 patch.object(start_vast.subprocess,'run',return_value=subprocess.CompletedProcess([],0,output,'')) as run:
+                start_vast.main()
+            self.assertIn(reference,run.call_args.args[0][-1])
+            receipt=json.loads((root/'outputs/_transfer/vast_last_run.json').read_text())
+            self.assertEqual((receipt['study'],receipt['validation_fold']),('recurrent',8))
+
     def test_global_architecture_dispatch_is_internal8(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'tools').mkdir()

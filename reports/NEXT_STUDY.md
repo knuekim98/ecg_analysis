@@ -30,7 +30,8 @@
 2. 전체10초 ECG의 CNN+pooling 대 CNN+BiGRU를 구현·학습·단독 평가한다. Beat window/QRS 의존을 없애고 순서 모델링의 기여를 같은 CNN 앞단 대조로 분리한다. 사전 지정 소수 LR만 허용하며 새 구조를 한 LR의 실패로 폐기하지 않는다.
 3. 같은100 Hz 원신호의 고정STFT를 입력하는 작은2D CNN을 독립 평가한다. Lead는 입력채널, 주파수×시간은2D축이다. 파워표현의 위상/부호 손실을 명시하며 복소표현은 필요시 별도 단독 대조한다. CWT/FFT 설정 대규모grid와 raster ECG 이미지는 이번 범위에서 제외한다.
 4. [기록별 BN 기여/기저선 직선 추세](../experiments/active/normalization_context/README.md): train-only beat수/BN 표본 구성을 확인한 뒤 native/uniform-formula/record-weighted/detrend의4개 독립 조건을 실행하기로 결정했다. BN 질문은record−uniform, 기저선 질문은detrend−native이며 둘을결합하지않는다. 기존 유망후보의 추가seed와 조합보다 미탐색 방향 평가를 우선한다.
-5. 단독 지표·class별 오류·공통 신호스트레스·비용과 불확실성을 정리해 독립 단계의 종료 결정을 남긴다. 전체ECG 모델에 적용되지 않는 QRS-offset을 개선으로 계산하지 않는다. 신규 fold9/10은 사용하지 않는다.
+5. 초기전체ECG8fit의BiGRU−CNN AUROC+.004233의환자구간이양수여서 [고정3-seed확인](../experiments/active/recurrent_replication/README.md)을추가했다. LR.001을고정해새seeds43/44만4fit학습하며seed42는재사용한다. A보다낮은단독성능과이질적계열의가능성을구분하며ensemble을계산하지않는다.
+6. 단독 지표·class별 오류·공통 신호스트레스·비용과 불확실성을 정리해 독립 단계의 종료 결정을 남긴다. 전체ECG 모델에 적용되지 않는 QRS-offset을 개선으로 계산하지 않는다. 신규 fold9/10은 사용하지 않는다.
 
 이후 위 독립 실험 결과와 비용을 보고 남은 미탐색 방향을 결정한다. Gaussian .02의 3-seed는 구현만 준비했고 보류했다. 연구 구상의 모든 항목을 의무적으로 실행하거나 현재 결과에 맞춰 큰 grid를 만들지 않는다. 외부 source의 공개 cohort 확인과 개별 환자 중복 검증을 혼동하지 않는다.
 

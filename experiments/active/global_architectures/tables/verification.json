@@ -1,0 +1,94 @@
+{
+  "protocol": "global_architectures_internal8_v1",
+  "checks": [
+    {
+      "arm": "global_cnn_lr0.0003_seed42",
+      "checkpoint_sha256": "b9f8d9a2dca98b3dda296d4e16cd5b4ec96d97975d4322884a567c9c73150746",
+      "cpu_max_probability_error": 8.616960907037452e-07
+    },
+    {
+      "arm": "global_cnn_lr0.001_seed42",
+      "checkpoint_sha256": "edcd531dd5a0eb522d503d127b1747d6578b8e1140ded9159252ab9aab49a70e",
+      "cpu_max_probability_error": 6.554064178598829e-07
+    },
+    {
+      "arm": "global_bigru_lr0.0003_seed42",
+      "checkpoint_sha256": "52b20112d368d25b7187e7c8e852cb88e86b555da587ecc69d1b49e31c0eebe6",
+      "cpu_max_probability_error": 3.996745223999731e-06
+    },
+    {
+      "arm": "global_bigru_lr0.001_seed42",
+      "checkpoint_sha256": "95f11f17ab8814d8efa0c9f1224d20e3b1f1f75f078727f779038628ef2a0138",
+      "cpu_max_probability_error": 3.3076301574341826e-06
+    },
+    {
+      "arm": "global_stft-power_lr0.0003_seed42",
+      "checkpoint_sha256": "2a38635e836f0bdde2018d8ae609be2b80a876a38d04d329e6e28a5f21e489ac",
+      "cpu_max_probability_error": 7.138374328308217e-07
+    },
+    {
+      "arm": "global_stft-power_lr0.001_seed42",
+      "checkpoint_sha256": "d5bcaa6ef46c0183e6340e2bcfd34c6877677ad4ca132832944ac498e073f98c",
+      "cpu_max_probability_error": 7.712630462619607e-07
+    },
+    {
+      "arm": "global_stft-complex_lr0.0003_seed42",
+      "checkpoint_sha256": "1a2b9f32da8e116b684e7540b0dedb736a4871d132f1c0241a724a883e9b9d78",
+      "cpu_max_probability_error": 7.766284180199534e-07
+    },
+    {
+      "arm": "global_stft-complex_lr0.001_seed42",
+      "checkpoint_sha256": "633b16ef57615abd11f354010af65b5ad7f57375781ca62fc68f7baae8ac131f",
+      "cpu_max_probability_error": 6.697860717719273e-07
+    }
+  ],
+  "cohort": {
+    "normalization": {
+      "method": "train_rms_v1",
+      "scale_mv": 0.23306421996713667,
+      "fit_split": "labeled_train_folds_1_to_7"
+    },
+    "raw_manifest": {
+      "schema": "raw_mv_v1",
+      "units": "mV",
+      "leads": [
+        "I",
+        "II",
+        "III",
+        "AVR",
+        "AVL",
+        "AVF",
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "sampling_rate": 100,
+      "dtype": "float32",
+      "shape": [
+        21799,
+        12,
+        1000
+      ],
+      "record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+    },
+    "train_records_sha256": "6ad4e34665b37fb39109ca48298817f95ffd94b5cdd01a4853b3ea160cea3724",
+    "validation_records_sha256": "c08e51ce1f189194efe56ab22c1c306c518976d19abb409449e263d0b8bec42e",
+    "n_train": 14955,
+    "n_validation": 2129,
+    "train_folds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation_fold": 8
+  },
+  "reference": "checkpoints\\active\\pooling_shrinkage\\20261201T062423Z\\pool_beat-pool-control_qrs-v1_seed42_validation",
+  "ensemble_computed": false
+}

@@ -1,6 +1,7 @@
 """Replay every standalone model and compare predeclared, BCE-selected arms."""
 import argparse
 import hashlib
+import inspect
 import json
 from pathlib import Path
 import sys
@@ -17,6 +18,12 @@ from experiments.active.global_architectures.model import MODELS, LEARNING_RATES
 from experiments.active.global_architectures.train import TRAINING, predict
 
 ANCHOR = ROOT / 'checkpoints/active/pooling_shrinkage/20261201T062423Z/pool_beat-pool-control_qrs-v1_seed42_validation'
+
+
+def load_checkpoint(path):
+    """Own fetched/hash-verified checkpoints; also support the local PyTorch 1.12 CPU env."""
+    options = {'weights_only':True} if 'weights_only' in inspect.signature(torch.load).parameters else {}
+    return torch.load(path, map_location='cpu', **options)
 
 
 def read_prediction(path, frame, y):
@@ -38,7 +45,8 @@ def main():
     parser.add_argument('--checkpoint-dir', type=Path, required=True)
     args = parser.parse_args()
     folder = args.checkpoint_dir.resolve()
-    datasets, frame, y, cohort = prepare(ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache')
+    environment = json.loads((folder/'environment.json').read_text())
+    datasets, frame, y, cohort = prepare(ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache', environment['normalization'])
     out = ROOT/'outputs/active/global_architectures'/folder.name
     out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
@@ -49,16 +57,16 @@ def main():
         for lr in LEARNING_RATES:
             arm = arm_name(name, lr)
             checkpoint = folder/(arm+'.pt')
-            state = torch.load(checkpoint, map_location='cpu', weights_only=True)
             run = json.loads((folder/(arm+'_validation')/'run.json').read_text())
+            digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+            if run['checkpoint_sha256'] != digest:
+                raise ValueError('Checkpoint digest differs')
+            state = load_checkpoint(checkpoint)
             if state['protocol'] != PROTOCOL or state['training'] != TRAINING or state['model_name'] != name or state['learning_rate'] != lr:
                 raise ValueError('Unexpected architecture/training recipe')
             for key, value in cohort.items():
                 if state[key] != value or run[key] != value:
                     raise ValueError('Cohort/preprocessing mismatch: '+key)
-            digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
-            if run['checkpoint_sha256'] != digest:
-                raise ValueError('Checkpoint digest differs')
             losses = np.array([h['val_loss'] for h in state['history']])
             if state['best_epoch'] != int(losses.argmin())+1:
                 raise ValueError('Checkpoint was not selected by minimum BCE')
