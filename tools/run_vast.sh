@@ -22,6 +22,7 @@ case "${2:-pretrain}" in
     combo) study=residual_ema ;;
     combo-repro) study=residual_ema; run_script=repeat.py ;;
     alias) study=anti_alias ;;
+    depth) study=encoder_depth ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"
