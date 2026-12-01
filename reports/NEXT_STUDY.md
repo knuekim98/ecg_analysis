@@ -1,5 +1,7 @@
 # 확정 후보로 진행할 제한된 결합 단계
 
+**진행 중인 최신 계획:** 2026-12-01 사용자 승인으로 [최종 ensemble 선정](../experiments/active/ensemble_selection/README.md)을goal로실행한다. OOF1–8/분리된fold9 확인/고정후all1–9 최종학습을수행한다. 아래의250 Hz×EMA 구조조합계획은이번승인으로철회하며factorial도실행하지않는다. 단순평균·확률/logit·학습가중치·regularized stacking을비교해충분한근거가모이면최종확정한다. 직전후보목록은그대로보존하고예측분석의상보성신호로detrend가OOF대상에추가됐다.
+
 2026-12-01. **독립 방향 평가와 후보 확정을 완료했다.** [최신 결과](../experiments/active/candidate_finalization/RESULTS.md)는 신규21개 학습 궤적/33개 모델, fold8/3-seed 분석이다. 아래는 다음 단계의 계획이며 이번 과제에서 새 앙상블·모델 조합·fold9/10은 실행하지 않았다. 과거 개별 실험과 제외 근거는 [연구 요약](RESEARCH_SUMMARY.md), [후보 장부](CANDIDATES.md), [연구 계획](RESEARCH_PLAN.md)에 보존했다.
 
 ## 고정한 입력 목록

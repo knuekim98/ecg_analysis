@@ -1,6 +1,10 @@
 # 5-superclass 성능 향상을 위한 연구 구상
 
-## 현재 단계: 후보 확정 완료, 제한된 결합 준비
+## 현재 goal: 최종 recipe / ensemble 확정
+
+2026-12-01 사용자 승인으로 [앙상블 선정 설계](../experiments/active/ensemble_selection/README.md)를 시작했다. Fold1–9 개발 범위에서 결합 방식·상보성·비용을 충분히 확인하고 최종weights/추론/보고서를 고정한다. **Factorial 및250 Hz×EMA의추가구조결합은진행하지않는다.** 검증된fold8 예측을넓게검토한뒤 EMA/BiGRU/grid/detrend를선정했다. 8-fold OOF1–8의32fit과holdout9 확인용12fit을고정epoch로실행한다. Holdout9는checkpoint나meta가중치선택전에보지않고, 최종설정고정후all1–9 학습본을별도로만든다. Test10은미사용이다. 아래는직전단독후보확정기록이다.
+
+## 완료한 단독 후보 확정
 
 2026-12-01 [후보 확정](../experiments/active/candidate_finalization/RESULTS.md)을 완료했다. 신규21개 궤적,33개 checkpoint를 동일 FP32/3-seed에서 점검하고 원격 종료·파일SHA·CPU 전체 재추론·통계를 확인했다. 원 A 기준을 보존하고 **EMA .99, 100→250 Hz 입력 경로, CNN–BiGRU dropout .2**를 첫 결합 단계의 주 후보로 확정했다. Gaussian .02mV, 선형 추세 제거, GELU residual, 기저선 .02mV는 설정을 고정한 예비 후보다. BiGRU .4는 세 seed 손실로 제외했다. 선형 추세 제거의 평균 STTC 손실 −.002495는 사전 −.003 guard를 넘지 않지만 tradeoff 때문에 예비로 분류했다. 적격 판정과 사후 자원 우선순위를 구분한다.
 

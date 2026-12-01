@@ -1,0 +1,25 @@
+{
+  "stage": "development8_screen_not_independent",
+  "families": [
+    "ema",
+    "bigru",
+    "grid",
+    "detrend"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "rule": "EMA/BiGRU plus at most two eligible probability-pair gains ranked by AUROC",
+  "predeclared_minimum_pair_delta_auroc": 0.0005,
+  "test_used": false,
+  "fixed_epochs": {
+    "ema": 23,
+    "bigru": 9,
+    "grid": 19,
+    "detrend": 19
+  },
+  "base_reference_epochs": 18,
+  "epoch_policy": "previous_independent_3seed_median_best_epoch_fixed_before_OOF_and_fold9"
+}

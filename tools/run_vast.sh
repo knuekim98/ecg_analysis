@@ -32,6 +32,7 @@ case "${2:-pretrain}" in
     norm) study=normalization_context ;;
     recurrent) study=recurrent_replication ;;
     finalize) study=candidate_finalization ;;
+    ensemble) study=ensemble_selection ;;
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;
     wander) study=baseline_wander ;;

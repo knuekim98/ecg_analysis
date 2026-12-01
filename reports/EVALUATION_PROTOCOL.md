@@ -2,6 +2,8 @@
 
 2026-12-01 검토. 이번 자율 연구에서는 fold 10을 사용하지 않는다.
 
+**최신 승인:** [ensemble 선정](../experiments/active/ensemble_selection/README.md)은fold1–9를개발에사용한다. OOF1–8로meta모델을선택하고고정epoch의train1–8 모델로fold9를확인한다. 마지막에recipe를고정해all1–9 최종학습본을만들되, 이weights의성능으로이전fold9점수를표기하지않는다. 비교용train1–8 weights와all1–9 최종weights를모두보존한다. 아래의공식8/1/1 문헌비교경로와추가학습자료를사용한최종경로는별도로보고한다. 이번goal에는test10 평가가포함되지않는다.
+
 과거 baseline 개발 대화에서는 test 지표를 이미 참고한 이력이 있다. 이후 사용자의 결정에 따라 후속 연구를 validation 중심으로 전환했다. 따라서 최종 결과는 **고정한 recipe의 사전 지정 fold-10 평가**로 표현하고, 전체 프로젝트에서 한 번도 보지 않은 완전한 blind holdout이라고 과장하지 않는다. 외부 데이터 평가가 가능하면 일반화 근거를 별도로 보강한다.
 
 ## 문헌과 같은 비교의 기준
