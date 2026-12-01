@@ -17,6 +17,8 @@ Train1–7/validation8, seed42, 같은 epoch별 훈련 ID 순서, unweighted BCE
 
 저장 artifact는 변경된 마지막block/norm/head/scaler와 공식 원encoderSHA를 포함한다. 복원하려면 [공식 고정 encoder](../external_pretraining/vendor/ORIGIN.md)가 필요하며 원85M weights를 실험별로 중복 저장하지 않는다. 비상업 연구 라이선스를 그대로 따른다. Encoder 전체CPU 재추론은 처음4기록, 전체 validation head replay는 별도 구분한다.
 
+로컬 float64 affine head 대 원격float32 확률 오차 허용치는 기존 CPU검사와 같은2e-5로 사전 고정한다. Exported float32 CSV에서 지표를 다시 계산하며, threshold의 소수 직렬화만1e-7/나머지 지표1e-9 허용치를 사용한다.
+
 ```powershell
 python tools/start_vast.py --study adapt --reference-dir /workspace/ecg_checkpoints/active/external_pretraining/20261201T064214Z
 python tools/start_vast.py --action fetch

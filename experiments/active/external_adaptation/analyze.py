@@ -36,9 +36,10 @@ def analyze(folder):
         if h.shape!=(len(ids),768) or not np.isfinite(h).all() or not np.array_equal(pred.index,ids) or not np.array_equal(pred[['true_'+c for c in CLASSES]],y):
             raise ValueError('Validation feature/cohort mismatch')
         p=pred[['p_'+c for c in CLASSES]].to_numpy();error=float(np.max(np.abs(head_probabilities(h,saved['state'])-p)))
-        if error>2e-6:raise ValueError('Full validation head replay failed')
+        if error>2e-5:raise ValueError('Full validation head replay failed')
         # Metrics are recomputed from the exported float32 probabilities, preserving their ties.
-        for key,value in score_predictions(y,p).items():np.testing.assert_allclose(value,table.loc[name,key],atol=1e-9,rtol=1e-9)
+        for key,value in score_predictions(y,p).items():
+            np.testing.assert_allclose(value,table.loc[name,key],atol=1e-7 if key=='fmax_threshold' else 1e-9,rtol=1e-9)
         history=pd.DataFrame(saved['history'])
         axes[0].plot(history.epoch,history.val_bce,label=name);axes[1].plot(history.epoch,history.train_bce,label=name)
         checks.append(dict(model=name,max_head_probability_error=error,full_encoder_replay=False,remote_cpu_encoder_records=check['cpu_records']))
