@@ -12,6 +12,17 @@ def read_json(path):
 
 
 def build_index():
+    candidate_audits = {}
+    for path in (ROOT/'checkpoints/active/candidate_finalization').glob('*/study.json'):
+        study = read_json(path)
+        if study.get('completed_new_fits') != 21 or len(study['entries']) != 33:
+            raise ValueError(f'Incomplete candidate study: {path}')
+        for entry in study['entries']:
+            audit_path = path.parent/entry['audit']/'audit.json'
+            audit = read_json(audit_path)
+            if audit['checkpoint_sha256'] != entry['checkpoint_sha256'] or audit['seed'] != entry['seed'] or audit['arm'] != entry['arm']:
+                raise ValueError(f'Candidate audit mismatch: {audit_path}')
+            candidate_audits[path.parent/entry['checkpoint']] = (audit, audit_path)
     baseline = {}
     for cohort in ('record_zscore', 'train_rms'):
         path = ROOT / 'outputs/reference/baselines' / cohort / 'summary.json'
@@ -26,7 +37,20 @@ def build_index():
                    fmax='', worst_offset_auroc='', evidence='',
                    sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         run_path = path.with_name(path.stem + '_validation') / 'run.json'
-        if run_path.exists():
+        if path in candidate_audits:
+            audit, audit_path = candidate_audits[path]
+            if audit['checkpoint_sha256'] != row['sha256']:
+                raise ValueError(f'Candidate checkpoint differs: {path}')
+            clean = next(r for r in audit['metrics'] if r['condition'] == 'clean')
+            shifted = [r for r in audit['metrics'] if r['condition'].startswith('offset')]
+            row.update(model='candidate / '+audit['arm'],seed=audit['seed'],split='fold8',
+                       evidence=audit_path.relative_to(ROOT).as_posix(),
+                       **{k:clean[k] for k in ('macro_auroc','macro_ap','fmax')})
+            if shifted:
+                if {r['condition'] for r in shifted} != {'offset-40ms','offset-20ms','offset+0ms','offset+20ms','offset+40ms'}:
+                    raise ValueError(f'Incomplete candidate offset audit: {path}')
+                row['worst_offset_auroc'] = min(r['macro_auroc'] for r in shifted)
+        elif run_path.exists():
             run = read_json(run_path)
             row.update(model=run['model_name'], seed=run['seed'], split=run.get('validation_split','fold9'),
                        evidence=run_path.relative_to(ROOT).as_posix())
@@ -100,6 +124,7 @@ def build_index():
              'Blank metrics mean no comparable evidence was indexed. Archive controls remain useful evidence.', '',
              'External ST-MEM heads/adapted blocks require the pinned original encoder; their NPZ/PT files are not standalone full encoders. Their centered nine-second evaluation has no QRS-offset metric.', '',
              'Full-record CNN/BiGRU and STFT models do not use QRS tokens. Their blank offset score means not applicable, not zero degradation or a robustness win.', '',
+             'Candidate-finalization entries include reused references and exact A-control repetitions. They are audit records, not 33 independent improvements or 33 selected candidates; the frozen shortlist defines their roles.', '',
              '| Checkpoint | Split | Seed | AUROC | AP | Fmax | Worst offset AUROC | Evidence |',
              '| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |']
     for row in rows:

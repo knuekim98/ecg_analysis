@@ -101,8 +101,9 @@ def main():
     out.mkdir(parents=True,exist_ok=True)
     arrays,states,checks,conditions,rows={}, {}, [], [], []
     frame0,y0=None,None
-    for entry in entries:
+    for number,entry in enumerate(entries,1):
         arm,seed=entry['arm'],entry['seed']
+        print(f'CPU audit {number}/33: {arm} seed{seed}',flush=True)
         checkpoint=folder/entry['checkpoint']
         if hashlib.sha256(checkpoint.read_bytes()).hexdigest()!=entry['checkpoint_sha256']:
             raise ValueError('Checkpoint hash mismatch')
@@ -135,7 +136,8 @@ def main():
                 np.testing.assert_allclose(value,metric_record[key],rtol=0,atol=1e-7)
             conditions.append(dict(arm=arm,seed=seed,condition=condition,**metrics))
         rows.append(dict(arm=arm,seed=seed,reused=entry['reused'],best_epoch=state['best_epoch'],epochs=len(losses),
-                         training_seconds=state['training_seconds'],parameters=info['parameters'],**score_predictions(y,saved)))
+                         training_seconds=state['training_seconds'],parameters=info['parameters'],
+                         **dict(zip(METRICS[2:],vector(y,saved)[2:])),**score_predictions(y,saved)))
     baseline=[]
     for seed in SEEDS:
         base=states['base',seed]
@@ -156,6 +158,19 @@ def main():
         baseline.append(dict(seed=seed,weights_equal=equal,reference_sha256=pinned[BASE_REFERENCE.format(seed=seed)]))
     table=pd.DataFrame(rows)
     condition_table=pd.DataFrame(conditions)
+    overlap=[]
+    for seed in SEEDS:
+        reference=arrays['base',seed]
+        for arm in ('bigru','bigru_dropout'):
+            p=arrays[arm,seed]
+            for c,label in enumerate(CLASSES):
+                correct_a=(reference[:,c]>=.5)==y0[:,c]
+                correct_b=(p[:,c]>=.5)==y0[:,c]
+                overlap.append(dict(arm=arm,seed=seed,diagnostic=label,
+                    residual_correlation=float(np.corrcoef(reference[:,c]-y0[:,c],p[:,c]-y0[:,c])[0,1]),
+                    A_only_correct=int((correct_a & ~correct_b).sum()),
+                    candidate_only_correct=int((~correct_a & correct_b).sum()),
+                    both_wrong=int((~correct_a & ~correct_b).sum())))
     summary=table.groupby('arm')[['macro_auroc','macro_ap','fmax','parameters','training_seconds']].agg(['mean','std'])
     boots,changes=[],[]
     for candidate,control in CONTRASTS:
@@ -177,6 +192,7 @@ def main():
                                     recipe=recipe(states[arm,42]),evidence=[e for e in entries if e['arm']==arm]) for arm in selected},
                 excluded_from_first_combination=[a for a in ('ema','gelu','detrend','wander','noise','grid') if a not in selected])
     for name,data in (('per_seed.csv',table),('model_summary.csv',summary),('conditions.csv',condition_table),
+                       ('recurrent_error_overlap.csv',pd.DataFrame(overlap)),
                        ('mean_deltas.csv',changes),('bootstrap.csv',bootstrap)):
         data.to_csv(out/name,index=name=='model_summary.csv')
     (out/'verification.json').write_text(json.dumps(dict(protocol=PROTOCOL,checks=checks,baseline_reproduction=baseline),indent=2),encoding='utf-8')
