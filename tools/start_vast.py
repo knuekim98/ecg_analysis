@@ -63,6 +63,7 @@ def main():
     parser.add_argument('--identity', type=Path, default=config.get('identity'), help='Local private key; never uploaded')
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
     parser.add_argument('--sftp',action='store_true',help='Fetch one archive using installed paramiko; retain SHA-256 checks')
+    parser.add_argument('--run-dir',help='Status/fetch an explicit remote result folder instead of the latest receipt')
     parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup','balance','head','context','combo','combo-repro','alias','depth','select','select-repro','hz','asl','ssl'), default='pretrain')
     parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant/rank/EMA: internal 8 or confirmation 9')
     parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
@@ -70,6 +71,8 @@ def main():
     args = parser.parse_args()
     if args.sftp and args.action!='fetch':
         parser.error('--sftp is only for --action fetch')
+    if args.run_dir and args.action=='run':
+        parser.error('--run-dir is only for status/fetch')
     if args.action=='run' and args.study in ('rank-repro','ema-repro','combo-repro'):
         group={'rank-repro':'ranking_loss','ema-repro':'weight_averaging','combo-repro':'residual_ema'}[args.study]
         if not args.reference_dir or not re.fullmatch('/workspace/ecg_checkpoints/active/'+group+r'/[0-9]{8}T[0-9]{6}Z',args.reference_dir):
@@ -97,7 +100,7 @@ def main():
     staging.mkdir(parents=True, exist_ok=True)
     receipt = staging / 'vast_last_run.json'
     if args.action != 'run':
-        job = json.loads(receipt.read_text())
+        job = dict(remote_dir=args.run_dir,host=args.host,port=args.port) if args.run_dir else json.loads(receipt.read_text())
         if (job['host'],job['port']) != (args.host,args.port):
             raise ValueError('Receipt belongs to a different instance endpoint')
         remote = job['remote_dir']
