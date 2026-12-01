@@ -28,6 +28,9 @@ class EnsembleChecks(unittest.TestCase):
         rng=np.random.default_rng(12);y=rng.integers(0,2,(200,5));p=rng.random(y.shape)
         result=paired_interval(y,p,p,np.repeat(np.arange(100),2),repetitions=20)
         np.testing.assert_array_equal(result[['delta','ci95_low','ci95_high']],0.)
+        pairs=np.stack([p,p*.9],axis=1)
+        result=paired_interval(y,pairs,pairs,np.repeat(np.arange(100),2),repetitions=20)
+        np.testing.assert_array_equal(result[['delta','ci95_low','ci95_high']],0.)
 
     def test_deployment_batch_matches_training_preprocessing(self):
         import tempfile

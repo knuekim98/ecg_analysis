@@ -17,11 +17,14 @@ HERE=Path(__file__).resolve().parent
 def paired_interval(y,control,candidate,patients,repetitions=1000):
     _,group=np.unique(patients,return_inverse=True)
     members=[np.flatnonzero(group==i) for i in range(group.max()+1)]
-    observed=vector(y,candidate)-vector(y,control);rng=np.random.default_rng(42);samples=[]
+    def score(labels,p):
+        # Optional middle axis holds reused cyclic seed pairs, not independent fits.
+        return vector(labels,p) if p.ndim==2 else np.mean([vector(labels,p[:,i]) for i in range(p.shape[1])],axis=0)
+    observed=score(y,candidate)-score(y,control);rng=np.random.default_rng(42);samples=[]
     for _ in tqdm(range(repetitions),desc='Paired patients',mininterval=1):
         ix=np.concatenate([members[g] for g in rng.integers(0,len(members),len(members))])
         if any(len(np.unique(y[ix,c]))!=2 for c in range(5)):continue
-        samples.append(vector(y[ix],candidate[ix])-vector(y[ix],control[ix]))
+        samples.append(score(y[ix],candidate[ix])-score(y[ix],control[ix]))
     if len(samples)<repetitions*.9:raise ValueError('Too many invalid bootstrap draws')
     low,high=np.quantile(samples,[.025,.975],axis=0)
     return pd.DataFrame([dict(metric=m,delta=float(observed[i]),ci95_low=float(low[i]),ci95_high=float(high[i]),replicates=len(samples)) for i,m in enumerate(METRICS)])
@@ -49,6 +52,17 @@ def main():
             seed_summary.append(dict(name=name,metric=metric,mean=group[metric].mean(),sd=group[metric].std(),
                 mean_delta_vs_ema=delta.mean(),min_delta=delta.min(),max_delta=delta.max(),positive_seeds=int((delta>0).sum()),seeds=len(delta)))
     pd.DataFrame(seed_summary).to_csv(table/'confirmation_seed_summary.csv',index=False)
+    seeds=final['seeds'];same=np.stack([(saved[f'base_ema_seed{s}']+saved[f'base_ema_seed{seeds[(i+1)%len(seeds)]}'])/2 for i,s in enumerate(seeds)],axis=1)
+    matched=[];pair_rows=[]
+    for arm in decision['families']:
+        if arm=='ema':continue
+        different=np.stack([(saved[f'base_ema_seed{s}']+saved[f'base_{arm}_seed{s}'])/2 for s in seeds],axis=1)
+        matched.append(paired_interval(y,same,different,patients).assign(candidate='EMA+'+arm,control='EMA_two_seed_cyclic_pairs'))
+        for i,seed in enumerate(seeds):
+            ref_score=metrics(y,same[:,i]);candidate_score=metrics(y,different[:,i])
+            pair_rows.append(dict(arm=arm,seed=seed,**candidate_score,delta_auroc=candidate_score['macro_auroc']-ref_score['macro_auroc'],delta_ap=candidate_score['macro_ap']-ref_score['macro_ap']))
+    pd.concat(matched,ignore_index=True).to_csv(table/'confirmation_cost_matched_intervals.csv',index=False)
+    pd.DataFrame(pair_rows).to_csv(table/'confirmation_cost_matched_pairs.csv',index=False)
     conditions=pd.read_csv(table/'confirmation_conditions.csv');robustness=conditions.pivot(index='name',columns='condition',values='macro_auroc')
     offsets=[c for c in robustness if c.startswith('offset')]
     robustness['worst_offset_auroc']=robustness[offsets].min(axis=1)

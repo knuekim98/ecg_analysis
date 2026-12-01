@@ -28,6 +28,8 @@ OOF primary는8개 원fold의 macro-AUROC 평균이며 pooled OOF도 별도로 �
 
 OOF에서EMA 대비평균fold AP −.001 또는평균class AUROC −.003보다낮은모델은부적격이다. 적격후보중최고평균fold AUROC와차이.0005 이내이고AP차이.002 이내인것에서계열수가적고결합법이단순한것을기본recipe로고른다(동일비용에서는AUROC). 별도로최고점recipe도확인용으로고정한다. Fold9에서는기본→최고점→EMA 순서로, EMA3-seed평균대비AUROC비음수/AP손실≤.001/각classAUROC손실≤.003을만족하는첫후보를최종선정한다. 새가중치·threshold·계열grid를fold9에맞춰조정하지않는다. 이최종선택도validation사용이므로fold9를선택과완전히독립인test라고표현하지않는다.
 
+Fold9에서는 예비 분석과 같은2-forward 비교도 기술 통계로 반복한다. EMA42+EMA43, EMA43+EMA44, EMA44+EMA42와 각seed의 EMA+다른 계열을 비교하고, 세 쌍의 평균 지표 차이에 환자 bootstrap을 적용한다. 쌍들이 모델을 공유한다는 점과 forward 수가 같아도 연산 시간이 다르다는 점을 명시한다. 이 분석은 구조 다양성과 seed 평균의 이득을 구분하기 위한 것이며 위 선택 규칙이나 가중치를 바꾸지 않는다.
+
 모든환자·ECG·class정렬/OOF학습제외/전처리fit범위를검증하고표준화와meta-fit은각학습partition에만적합한다. 원모델코드는재사용하고기존실험의split guard를완화하지않는다. 새실험은자체split builder로1–9만명시적으로허용한다. Tqdm은cache/RMS·epoch/batch·추론·bootstrap에사용한다.
 
 ## 최종 bundle 추론
