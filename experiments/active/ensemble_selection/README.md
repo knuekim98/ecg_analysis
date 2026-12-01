@@ -24,7 +24,9 @@ Primary macro-AUROC, 보조macro-AP·5-class AUROC/AP·BCE/Brier·고정threshol
 
 결합 메뉴는 확률 동일가중, logit 동일가중, 전체 class 공유 nonnegative simplex BCE 최적화, class별 simplex(공유 가중으로 shrink), class별 logit logistic stacking(L2), 모든 class 예측을 함께 사용하는 linear stacking이다. 마지막 방식은 실제 label을 입력하지 않고4계열×5class의20개 예측 logit으로 label 간 예측 상관을 활용하는지를 본다. Global/class convex ridge=.01, 두 stacking의 C=.1을 먼저 고정한다. 민감도는 ridge .001/.1 및 C .01/1의 작은 범위를 OOF 내에서만 확인하며 fold9에서 선택하지 않는다. 음수 계수를 허용하는 stacking은 특히 class·오염·weight 안정성을 점검한다. Soft/hard gating, 고차 meta-network, 모든 부분집합 factorial은 추가하지 않는다.
 
-OOF primary는8개 원fold의 macro-AUROC 평균이며 pooled OOF도 별도로 보고한다. 예측 순위가 서로 다른 학습모델 간에 비교되는 pooled값과 혼동하지 않는다. 메뉴는 전체4계열의6결합법, EMA와 각계열의3개 쌍,4개의 leave-one-family-out 동일가중, EMA 참고다.8개 민감도 조건은 안정성 확인용으로만 두고 사후 최고param을 승격하지 않는다. Meta5-fold는 환자별로 분리하고 정규화/결합fit/threshold는 각 meta-train에서만 수행한다.
+OOF primary는8개 원fold의 macro-AUROC 평균이며 pooled OOF도 별도로 보고한다. 예측 순위가 서로 다른 학습모델 간에 비교되는 pooled값과 혼동하지 않는다. 메뉴는 전체4계열의6결합법, EMA와 각계열의3개 쌍,4개의 leave-one-family-out 동일가중,4계열 각각의 단독 참고다.8개 민감도 조건을 포함해 총25개이며 민감도는 안정성 확인용으로만 두고 사후 최고param을 승격하지 않는다. Meta5-fold는 환자별로 분리하고 정규화/결합fit/threshold는 각 meta-train에서만 수행한다.
+
+추가 세 단독 참고(grid/BiGRU/detrend)는 OOF와fold9 점수를 열기 전에 목록에 포함했다. 예비 fold8의 grid3-seed가 EMA3-seed보다 높았으므로 앙상블을 EMA만과 비교해 불필요한 복잡성을 택하지 않기 위해서다. 추가 학습은 없고, 이 단독 모델에도 동일한 OOF 적격 조건과 간결성 선택 규칙을 적용한다. EMA는 그대로 기준 모델이며 확인 단계의 마지막 fallback이다.
 
 OOF에서EMA 대비평균fold AP −.001 또는평균class AUROC −.003보다낮은모델은부적격이다. 적격후보중최고평균fold AUROC와차이.0005 이내이고AP차이.002 이내인것에서계열수가적고결합법이단순한것을기본recipe로고른다(동일비용에서는AUROC). 별도로최고점recipe도확인용으로고정한다. Fold9에서는기본→최고점→EMA 순서로, EMA3-seed평균대비AUROC비음수/AP손실≤.001/각classAUROC손실≤.003을만족하는첫후보를최종선정한다. 새가중치·threshold·계열grid를fold9에맞춰조정하지않는다. 이최종선택도validation사용이므로fold9를선택과완전히독립인test라고표현하지않는다.
 

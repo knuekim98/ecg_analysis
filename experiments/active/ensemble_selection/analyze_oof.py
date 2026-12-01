@@ -28,6 +28,7 @@ HERE=Path(__file__).resolve().parent
 
 def menu(families):
     recipes=[dict(name='ema_reference',families=['ema'],method='probability')]
+    recipes += [dict(name=a+'_reference',families=[a],method='probability') for a in families if a!='ema']
     for method in ('probability','logit','convex_global','convex_class','stacking','stacking_crossclass'):
         recipes.append(dict(name='all_'+method,families=families,method=method))
     for other in families:

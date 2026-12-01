@@ -101,6 +101,13 @@ class EnsembleChecks(unittest.TestCase):
             dict(name='stack_sensitivity_1',mean_fold_auroc=.95,mean_fold_ap=.87,n_families=4,complexity=3,eligible=True)])
         self.assertEqual(select_recipe(table),('pair','stack'))
 
+    def test_oof_menu_checks_each_standalone_before_adding_complexity(self):
+        from experiments.active.ensemble_selection.analyze_oof import menu
+        families=['ema','bigru','grid','detrend'];recipes=menu(families)
+        self.assertEqual(len(recipes),25)
+        for arm in families:
+            self.assertIn(dict(name=arm+'_reference',families=[arm],method='probability'),recipes)
+
     def test_development_splits_exclude_test_and_shared_patients(self):
         import pandas as pd
         from experiments.active.ensemble_selection.data import split_masks
