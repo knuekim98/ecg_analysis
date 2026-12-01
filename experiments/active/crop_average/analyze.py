@@ -19,6 +19,32 @@ from experiments.active.residual_ema.model import MODEL_NAMES, KEYS
 CENTERS=(-20,0,20)
 
 
+def draw(output):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import MaxNLocator
+    table=pd.read_csv(output/'comparison.csv')
+    delta=pd.read_csv(output/'paired_deltas.csv')
+    fig,axes=plt.subplots(1,2,figsize=(12,4.2))
+    for mode,label in [('zero_shift','Single crop'),('average_shift','3-crop average')]:
+        rows=table[(table.model=='ema') & (table['mode']==mode)].sort_values('offset_ms')
+        axes[0].plot(rows.offset_ms,rows.macro_auroc,'o-',label=label)
+    axes[0].set(xlabel='Center offset (ms)',ylabel='Macro-AUROC',title='Primary model: linear EMA .99')
+    axes[0].legend();axes[0].grid(alpha=.2)
+    axes[0].set_xticks(CENTERS)
+    rows=delta[delta.metric=='macro_auroc'].reset_index(drop=True)
+    for i,row in rows.iterrows():
+        axes[1].hlines(i,row.ci95_low,row.ci95_high,color='tab:blue')
+        axes[1].plot(row.delta,i,'o',color='tab:blue')
+    axes[1].axvline(0,color='black',linestyle='--',linewidth=.8)
+    axes[1].set(yticks=range(len(KEYS)),yticklabels=KEYS,xlabel='Average minus matched zero, AUROC',
+                title='Original center: patient 95% intervals')
+    axes[1].invert_yaxis();axes[1].grid(axis='x',alpha=.2)
+    axes[1].xaxis.set_major_locator(MaxNLocator(nbins=4))
+    fig.tight_layout();fig.savefig(output/'comparison.png',dpi=180,bbox_inches='tight');plt.close(fig)
+
+
 def crop_average(predictions):
     if set(predictions)!=set(OFFSETS):
         raise ValueError('Need all five fixed matched offsets')
@@ -75,6 +101,7 @@ def analyze(folder,data,output):
     (output/'provenance.json').write_text(json.dumps(dict(protocol='fixed_3crop_internal8_v1',fold=8,seed=42,
         primary='ema_average minus ema_zero macro_auroc',views=list(CENTERS),robustness_centers=list(CENTERS),
         records=len(ids),patients=len(np.unique(patients)),matched_tokens=int(counts.sum()),sources=provenance),indent=2))
+    draw(output)
     print(pd.DataFrame(scores).query("mode in ['original','matched_zero','average']").to_string(index=False))
 
 

@@ -1,0 +1,15 @@
+{
+  "linear": {
+    "weights_equal": true,
+    "history_equal": true
+  },
+  "affine": {
+    "weights_equal": true,
+    "history_equal": true
+  },
+  "gelu": {
+    "weights_equal": true,
+    "history_equal": true
+  },
+  "ema_weights_equal": true
+}

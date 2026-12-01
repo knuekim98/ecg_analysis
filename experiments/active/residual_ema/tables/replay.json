@@ -1,0 +1,37 @@
+{
+  "split": "fold8",
+  "records": 2129,
+  "patients": 1854,
+  "checks": [
+    {
+      "model": "control",
+      "checkpoint_sha256": "91261b40782712970d2e5c8cf42b8d7a1eabcd3d7c44fd42b2c71d8ff70fc6a1",
+      "max_probability_error": 1.0120114135592218e-06
+    },
+    {
+      "model": "ema",
+      "checkpoint_sha256": "daa36487d3c61cc3ef7677f37dff345145c29613c91879fce6d9fd5faea5ef58",
+      "max_probability_error": 7.732241821267749e-07
+    },
+    {
+      "model": "affine",
+      "checkpoint_sha256": "778f860e9343834d3b5e65acb4dacadad4b570bc7160d827a0c510d260eda521",
+      "max_probability_error": 6.834197997518388e-07
+    },
+    {
+      "model": "affine_ema",
+      "checkpoint_sha256": "8573599b157085014224e925df60037c0bc9a01123a25bc89030006e84f7eb20",
+      "max_probability_error": 1.485181961080606e-06
+    },
+    {
+      "model": "gelu",
+      "checkpoint_sha256": "ee6b862c822d25cfec6b5366e96d16d671aebb5ad1fcb7e807ce7d7db9a764a3",
+      "max_probability_error": 5.395310974654066e-07
+    },
+    {
+      "model": "gelu_ema",
+      "checkpoint_sha256": "d6cd150297b4a996416518c4fa935bfac0a4419d0fcf35280ec373c37e9debb2",
+      "max_probability_error": 6.002342987088127e-07
+    }
+  ]
+}

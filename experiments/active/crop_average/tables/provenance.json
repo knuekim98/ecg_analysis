@@ -1,0 +1,81 @@
+{
+  "protocol": "fixed_3crop_internal8_v1",
+  "fold": 8,
+  "seed": 42,
+  "primary": "ema_average minus ema_zero macro_auroc",
+  "views": [
+    -20,
+    0,
+    20
+  ],
+  "robustness_centers": [
+    -20,
+    0,
+    20
+  ],
+  "records": 2129,
+  "patients": 1854,
+  "matched_tokens": 23994,
+  "sources": {
+    "control": {
+      "checkpoint_sha256": "91261b40782712970d2e5c8cf42b8d7a1eabcd3d7c44fd42b2c71d8ff70fc6a1",
+      "alignment_files": {
+        "offset_-40ms.csv": "0215c91741aa3217b062d740edbf452c2afb17ecb9f65934c5b4582629723ba3",
+        "offset_-20ms.csv": "a8597712fb1c220c32345f910f90ed1942cfa9c28bd51f26b774c23cc7acc14b",
+        "offset_+0ms.csv": "2fec767a604b3df8c826278361de73f48fe89a6d34e63aa6b796cac34b7ebf4f",
+        "offset_+20ms.csv": "6eb7bb9b5b3de744e8e0a17a4815a48afbeb1f29bcb54567d0e30b18a8679e48",
+        "offset_+40ms.csv": "ec15ab1b97723369fb1ee8588b2d41338e69b542c98887ff4e38c795025a2fad"
+      }
+    },
+    "ema": {
+      "checkpoint_sha256": "daa36487d3c61cc3ef7677f37dff345145c29613c91879fce6d9fd5faea5ef58",
+      "alignment_files": {
+        "offset_-40ms.csv": "f7844945d6c2acc86c43791aed2dbc20f2073e7de3bc20299ffd0c9ac71392e2",
+        "offset_-20ms.csv": "d002f0cf4b65e4299d85766bf3ca67da34e86967008bc9ca23836044a9b391df",
+        "offset_+0ms.csv": "f9e63d3e269eeebf0ff76d88b7134646b31bee24746b8262b3f74b2a5f78d4de",
+        "offset_+20ms.csv": "78363b380038a5116c929765df87222b655a7ef7d9141f5d43bf249715b14ee0",
+        "offset_+40ms.csv": "acd3638efef032ca5a179c3bb78714741406b1f0b77def7aa9c33d4fc25f6037"
+      }
+    },
+    "affine": {
+      "checkpoint_sha256": "778f860e9343834d3b5e65acb4dacadad4b570bc7160d827a0c510d260eda521",
+      "alignment_files": {
+        "offset_-40ms.csv": "62dd5c635267e7c6eb0c386f4a396897eceb76b6556e90a1349d63d965579550",
+        "offset_-20ms.csv": "edf5fc4e505cfd92b456ecd01c8fd897ed80ddd426b000ef56999ec96346d2bc",
+        "offset_+0ms.csv": "55cd6e99d2662e91e5118fcbc9893bb96f2d2ef2fdc3f6c090716ab01b8abed0",
+        "offset_+20ms.csv": "91e4122a25beea359c4f9fbe7845c2b435ce525fb80ac760b7632326315b81af",
+        "offset_+40ms.csv": "3e2e6e15db5c04e969c67d4d945d6a8d3b8c72325989be92f3fb73a92bf7d452"
+      }
+    },
+    "affine_ema": {
+      "checkpoint_sha256": "8573599b157085014224e925df60037c0bc9a01123a25bc89030006e84f7eb20",
+      "alignment_files": {
+        "offset_-40ms.csv": "8f4f4eca7f1e3a7d5ceb6704a6655f696deace5dc04eabfd10bbe1a7172f8239",
+        "offset_-20ms.csv": "9c997375b4971a5769349f1b7423c29c49eb46b9a5f272eb3529e6e8c3216cc1",
+        "offset_+0ms.csv": "481d970b1df62b0e2408ef638815ae2a529781c514b7e29c4009cce0e0de2099",
+        "offset_+20ms.csv": "1dbbdc1c0db1226295840204a5c7d5d66b0c557059bc870ea39561891dfb8ec3",
+        "offset_+40ms.csv": "e79a14aee2e4fadc9d9b6e951ccc93c4920511c2d285842ce7d79afdb2f83d4d"
+      }
+    },
+    "gelu": {
+      "checkpoint_sha256": "ee6b862c822d25cfec6b5366e96d16d671aebb5ad1fcb7e807ce7d7db9a764a3",
+      "alignment_files": {
+        "offset_-40ms.csv": "0020d0b196a2bc77eb534761a6a6ed781cf9afb71ada18f85faa5918d1081104",
+        "offset_-20ms.csv": "7b5fdd1db3030d8a736ad8e0601a832d4394c239885e636575296cb6da8053be",
+        "offset_+0ms.csv": "0e43a8104d33b42d4eb4ef93da85da0cdf68ee37e51f4684184a9c9448e64b8b",
+        "offset_+20ms.csv": "62edc79db39582e411dc9f0d50b680a7a732589516d9d1566a7c15d212cf5d11",
+        "offset_+40ms.csv": "cfeed142ad735e3a7bc2be8c4891dfe3630723cfe693dc16aa48e07d82512a29"
+      }
+    },
+    "gelu_ema": {
+      "checkpoint_sha256": "d6cd150297b4a996416518c4fa935bfac0a4419d0fcf35280ec373c37e9debb2",
+      "alignment_files": {
+        "offset_-40ms.csv": "fce14476c11263ba20173a208c770014d55fcd369f11c391bdebca86ddb868c7",
+        "offset_-20ms.csv": "ef85c0a5a6bfefc002ee089e406337217fba0004aa40181774e9655014dafb7d",
+        "offset_+0ms.csv": "34557eee58bd42b7ae1b316eb12f5a442714600629298ceb59910c26c3bed213",
+        "offset_+20ms.csv": "ade953e8740405759678800a7eee4dec76df6b49b9270aee71b07032d419f16b",
+        "offset_+40ms.csv": "1157a01922cbb1ab029ecb32b7a9a62a2e2b136a1ebcabb503560895f102e737"
+      }
+    }
+  }
+}
