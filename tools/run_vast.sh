@@ -20,6 +20,7 @@ case "${2:-pretrain}" in
     head) study=nonlinear_readout ;;
     context) study=extended_context ;;
     combo) study=residual_ema ;;
+    alias) study=anti_alias ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

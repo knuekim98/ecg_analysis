@@ -8,6 +8,8 @@
 
 논문의 버전별 table/학습 반복/CI 산출법은 최종 문헌 비교 때 원문과 대응해야 한다. 여러 논문의 숫자를 dataset version, label aggregation, split, pretraining, 입력 sampling rate, 평가 정의 확인 없이 순위로 합치지 않는다. 본 연구는 CD/HYP/MI/NORM/STTC 5-superclass multi-label이며 23/44/71-label 과제나 single-label accuracy와 구별한다.
 
+[공개 원문](https://arxiv.org/pdf/2004.13701)의 Section II-C/Appendix I도 확인했다. Fmax는 각 평가 set에서 단일 threshold를 최대화한 sample-centric 지표이며, 표의 괄호는 test bootstrap 1,000회의 구간에서 나온 최대 절대 편차다. 10-fold CV 표준편차로 해석하면 안 된다. 이 원문의 xresnet1d101 super-diag 수치는 100 Hz에서 AUROC .928/Fmax .815이고, 2.5초 sliding window와 test-time aggregation 등 우리 beat 구조와 입력·추론 조건도 다르다. 여기서는 비교 기준을 정리한 것이며 현재 fold-8 결과가 이 test 수치를 넘었다는 성능 주장은 하지 않는다. 최종 보고 시 출판본/코드 버전을 고정한다.
+
 ## 제안 절차
 
 1. Folds 1–7/8에서 남은 가설과 소수 조합을 개발한다. 이미 반복 사용한 내부 fold이므로 여기의 bootstrap 구간은 누적 선택 편향을 해결하지 않는다. AP/각 class/robustness/비용을 함께 기록한다.
