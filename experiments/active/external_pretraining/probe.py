@@ -5,6 +5,7 @@ from scipy.special import expit
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
+from threadpoolctl import threadpool_limits
 from tqdm.auto import tqdm
 
 HEAD=dict(C=1.,solver='lbfgs',tol=1e-6,max_iter=2000,class_weight=None)
@@ -21,7 +22,7 @@ def fit(features,labels,train):
     scaler=StandardScaler().fit(np.asarray(features[train],dtype=np.float64))
     z=scaler.transform(np.asarray(features[train],dtype=np.float64))
     weights,bias,iterations=[],[],[]
-    with warnings.catch_warnings():
+    with threadpool_limits(limits=4),warnings.catch_warnings():
         warnings.simplefilter('error',ConvergenceWarning)
         for c in tqdm(range(labels.shape[1]),desc='Fitting five sigmoid heads',mininterval=1):
             if set(np.unique(labels[train,c]))!={0,1}:raise ValueError('Train class lacks positive or negative')

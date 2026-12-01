@@ -37,3 +37,5 @@ python experiments/active/external_pretraining/analyze.py --checkpoint-dir check
 추가 의존성 `einops==0.8.1`. Encoder용34만KB 파일은 공식 README의 공개 링크에서 별도 다운로드하여 지정SHA와 일치해야 한다. 기존 GPU 실험과 동일한 lock 아래 순차 실행한다.
 
 새 서버에서의 준비 명령은 `python experiments/active/external_pretraining/prepare_encoder.py --output /workspace/ecg_transfer/external_stmem/encoder.pth`다. 기존 파일이 다르면 덮어쓰지 않는다. 공개 가중치에는 저자의800epoch 사전학습 비용이 이미 들어 있으며, 이번 보고의 feature 추출/선형head 시간은 그 비용을 포함하지 않는다.
+
+실행 점검: 첫 `20261201T063446Z` 작업은 random feature 추출 후 첫head에서 CPU thread140개 oversubscription을 확인했다. 성능 결과가 나오기 전에 중단하고 BLAS4threads만 추가 고정해 새 source/run에서 처음부터 다시 실행한다. C/optimizer tolerance/데이터·모델은 변경하지 않는다. 중단 작업은 비교 결과에 포함하지 않는다.

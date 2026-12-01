@@ -121,7 +121,8 @@ def main():
                   source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                   upstream_commit=UPSTREAM,encoder_file_sha256=ENCODER_SHA,transform=TRANSFORM,head=HEAD,
                   input_cache=info,torch_version=torch.__version__,precision='float32_tf32_amp_off',
-                  deterministic_algorithms=True,cublas_workspace_config=os.environ['CUBLAS_WORKSPACE_CONFIG'],checks=checks)
+                  deterministic_algorithms=True,cublas_workspace_config=os.environ['CUBLAS_WORKSPACE_CONFIG'],
+                  head_blas_threads=4,checks=checks)
     (out/'run.json').write_text(json.dumps(settings,indent=2))
     print(pd.DataFrame(rows).to_string(index=False),flush=True)
 
