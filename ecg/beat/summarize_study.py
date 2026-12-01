@@ -72,6 +72,17 @@ def validate_run(run,name,study='consistency',seed=42):
                 or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'
                 or len(run.get('shared_initial_state_sha256',''))!=64):
             raise ValueError('Wrong extended context protocol or normalization split')
+    elif study=='combo':
+        from experiments.active.residual_ema.model import averaging_settings, head_settings, PARAMETERS, DECAYS
+        weight,parameters=1.,PARAMETERS[name]
+        if (run['averaging']!=averaging_settings(name,8) or run['head_readout']!=head_settings(name)
+                or run.get('validation_split')!='fold8'
+                or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'
+                or run['ema_updates']!=len(run['history'])*run['steps_per_epoch']):
+            raise ValueError('Wrong residual/EMA factorial protocol')
+        field='ema_val_loss' if name in DECAYS else 'online_val_loss'
+        if any(h['val_loss']!=h[field] for h in run['history']):
+            raise ValueError('Wrong factorial checkpoint selection history')
     elif study=='ema':
         from experiments.active.weight_averaging.model import averaging_settings, MODEL_NAMES as AVG_NAMES
         weight=1.
@@ -146,6 +157,9 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
     elif study=='context':
         from experiments.active.extended_context.model import MODEL_NAMES as names, KEYS as keys
         hash_field='shared_initial_state_sha256'
+    elif study=='combo':
+        from experiments.active.residual_ema.model import MODEL_NAMES as names, KEYS as keys
+        hash_field='shared_initial_state_sha256'
     elif study=='ema':
         from experiments.active.weight_averaging.model import MODEL_NAMES as AVG_NAMES
         names,keys=AVG_NAMES,('control','ema')
@@ -154,8 +168,8 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
             names,keys=DECAY_MODEL_NAMES,('control','ema','ema09','ema0999')
     stems={key:checkpoint_stem(name,study,seed) for key,name in zip(keys,names)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=fold)
     ids=frames['control'].index
@@ -166,7 +180,7 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
         run=runs[key]
         validate_run(run,name,study,seed)
         fields=('num_workers','device','torch_version',hash_field)
-        if study in ('rank','ema','balance','head','context'):
+        if study in ('rank','ema','balance','head','context','combo'):
             fields+=('normalization','qrs_cache_sha256')
         if study=='ema':
             fields+=('online_final_state_sha256','ema_updates','steps_per_epoch','training_seconds')
@@ -175,6 +189,15 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
                 raise ValueError(f'Unmatched {field}')
         if study=='context' and key=='real' and run['initial_state_sha256']!=runs['control']['initial_state_sha256']:
             raise ValueError('Padded/real context models must have identical full initialization')
+        if study=='combo':
+            from experiments.active.residual_ema.model import group
+            online_key=keys[list(names).index(group(name)[0])]
+            parent=runs[online_key]
+            for field in ('initial_state_sha256','online_final_state_sha256','ema_updates','steps_per_epoch','training_seconds','head_readout'):
+                if run[field]!=parent[field]:raise ValueError('Factorial pair must share one trajectory')
+            for field in ('epoch','train_loss','train_bce','train_js','online_val_loss','ema_val_loss'):
+                if [h[field] for h in run['history']]!=[h[field] for h in parent['history']]:
+                    raise ValueError('Factorial pair history mismatch')
         if study=='quant' and run['quantitative']!=runs['control']['quantitative']:
             raise ValueError('Unmatched quantitative fitting protocol')
         if study=='rank' and run['ranking']['validation_fold']!=fold:
@@ -213,7 +236,7 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
         if study=='pretrain':
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
-        if study in ('quant','rank','ema','balance','head','context'):
+        if study in ('quant','rank','ema','balance','head','context','combo'):
             rows[-1].update(split=f'fold{fold}',validation_bce=min(h['val_loss'] for h in run['history']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     contrasts=[(key,'control') for key in keys[1:]]
@@ -223,9 +246,14 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
         contrasts.append(('gelu','affine'))
     if study=='context':
         contrasts.append(('real','anchor'))
+    if study=='combo':
+        from experiments.active.residual_ema.model import CONTRASTS as contrasts
     if decay_study:
         contrasts.extend([('ema09','ema'),('ema0999','ema')])
-    delta=paired_deltas(y,predictions,metadata.loc[ids].patient_id.to_numpy(),contrasts=contrasts)
+    interactions=None
+    if study=='combo':
+        from experiments.active.residual_ema.model import INTERACTIONS as interactions
+    delta=paired_deltas(y,predictions,metadata.loc[ids].patient_id.to_numpy(),contrasts=contrasts,interactions=interactions)
     for filename,frame in [('comparison',pd.DataFrame(rows)),('per_class',pd.DataFrame(classes)),
                            ('paired_deltas',delta),('alignment',pd.DataFrame(alignment))]:
         frame.to_csv(folder/(filename+'.csv'),index=False)

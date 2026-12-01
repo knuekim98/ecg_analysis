@@ -130,7 +130,7 @@ def alignment_summary(folder, stems, ids, y):
     return pd.DataFrame(rows)
 
 
-def paired_deltas(y, predictions, patient_ids, repetitions=500, contrasts=None):
+def paired_deltas(y, predictions, patient_ids, repetitions=500, contrasts=None, interactions=None):
     """Resample entire patients together; no threshold search in bootstrap."""
     _, group = np.unique(patient_ids, return_inverse=True)
     members = [np.flatnonzero(group == i) for i in range(group.max() + 1)]
@@ -147,13 +147,16 @@ def paired_deltas(y, predictions, patient_ids, repetitions=500, contrasts=None):
         for n, p in predictions.items():
             samples[n].append(vector(index, p))
     rows = []
-    for a, b in (contrasts if contrasts is not None else
-                 [("attention", "mean"), ("equal_ensemble", "mean"), ("equal_ensemble", "attention")]):
-        delta = np.asarray(samples[a]) - np.asarray(samples[b])
+    pairs = contrasts if contrasts is not None else [("attention", "mean"), ("equal_ensemble", "mean"), ("equal_ensemble", "attention")]
+    comparisons = [(f'{a} minus {b}', {a:0.} if a==b else {a:1.,b:-1.}) for a,b in pairs]
+    comparisons.extend((interactions or {}).items())
+    for label, coefficients in comparisons:
+        delta = sum(weight*np.asarray(samples[name]) for name,weight in coefficients.items())
+        estimate = sum(weight*estimates[name] for name,weight in coefficients.items())
         low, high = np.quantile(delta, [.025, .975], axis=0)
         for k, metric in enumerate(["macro_auroc", "macro_ap", *[c + "_auroc" for c in CLASSES]]):
-            rows.append({"contrast": f"{a} minus {b}", "metric": metric,
-                         "delta": estimates[a][k]-estimates[b][k], "ci95_low": low[k],
+            rows.append({"contrast": label, "metric": metric,
+                         "delta": estimate[k], "ci95_low": low[k],
                          "ci95_high": high[k], "replicates": len(delta)})
     return pd.DataFrame(rows)
 

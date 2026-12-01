@@ -19,6 +19,7 @@ case "${2:-pretrain}" in
     balance) study=class_balance ;;
     head) study=nonlinear_readout ;;
     context) study=extended_context ;;
+    combo) study=residual_ema ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

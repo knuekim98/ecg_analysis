@@ -40,6 +40,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     elif study == 'context':
         from experiments.active.extended_context.model import ContextModel as Model, MODEL_NAMES, KEYS as keys
         from experiments.active.extended_context.data import build_context_loaders
+    elif study == 'combo':
+        from experiments.active.residual_ema.model import CombinedModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'ema':
         from experiments.active.weight_averaging.model import AverageModel as Model, MODEL_NAMES
         keys = ('control', 'ema')
@@ -54,8 +56,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
@@ -112,6 +114,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     if study=='template': contrasts.append(('median','mean'))
     if study=='head': contrasts.append(('gelu','affine'))
     if study=='context': contrasts.append(('real','anchor'))
+    if study=='combo':
+        from experiments.active.residual_ema.model import ROBUST_CONTRASTS as contrasts
     if decay_study: contrasts.extend([('ema09','ema'),('ema0999','ema')])
     robust=[]
     for candidate,reference in contrasts:
@@ -125,7 +129,7 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         axes[0].plot(OFFSETS,[roc_auc_score(y,shifted[key][o],average='macro') for o in OFFSETS],'o-',label=key)
         h=pd.DataFrame(run['history'])
         axes[1].plot(h.epoch,h.val_loss,label=key+' val')
-        if study!='ema' or key=='control':
+        if (study!='ema' or key=='control') and not (study=='combo' and run['averaging']['role']=='ema'):
             label='shared online train' if study=='ema' else key+' train'
             if study=='balance' and key=='bounded':label='bounded weighted train'
             axes[1].plot(h.epoch,h.train_bce,'--',
@@ -139,7 +143,7 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--study',choices=('pretrain','template','quant','rank','ema','balance','head','context'),required=True)
+    parser.add_argument('--study',choices=('pretrain','template','quant','rank','ema','balance','head','context','combo'),required=True)
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
     parser.add_argument('--seed',type=int,default=42)
     parser.add_argument('--output-dir',type=Path)

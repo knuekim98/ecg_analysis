@@ -34,6 +34,8 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
         from experiments.active.nonlinear_readout.model import MODEL_NAMES as names
     elif study=='context':
         from experiments.active.extended_context.model import MODEL_NAMES as names
+    elif study=='combo':
+        from experiments.active.residual_ema.model import MODEL_NAMES as names
     elif study=='ema':
         from experiments.active.weight_averaging.model import MODEL_NAMES as names
         if decay_study:
@@ -45,7 +47,7 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
             for name in names]
     if study=='pretrain':
         commands[1].extend(['--encoder-checkpoint',str(Path(output_dir)/PRETRAIN_FILE)])
-    if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context'):
+    if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo'):
         for command in commands:
             command.extend(['--validation-fold',str(validation_fold)])
             if decay_study:
@@ -79,6 +81,9 @@ def main(study='consistency'):
     elif study=='context':
         from experiments.active.extended_context.model import MODEL_NAMES as names, PROTOCOL
         protocol=PROTOCOL
+    elif study=='combo':
+        from experiments.active.residual_ema.model import MODEL_NAMES as names, PROTOCOL
+        protocol=PROTOCOL
     elif study=='ema':
         from experiments.active.weight_averaging.model import MODEL_NAMES as names
         protocol='same_trajectory_ema_internal8_v1'
@@ -87,8 +92,8 @@ def main(study='consistency'):
     parser.add_argument('--cache-dir',type=Path,default=ROOT/'data/cache')
     parser.add_argument('--output-dir',type=Path,default=checkpoint_dir(study))
     parser.add_argument('--num-workers',type=int,default=0,help='Use 2 on the GPU server or Colab')
-    if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context'):
-        parser.add_argument('--validation-fold',type=int,choices=(8,) if study in ('balance','head','context') else (8,9),default=8)
+    if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo'):
+        parser.add_argument('--validation-fold',type=int,choices=(8,) if study in ('balance','head','context','combo') else (8,9),default=8)
     if study in ('rank','ema'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     if study=='ema':
@@ -118,7 +123,7 @@ def main(study='consistency'):
         device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu',
         threads=4,workers=args.num_workers,data_dir=str(args.data_dir),cache_dir=str(args.cache_dir),
         qrs_sha256=hashlib.sha256((args.cache_dir/PEAK_FILE).read_bytes()).hexdigest())
-    if study in ('rank','ema','balance','head','context'):
+    if study in ('rank','ema','balance','head','context','combo'):
         environment['seed']=seed
     args.output_dir.mkdir(parents=True,exist_ok=True)
     env_path=args.output_dir/'environment.json'
@@ -167,6 +172,8 @@ def main(study='consistency'):
         else:
             if study=='ema' and i>1:
                 raise ValueError('Incomplete paired EMA export; use a fresh output folder')
+            if study=='combo' and i%2==0:
+                raise ValueError('Incomplete factorial EMA pair; use a fresh output folder')
             subprocess.run(command,check=True,cwd=ROOT)
         subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'check.py'),
             '--checkpoint',str(checkpoint),'--data-dir',str(args.data_dir),'--cache-dir',str(args.cache_dir),

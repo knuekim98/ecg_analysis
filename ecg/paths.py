@@ -8,7 +8,8 @@ GROUPS = {'a':'reference/beat_models', 'b':'archive/lead_geometry',
           'lr':'archive/lr_schedule', 'template':'active/template_morphology',
           'quant':'active/quantitative_features', 'rank':'active/ranking_loss',
           'ema':'active/weight_averaging', 'balance':'active/class_balance',
-          'head':'active/nonlinear_readout', 'context':'active/extended_context'}
+          'head':'active/nonlinear_readout', 'context':'active/extended_context',
+          'combo':'active/residual_ema'}
 
 
 def experiment_dir(family):
