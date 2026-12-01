@@ -1,0 +1,23 @@
+{
+  "split": "fold8",
+  "records": 2129,
+  "patients": 1854,
+  "checks": [
+    {
+      "model": "control",
+      "checkpoint_sha256": "fccd5180cbe89155edc6f2b2d3e9d2415ca681a4a39c689a6e435da2dc8ae95d",
+      "max_probability_error": 0.0005364978334045922,
+      "verification": "CPU vs GPU IEEE; GPU TF32 vs original export",
+      "cpu_vs_gpu_ieee": 6.556510925292969e-07,
+      "gpu_tf32_vs_export": 2.9722595162873233e-08
+    },
+    {
+      "model": "blur",
+      "checkpoint_sha256": "f3e59bbf100e5f1b545451b12e0780f1f398a0ded19c6123f672127f18ff40e6",
+      "max_probability_error": 0.0006928346405029595,
+      "verification": "CPU vs GPU IEEE; GPU TF32 vs original export",
+      "cpu_vs_gpu_ieee": 5.364418029785156e-07,
+      "gpu_tf32_vs_export": 2.9792785682936085e-08
+    }
+  ]
+}

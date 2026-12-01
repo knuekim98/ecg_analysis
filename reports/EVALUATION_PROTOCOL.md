@@ -23,3 +23,9 @@
 현재 우선 권고는 공식 고정 split 최종 비교 + 소수 seed 재현이다. CV는 연구 질문과 남은 예산에 맞춰 보조 평가로 결정한다. 기존 사용자 지시에 따라 xresnet 대조군을 지금 새로 학습하지 않는다. 최종 문헌 비교는 공개 수치의 조건과 차이를 명시하고, 여건이 되면 공개 동일-cohort 예측을 활용한다.
 
 원문을 직접 확인한 수치·입력·평가 단위는 [문헌 비교 초안](LITERATURE_COMPARISON.md)에 정리했다. 이 표는 최종 test 공개 전 조건을 맞추기 위한 자료이며 SOTA 달성 주장이 아니다.
+
+## 계산 정밀도 기록
+
+현재 실험의 FP32는 float32 tensor와 AMP 미사용을 뜻하며, 모든 CUDA convolution이 IEEE FP32였다는 뜻은 아니다. Anti-alias 감사에서 cuDNN TF32 허용에 따른 CPU 확률 차이를 확인했다. [PyTorch 2.14 문서](https://docs.pytorch.org/docs/2.14/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices)의 cuDNN 기본 허용 설정과 일치한다. 해당 결과는 같은 GPU/TF32로 전체 validation을 재현하고, TF32-off GPU와 CPU를 별도로 검증한다. 두 검증의 기존 2e-5 허용치는 유지한다.
+
+진행 중인 재현의 precision 정책은 바꾸지 않는다. 다음 독립 프로토콜에서는 dtype/AMP뿐 아니라 cuDNN 및 matmul precision도 명시적으로 고정·기록한다. IEEE-only로 바꾸려면 matched control부터 재학습하며 이전 checkpoint 결과를 조용히 대체하지 않는다. Seed 고정만으로 다른 hardware/PyTorch에서 bitwise 동일함을 보장한다고 쓰지 않는다.

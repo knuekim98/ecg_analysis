@@ -13,3 +13,5 @@ python tools/start_vast.py --study alias
 python tools/start_vast.py --action fetch --sftp
 python experiments/active/anti_alias/analyze.py --checkpoint-dir checkpoints/active/anti_alias/RUN_ID
 ```
+
+실행 후 확인: 이 연산 경로는 cuDNN TF32에 민감해 CPU와 원 GPU export 차이가 일반 2e-5 기준을 넘었다. 같은 GPU에서 `precision.py --checkpoint-dir ... --data-dir ... --cache-dir ... --output-dir ...`를 실행하면 TF32 on/off의 전체 validation 예측과 해시를 저장한다. 이 폴더를 받은 뒤 `analyze.py --checkpoint-dir ... --precision-dir ...`로 **GPU-TF32 대 원 export**, **CPU 대 GPU-IEEE**의 두 검증을 수행한다. 각 허용치2e-5는 유지하며 다른 실험의 감사 기준을 완화하지 않는다. AMP 없이 float32 tensor를 사용했다는 것과 내부 IEEE-only 계산은 구별한다.

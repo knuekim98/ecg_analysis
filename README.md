@@ -2,7 +2,7 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 [비선형 readout 대조 결과](experiments/active/nonlinear_readout/RESULTS.md)를 확인한다. 두 residual head에서 AP는 높아졌지만 primary AUROC와 비선형성 자체의 이득은 확정되지 않아 기존 JS/head를 유지한다. 다음 우선순위는 padded control 대 실제 확장 문맥이다. [EMA 0.99](experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)는 추후 조합 후보로 보존한다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)과 [근거별 후보](reports/CANDIDATES.md)를 읽는다. 확장 문맥·anti-alias의 현재 구현은 성능이 낮아졌고, residual은 EMA 위에서 추가 이득이 작았다. Residual 단독/조합의 고정3-seed 확인을 진행 중이다. 고정3-crop 평균은 제한된 이동 범위의 robustness 후보로 보존한다. [최종 평가](reports/EVALUATION_PROTOCOL.md)와 [문헌 비교 조건](reports/LITERATURE_COMPARISON.md)을 구별하며 test는 보류한다.**
 
 ## 파일을 찾는 기준
 
@@ -11,6 +11,10 @@ ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
+  active/residual_ema/        3경로/6checkpoint factorial 및 고정3-seed 확인
+  active/crop_average/        고정3-crop 추론, clean/robustness 분리 분석
+  active/anti_alias/          고정 저역통과 대조와 TF32/CPU 정밀도 감사
+  active/extended_context/    0.8초 anchor / 1.2초 padded / real 대조 완료
   active/nonlinear_readout/   기존 / affine / GELU head 3조건 대조 완료
   active/class_balance/        조합 기여 가중 대조 완료, 오류·tradeoff 분석
   active/weight_averaging/     online / EMA 3-seed·fold-9·decay 대조 완료

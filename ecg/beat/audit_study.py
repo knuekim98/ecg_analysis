@@ -21,7 +21,7 @@ from ecg.beat.summarize_study import validate_run, checkpoint_stem
 from ecg.paths import output_dir
 
 
-def audit(folder, study, seed=42, destination=None, decay_study=False, replay_only=False):
+def audit(folder, study, seed=42, destination=None, decay_study=False, replay_only=False, precision_dir=None):
     if study == 'pretrain':
         from experiments.active.masked_pretraining.model import PretrainModel as Model, MODEL_NAMES
         keys = ('control', 'masked')
@@ -66,6 +66,11 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     ids = frames['control'].index
     y = frames['control'][['true_'+c for c in CLASSES]].to_numpy()
     patients = metadata.loc[ids].patient_id.to_numpy()
+    bridge=None
+    if precision_dir is not None:
+        if study!='alias':raise ValueError('Precision bridge is only validated for anti-alias models')
+        from experiments.active.anti_alias.precision import load_reference
+        bridge,precision_checks=load_reference(precision_dir,ids,y)
     torch.set_num_threads(4)
     replay, shifted, counts, loaders = [], {}, None, None
     for key, name in zip(keys, MODEL_NAMES):
@@ -95,8 +100,17 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         p, actual_y, actual_ids, n = predict(model, loaders['val'], torch.device('cpu'), f'Replay {key}')
         assert actual_ids==list(ids) and np.array_equal(y,actual_y) and np.array_equal(n,frames[key].n_beats)
         error = float(np.abs(p-frames[key][['p_'+c for c in CLASSES]].to_numpy()).max())
-        assert error < 2e-5, error
-        replay.append(dict(model=key, checkpoint_sha256=sha, max_probability_error=error))
+        record=dict(model=key, checkpoint_sha256=sha, max_probability_error=error)
+        if bridge is None:
+            assert error < 2e-5, error
+        else:
+            ref=precision_checks[key]
+            assert ref['checkpoint_sha256']==sha and ref['normalization']==run['normalization'] and ref['qrs_sha256']==run['qrs_cache_sha256']
+            cpu_ieee=float(np.abs(p-bridge[key+'_ieee']).max())
+            gpu_export=float(np.abs(bridge[key+'_tf32']-frames[key][['p_'+c for c in CLASSES]].to_numpy()).max())
+            assert cpu_ieee<2e-5 and gpu_export<2e-5,(cpu_ieee,gpu_export)
+            record.update(verification='CPU vs GPU IEEE; GPU TF32 vs original export',cpu_vs_gpu_ieee=cpu_ieee,gpu_tf32_vs_export=gpu_export)
+        replay.append(record)
         shifted[key] = {}
         for offset in OFFSETS:
             f = pd.read_csv(alignment/f'offset_{offset:+d}ms.csv').set_index('ecg_id')
