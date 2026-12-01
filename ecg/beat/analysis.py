@@ -24,16 +24,19 @@ NAMES = ("beat-mean-jitter", "beat-class-attention-jitter")
 OFFSETS=(-40,-20,0,20,40)
 
 
-def robustness_bootstrap(y, predictions, patients, repetitions=500):
+def robustness_bootstrap(y, predictions, patients, repetitions=500, offsets=OFFSETS):
     """Paired patients across both models AND offsets, including within-model drops."""
+    offsets=np.asarray(offsets)
+    if offsets.ndim!=1 or len(set(offsets))!=len(offsets) or np.count_nonzero(offsets==0)!=1 or len(offsets)<2:
+        raise ValueError('Offsets must be unique and include zero and a shift')
     _,group=np.unique(patients,return_inverse=True)
     members=[np.flatnonzero(group==i) for i in range(group.max()+1)]
     def statistics(index):
         values=[]
         for name in ('control','multi'):
             auc=np.array([roc_auc_score(y[index],predictions[name][o][index],average='macro')
-                          for o in OFFSETS])
-            values.append([auc.min(),auc[[0,1,3,4]].mean(),auc[2]-auc.min()])
+                          for o in offsets])
+            values.append([auc.min(),auc[offsets!=0].mean(),auc[offsets==0].item()-auc.min()])
         return np.asarray(values)[1]-np.asarray(values)[0]
     estimate=statistics(np.arange(len(y)))
     rng=np.random.default_rng(42)

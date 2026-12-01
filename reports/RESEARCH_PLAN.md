@@ -1,8 +1,8 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [post-pooling readout 결과](../experiments/active/nonlinear_readout/RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md)과 [근거별 후보](CANDIDATES.md)를 따른다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
-현재 후속: 약 2시간 자율 연구를 시작했다(2026-12-01 10:34 KST). [후보 분류](CANDIDATES.md)는 통계적 확정 여부와 조합 후보 지위를 구별한다. 우선 [확장 문맥](../experiments/active/extended_context/README.md)의 anchor/padded/real 세 조건을 검증하며, 이어 residual × EMA .99 상호작용을 우선 고려한다. Test/CV 절차는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.
+현재 후속: 약 2시간 자율 연구 중이다(2026-12-01 10:34 KST 시작). [확장 문맥](../experiments/active/extended_context/RESULTS.md)의 real−padded AUROC −.003009와 worst offset −.002459는 음수 구간이어서 현재 구현을 후순위로 정했다. 원 0.8초에서 [residual × EMA .99](../experiments/active/residual_ema/README.md)의 3경로/6checkpoint 대조를 실행 중이다. 다음은 사전 설계한 [저역통과 대조](../experiments/active/anti_alias/README.md)이며, 저장 예측을 이용한 [고정 3-crop 평균](../experiments/active/crop_average/README.md)도 별도 검증한다. Test/CV 절차는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 
