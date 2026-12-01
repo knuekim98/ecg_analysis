@@ -49,7 +49,8 @@ class EnsemblePredictor:
         if recipe not in manifest['recipes']:raise ValueError('Unknown recipe')
         self.recipe=manifest['recipes'][recipe];self.seeds=manifest['seeds'];self.device=torch.device(device)
         self.models={};self.normalization={}
-        configure_precision();torch.backends.cudnn.benchmark=False;torch.backends.cudnn.deterministic=True
+        configure_precision();torch.use_deterministic_algorithms(True)
+        torch.backends.cudnn.benchmark=False;torch.backends.cudnn.deterministic=True
         for arm in self.recipe['families']:
             for seed in self.seeds:
                 entry=next(e for e in manifest['entries'] if e['arm']==arm and e['seed']==seed)

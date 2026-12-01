@@ -1,0 +1,2 @@
+# Frozen decision hashes must match Windows and Linux checkouts.
+experiments/active/ensemble_selection/*.json text eol=lf
