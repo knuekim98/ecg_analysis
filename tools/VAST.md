@@ -97,6 +97,8 @@ EMA 3-seed 확인은 `python tools/start_vast.py --study ema-repro --reference-d
 
 Windows SSH 스트리밍이 끊기거나 매우 느리면 `python tools/start_vast.py --action fetch --sftp`로 서버에서 만든 압축 파일 하나를 내려받는다. 로컬 `paramiko`가 필요하며 없으면 `python -m pip install paramiko`로 설치한다. 기존 known-host 검증, 전체 SHA-256 대조, 경로 검사와 덮어쓰기 방지는 동일하게 적용한다. 원격 학습 환경에는 이 의존성이 필요 없다.
 
+SFTP 전송이 중단되면 같은 명령을 다시 실행한다. 로컬에 받은 부분과 서버 아카이브의 같은 길이 부분을 SHA-256으로 대조해 일치할 때만 이어받는다. 일치하지 않으면 처음부터 받으며, 완료 후에는 기존 전체 파일 목록·SHA 검증을 거친다. 이미 검증해 `checkpoints`로 옮긴 결과는 덮어쓰지 않는다.
+
 5-superclass 조합 기여 대조는 `python tools/start_vast.py --study balance`로 실행한다. [고정 설계](../experiments/active/class_balance/README.md)의 fold 8/seed 42 두 조건이며, 원래 JS와 bounded-combination BCE + JS를 비교한다. 결과는 `checkpoints/active/class_balance/<UTC run>/`이고, 다운로드 뒤 `python experiments/active/class_balance/analyze.py --checkpoint-dir checkpoints/active/class_balance/RUN_ID`로 CPU 재추론·robustness·조합 오류와 진행 기준을 분석한다. EMA·fold 9/10을 함께 실행하지 않는다.
 
 Online/EMA 대조는 `python tools/start_vast.py --study ema`로 실행한다. [사전 설계](../experiments/active/weight_averaging/README.md)에 따라 fold 8에서 **한 번의 학습**이 두 checkpoint를 생성한다. 결과는 `checkpoints/active/weight_averaging/<UTC run>/`으로 받는다. 공유 `training_seconds`를 두 번 합산하지 않는다.

@@ -10,10 +10,23 @@ from experiments.active.global_architectures.train import state_hash
 from experiments.active.sampling_grid.data import GridDataset, ShiftedGrid, interpolate
 from experiments.active.input_resolution.data import windows250
 from experiments.active.candidate_finalization.specs import planned_fits, SEEDS, reference_path
-from experiments.active.candidate_finalization.analyze import paired_bootstrap, decision, METRICS
+from experiments.active.candidate_finalization.analyze import paired_bootstrap, decision, assign_priorities, METRICS
 
 
 class CandidateChecks(unittest.TestCase):
+    def test_frozen_priorities_partition_candidates_without_changing_eligibility(self):
+        selected=['base','bigru','ema','gelu','detrend','wander','noise','grid']
+        frozen=dict(selected=selected,selected_recurrent_version='bigru',
+                    candidates={a:{} for a in selected},decisions={'detrend':{'eligible':True}})
+        assign_priorities(frozen)
+        self.assertEqual(frozen['selected'],selected)
+        self.assertTrue(frozen['decisions']['detrend']['eligible'])
+        self.assertEqual(frozen['priorities']['primary'],['bigru','ema','grid'])
+        self.assertEqual(frozen['priorities']['reserve'],['noise','detrend','gelu','wander'])
+        self.assertEqual(frozen['candidates']['detrend']['priority'],'reserve')
+        self.assertNotIn('bigru_dropout',frozen['candidates'])
+        self.assertEqual(set(frozen['excluded_from_first_combination']),set(frozen['priorities']['reserve']))
+
     def test_bootstrap_compares_per_seed_scores_and_keeps_patient_pairing(self):
         y=np.tile(np.array([[0,1,0,1,0],[1,0,1,0,1]],dtype=float),(10,1))
         control=.2+.3*y

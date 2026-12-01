@@ -1,0 +1,244 @@
+{
+  "protocol": "candidate_finalization_internal8_v1",
+  "analysis_environment": {
+    "python": "3.10.9",
+    "torch": "1.12.1",
+    "numpy": "1.23.5",
+    "scipy": "1.10.0",
+    "sklearn": "1.2.1",
+    "cpu_threads": 4
+  },
+  "checks": [
+    {
+      "arm": "detrend",
+      "seed": 42,
+      "checkpoint_sha256": "25086f249ca9304ac2d6c21308ed6bdb8974c184edba69f866889137a0783160",
+      "cpu_max_probability_error": 1.8702293396177794e-06
+    },
+    {
+      "arm": "wander_control",
+      "seed": 42,
+      "checkpoint_sha256": "133d520fa768176922a7943c1a7c347ebb5733d9d43a62ba3eabec747011fd07",
+      "cpu_max_probability_error": 1.9524917602709024e-06
+    },
+    {
+      "arm": "wander",
+      "seed": 42,
+      "checkpoint_sha256": "50cfb088172666e13bbaa5b85e35f734c50924cd2e0ff208279aa81a4e334284",
+      "cpu_max_probability_error": 9.97895050036668e-07
+    },
+    {
+      "arm": "noise_control",
+      "seed": 42,
+      "checkpoint_sha256": "627a0be3134f8f9814700f7b66465aa646c5ab96f2fb3c5b42c20c8b86cae18d",
+      "cpu_max_probability_error": 9.61676025368341e-07
+    },
+    {
+      "arm": "noise",
+      "seed": 42,
+      "checkpoint_sha256": "6c36fd8349d714f261074cabc50f51b13912609f677d7582acee05b32690d4a3",
+      "cpu_max_probability_error": 8.159282302855342e-07
+    },
+    {
+      "arm": "grid",
+      "seed": 42,
+      "checkpoint_sha256": "8d83e6b7a44009501c9093deefdfcbaa7d1ec9493f54b7accbefc0288e0709e6",
+      "cpu_max_probability_error": 1.190857391364375e-06
+    },
+    {
+      "arm": "bigru",
+      "seed": 42,
+      "checkpoint_sha256": "95f11f17ab8814d8efa0c9f1224d20e3b1f1f75f078727f779038628ef2a0138",
+      "cpu_max_probability_error": 3.3076301574341826e-06
+    },
+    {
+      "arm": "bigru",
+      "seed": 43,
+      "checkpoint_sha256": "14a4d3cd4f40e19fc82d6c5c8afd70b202c30ec79845c2a7d2467e1e27cfc971",
+      "cpu_max_probability_error": 2.656587600735616e-06
+    },
+    {
+      "arm": "bigru",
+      "seed": 44,
+      "checkpoint_sha256": "de4eff5b1f7fd0f13a10cde2ccc9445e3f89a3ba0472713954961bf8cc5c7320",
+      "cpu_max_probability_error": 3.2628784180088743e-06
+    },
+    {
+      "arm": "ema",
+      "seed": 42,
+      "checkpoint_sha256": "2f5d8c1b5c67d37ae07e6b5689ec78db45ac68d8205d7a96f87b5809faea620f",
+      "cpu_max_probability_error": 8.09137382512537e-07
+    },
+    {
+      "arm": "base",
+      "seed": 42,
+      "checkpoint_sha256": "921fa29ce92cac521054ddc492c5d2c36ce5a427238f262197a3662f00b3af6c",
+      "cpu_max_probability_error": 5.994757079630375e-07
+    },
+    {
+      "arm": "gelu",
+      "seed": 42,
+      "checkpoint_sha256": "d173e7719555e141cafe8f139bb94aef9b715295283618fb3293623d7ca1f7ea",
+      "cpu_max_probability_error": 7.613094329950165e-07
+    },
+    {
+      "arm": "bigru_dropout",
+      "seed": 42,
+      "checkpoint_sha256": "c8d513781d8f3ca6506bccc443eda70ddd1cc87548b82769805c38e01c5fc045",
+      "cpu_max_probability_error": 2.3498756408502075e-06
+    },
+    {
+      "arm": "ema",
+      "seed": 43,
+      "checkpoint_sha256": "464be8ff3c211db8be6b2c0e94bb1b81b1b63ea316f5ea2832c3cdef03834971",
+      "cpu_max_probability_error": 8.680097198232595e-07
+    },
+    {
+      "arm": "base",
+      "seed": 43,
+      "checkpoint_sha256": "b0985fba529cabc624b94a88ea31bbc403fd92f78b57babbac0fe976e716db3b",
+      "cpu_max_probability_error": 7.795166015456267e-07
+    },
+    {
+      "arm": "gelu",
+      "seed": 43,
+      "checkpoint_sha256": "9e0868d33d30706ef503abbef0af08d53c07cb65c0d32bcb1e1b1a1724379ef8",
+      "cpu_max_probability_error": 5.375804138507689e-07
+    },
+    {
+      "arm": "bigru_dropout",
+      "seed": 43,
+      "checkpoint_sha256": "53529363c00715d3ef75ebde7787895521a606d2c4088b850f3d1888e2afd60c",
+      "cpu_max_probability_error": 2.789862823537881e-06
+    },
+    {
+      "arm": "ema",
+      "seed": 44,
+      "checkpoint_sha256": "96f63dd76a7e1fe3f4f8b7c17938f57e651a4be1a66ed10ce097073e3217414a",
+      "cpu_max_probability_error": 7.647518158182542e-07
+    },
+    {
+      "arm": "base",
+      "seed": 44,
+      "checkpoint_sha256": "00948cc4545c1aa8cb884197828be5dfd7d46a32268c99134b98f7a9e219f605",
+      "cpu_max_probability_error": 5.979071044937001e-07
+    },
+    {
+      "arm": "gelu",
+      "seed": 44,
+      "checkpoint_sha256": "ab809ae0ab56e3ffcfdc8d107eb9808c13f25e27347e033f2ddd9d1c2c39c689",
+      "cpu_max_probability_error": 1.0181524657815189e-06
+    },
+    {
+      "arm": "bigru_dropout",
+      "seed": 44,
+      "checkpoint_sha256": "7fd69ee20dbc96dd2749495c0d1a5785aaa5d8e6ff8bc58ce2da67c52f3ead77",
+      "cpu_max_probability_error": 2.9224770355384955e-06
+    },
+    {
+      "arm": "detrend",
+      "seed": 43,
+      "checkpoint_sha256": "488287251f07c612b7528b797b35bb026b6c625e4d16237cc5e68284386a0a1b",
+      "cpu_max_probability_error": 8.611816406656203e-07
+    },
+    {
+      "arm": "wander_control",
+      "seed": 43,
+      "checkpoint_sha256": "2b9aebe9dc4263167e9347d48b0cab007f556139728f31d9d9777e1d2c3df6cf",
+      "cpu_max_probability_error": 1.1923905944843938e-06
+    },
+    {
+      "arm": "wander",
+      "seed": 43,
+      "checkpoint_sha256": "d3f40fbaf988d22cd88cc3381bdc30260d16cd329823bae555492a218d1524fc",
+      "cpu_max_probability_error": 1.7012393188631236e-06
+    },
+    {
+      "arm": "noise_control",
+      "seed": 43,
+      "checkpoint_sha256": "90babf6c7ba7a4bd961f4811906b4d91c06dd93ba2d24328b4df3b1048e7db0e",
+      "cpu_max_probability_error": 1.179965209985312e-06
+    },
+    {
+      "arm": "noise",
+      "seed": 43,
+      "checkpoint_sha256": "bc29163e14da33e44389967e5ff74a8f656b487ef5f99c45033ff1cb9c9bc616",
+      "cpu_max_probability_error": 6.594041442875564e-07
+    },
+    {
+      "arm": "grid",
+      "seed": 43,
+      "checkpoint_sha256": "fe084d00b71fa34ee811be40243084aeac8379ad5958e07ca9de9973e818ad44",
+      "cpu_max_probability_error": 1.1990257263172488e-06
+    },
+    {
+      "arm": "detrend",
+      "seed": 44,
+      "checkpoint_sha256": "613ec492e51a4011a40946a52b97dfa2f3442cef270ff8437d3433e82deb26a2",
+      "cpu_max_probability_error": 5.942684936366405e-07
+    },
+    {
+      "arm": "wander_control",
+      "seed": 44,
+      "checkpoint_sha256": "eeadfd975df91a547ca7543244096d3707b85e42aae1f30fac11db36303e2bb9",
+      "cpu_max_probability_error": 5.407636261001159e-07
+    },
+    {
+      "arm": "wander",
+      "seed": 44,
+      "checkpoint_sha256": "b1e0545ff349fcc7b0ffae1b311730b348a80bf56af723049373ab318224391f",
+      "cpu_max_probability_error": 8.982223510534126e-07
+    },
+    {
+      "arm": "noise_control",
+      "seed": 44,
+      "checkpoint_sha256": "e8dccc6b4aad0f4b014f3cf59031b67313f4a5d5bf53d0f0f71337a2eff22336",
+      "cpu_max_probability_error": 6.747496414105658e-07
+    },
+    {
+      "arm": "noise",
+      "seed": 44,
+      "checkpoint_sha256": "31f64867d25b4bb76c3db9a3ed4a8a2aaa0204d7c6e49b25a4aac034d4fd0fc9",
+      "cpu_max_probability_error": 9.056846618782366e-07
+    },
+    {
+      "arm": "grid",
+      "seed": 44,
+      "checkpoint_sha256": "ebbee978ce45a8958a70e0c0874f3e7b552fbe8fd176a9874bc523e3c8dca541",
+      "cpu_max_probability_error": 7.488945007461112e-07
+    }
+  ],
+  "distinct_initializations": {
+    "base": 3,
+    "ema": 3,
+    "gelu": 3,
+    "detrend": 3,
+    "wander_control": 3,
+    "wander": 3,
+    "noise_control": 3,
+    "noise": 3,
+    "grid": 3,
+    "bigru": 3,
+    "bigru_dropout": 3
+  },
+  "baseline_reproduction": [
+    {
+      "seed": 42,
+      "weights_equal": true,
+      "reference_sha256": "53e5961f697d50ce8ed57a1c18b693400e7b6b0009d2c1f0e506815fb3f33e03",
+      "original_standalone_training_seconds": 177.9676410118118
+    },
+    {
+      "seed": 43,
+      "weights_equal": true,
+      "reference_sha256": "5617995dee3c90ef5f7f15a40b497b28b07ca183f1d755290d79896d4a5ddec2",
+      "original_standalone_training_seconds": 201.51659028604627
+    },
+    {
+      "seed": 44,
+      "weights_equal": true,
+      "reference_sha256": "abbf259bad380dbfb39de8fd5c5bc40f6e27d5600292e5e64462a806763ec9d3",
+      "original_standalone_training_seconds": 189.68294590478763
+    }
+  ]
+}

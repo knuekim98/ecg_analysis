@@ -1,6 +1,10 @@
 # 연구 결과와 보고서 구성
 
-2026-12-01 갱신. **A 내부 대조에서 전체 ECG CNN–BiGRU와 시간–주파수 2D CNN까지 독립 평가를 확장했다.** 이번 단계에서 원격 GPU 신규 학습18회(용량2, 전체 구조8, BN/추세4, BiGRU 추가seed4)를 수행했다. 신규 residual/EMA/3-crop 조합·ensemble·stacking과 fold9/10 평가는 없다. 완료 범위와 후속 우선순위는 [NEXT_STUDY](NEXT_STUDY.md), 후보 구분은 [CANDIDATES](CANDIDATES.md)를 따른다.
+2026-12-01 갱신. **조합 전 후보 확정을 완료했다.** 앞선 독립 탐색18회에 이어 이번에는 신규21개 학습 궤적/33개 checkpoint를 감사했다. 원 A를 기준으로 EMA .99, 같은정보250 Hz 경로, CNN–BiGRU dropout .2를 주 후보로 고정하고 Gaussian/선형 추세 제거/GELU/기저선 증강은 예비로 남겼다. [후보 확정 결과](../experiments/active/candidate_finalization/RESULTS.md)와 [정확한 recipe](../experiments/active/candidate_finalization/FROZEN_CANDIDATES.json)를 다음 단계의 기준으로 사용한다.
+
+Fold8/3-seed 평균 AUROC/AP: 원 A .942975/.855512, EMA .944811/.860387,250 Hz .944459/.859542, BiGRU .939181/.846867, detrend .943636/.857710. EMA 차이의 환자·seed 공동구간은 두 지표 모두 양수다. BiGRU dropout .4는 세 seed에서 .2보다 낮아 제외했고, detrend의 STTC 손실은 평균 −.002495로 예비 분류의 이유다. 새 앙상블·후보 조합·fold9/10은 아직 수행하지 않았다. 반복fold8의 탐색적 근거이며 test/SOTA 확인이 아니다. [NEXT_STUDY](NEXT_STUDY.md), [CANDIDATES](CANDIDATES.md)를 따른다.
+
+아래는 앞선 독립 탐색의 이력이다. 단일seed 행을 이번3-seed 확정 결과와 혼동하지 않는다.
 
 | 최근 완료한 질문 | 관찰과 판단 | 상세 |
 | --- | --- | --- |

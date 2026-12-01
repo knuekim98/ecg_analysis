@@ -1,8 +1,10 @@
 # 5-superclass 성능 향상을 위한 연구 구상
 
-## 현재 과제: 조합 전 후보 확정
+## 현재 단계: 후보 확정 완료, 제한된 결합 준비
 
-2026-12-01 후속 요청으로 [후보 확정 설계](../experiments/active/candidate_finalization/README.md)를 실행한다. CNN–BiGRU와 선형 추세 제거를 포함해 후보별 근거·설정·class tradeoff를 점검하고, 다음 결합 단계에 사용할 주 후보/보조/제외를 결정한다. 원 A/EMA와 GELU residual의 정밀도 통일, 추세 제거·두 증강·250 Hz의 추가seed, BiGRU head dropout 한 가지 대조로 신규21회 학습을 계획했다. 구체적인 선택 규칙은 학습 전에 고정했다. 새 앙상블·후보 조합·fold9/10은 수행하지 않는다. 아래는 직전 독립 방향 탐색의 완료 기록이다.
+2026-12-01 [후보 확정](../experiments/active/candidate_finalization/RESULTS.md)을 완료했다. 신규21개 궤적,33개 checkpoint를 동일 FP32/3-seed에서 점검하고 원격 종료·파일SHA·CPU 전체 재추론·통계를 확인했다. 원 A 기준을 보존하고 **EMA .99, 100→250 Hz 입력 경로, CNN–BiGRU dropout .2**를 첫 결합 단계의 주 후보로 확정했다. Gaussian .02mV, 선형 추세 제거, GELU residual, 기저선 .02mV는 설정을 고정한 예비 후보다. BiGRU .4는 세 seed 손실로 제외했다. 선형 추세 제거의 평균 STTC 손실 −.002495는 사전 −.003 guard를 넘지 않지만 tradeoff 때문에 예비로 분류했다. 적격 판정과 사후 자원 우선순위를 구분한다.
+
+EMA의 fold8 평균 ΔAUROC +.001837/ΔAP +.004874는 환자·seed 공동구간이 모두 양수다. 다른 적격 변형의 공동구간은0을 포함하며, 반복fold8 탐색의 선택 편향은 그대로다. 같은 구조 다중seed 대 A/EMA–BiGRU의 고정 평균, 별도의250 Hz×EMA 대조를 [다음 계획](NEXT_STUDY.md)에 남겼다. **이번에는 새 조합·앙상블·fold9/10을 실행하지 않았다.** 정확한 recipe·증거 파일·역할은 [고정 목록](../experiments/active/candidate_finalization/FROZEN_CANDIDATES.json)을 따른다. 아래는 직전 독립 방향 탐색의 완료 기록이다.
 
 2026-12-01 갱신. **17:45 KST에 시작한 독립 방향성 연구의 핵심 범위를 마감(2026-12-02 00:00 KST) 전에 완료했다.** 기존 A 내부 개선뿐 아니라 전체 ECG 기반 CNN–BiGRU와 시간–주파수 2D CNN으로 범위를 넓혀 원격 학습18회·결과 회수·validation 분석·CPU 재추론 검증을 마쳤다. 새 앙상블·stacking·후보 조합과 fold9/10 평가는 수행하지 않았다. Residual/EMA/3-crop 등의 결과는 미래 후보로 보존한다. 결과와 후속 우선순위는 [NEXT_STUDY](NEXT_STUDY.md), 근거별 후보는 [CANDIDATES](CANDIDATES.md), 최종 평가 경계는 [EVALUATION_PROTOCOL](EVALUATION_PROTOCOL.md)을 따른다.
 

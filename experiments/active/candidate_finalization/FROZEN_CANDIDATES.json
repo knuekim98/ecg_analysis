@@ -1,0 +1,1133 @@
+{
+  "protocol": "candidate_finalization_internal8_v1",
+  "source_commit": "41c12930cb37afa1fead3d23fd1b19b2bc00d820",
+  "analysis_commit": "a8dad5ff31d928dbe6ebfcfb01791baffb63c3a5",
+  "execution_environment": {
+    "torch": "2.14.1+cu130",
+    "device": "NVIDIA GeForce RTX 3090",
+    "workers": 2,
+    "precision": {
+      "dtype": "float32",
+      "amp": false,
+      "cudnn_allow_tf32": false,
+      "matmul_allow_tf32": false
+    }
+  },
+  "analysis_environment": {
+    "python": "3.10.9",
+    "torch": "1.12.1",
+    "numpy": "1.23.5",
+    "scipy": "1.10.0",
+    "sklearn": "1.2.1",
+    "cpu_threads": 4
+  },
+  "cohort": {
+    "validation_fold": 8,
+    "train_folds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "records": 2129,
+    "patients": 1854,
+    "classes": [
+      "CD",
+      "HYP",
+      "MI",
+      "NORM",
+      "STTC"
+    ]
+  },
+  "new_training": {
+    "trajectories": 21,
+    "shared_seconds": 4729.138541543856,
+    "reused_checkpoints": 9,
+    "total_audited_checkpoints": 33,
+    "ema_online_counted_once": true
+  },
+  "evidence_bundle": "checkpoints/active/candidate_finalization/20261201T100216Z",
+  "ensembles_evaluated": false,
+  "test_evaluated": false,
+  "selected": [
+    "base",
+    "bigru",
+    "ema",
+    "gelu",
+    "detrend",
+    "wander",
+    "noise",
+    "grid"
+  ],
+  "selected_recurrent_version": "bigru",
+  "decisions": {
+    "ema": {
+      "eligible": true,
+      "direction_pass": true,
+      "class_harm": [],
+      "cost_pass": true
+    },
+    "gelu": {
+      "eligible": true,
+      "direction_pass": true,
+      "class_harm": [],
+      "cost_pass": true
+    },
+    "detrend": {
+      "eligible": true,
+      "direction_pass": true,
+      "class_harm": [],
+      "cost_pass": true
+    },
+    "wander": {
+      "eligible": true,
+      "direction_pass": true,
+      "class_harm": [],
+      "cost_pass": true
+    },
+    "noise": {
+      "eligible": true,
+      "direction_pass": true,
+      "class_harm": [],
+      "cost_pass": true
+    },
+    "grid": {
+      "eligible": true,
+      "direction_pass": true,
+      "class_harm": [],
+      "cost_pass": true
+    },
+    "bigru_dropout": {
+      "eligible": false,
+      "direction_pass": false,
+      "class_harm": [
+        "CD"
+      ],
+      "cost_pass": true
+    }
+  },
+  "rejected_recurrent_version": "bigru_dropout",
+  "auxiliary_policy": {
+    "name": "fixed_three_crop",
+    "role": "reserve_for_robustness_comparison",
+    "offsets_ms": [
+      -20,
+      0,
+      20
+    ],
+    "aggregation": "equal_probability_average",
+    "forwards": 3,
+    "token_population": "same_tokens_safe_for_offsets_minus40_to_plus40_ms",
+    "evaluated_here": false,
+    "evidence": "experiments/active/crop_average/RESULTS.md"
+  },
+  "checkpoint_selection": "own_minimum_unweighted_validation_BCE",
+  "historical_registry": {
+    "path": "reports/CANDIDATES.md",
+    "status": "other_historical_directions_excluded_from_first_combination; baseline_models_remain_references"
+  },
+  "candidates": {
+    "base": {
+      "role": "reference",
+      "recipe": {
+        "family": "ema",
+        "model_name": "beat-avg-online",
+        "classes": [
+          "CD",
+          "HYP",
+          "MI",
+          "NORM",
+          "STTC"
+        ],
+        "normalization": {
+          "method": "train_rms_v1",
+          "scale_mv": 0.23306421996713667,
+          "fit_split": "labeled_train_folds_1_to_7"
+        },
+        "qrs_manifest": {
+          "schema": "qrs500_consensus_v1",
+          "detector": "wfdb_xqrs_default",
+          "detector_fs": 500,
+          "detector_leads": [
+            "II",
+            "V2",
+            "V5"
+          ],
+          "detector_normalization": "record_lead_zscore",
+          "consensus_span_samples": 25,
+          "minimum_complete_for_consensus": 3,
+          "fallback": "lead_ii",
+          "input_fs": 100,
+          "before_samples": 30,
+          "after_samples": 50,
+          "records_sha256": "a07a6c2be9e9434168b08bdda8f7c460bcfe7fa7a7f097e9b2f9fb446532aa29",
+          "raw_record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+        },
+        "batch_size": 128,
+        "lr": 0.0003,
+        "weight_decay": 0.01,
+        "max_epochs": 40,
+        "patience": 5,
+        "augmentation": {
+          "train_record_crop_samples_100hz": 4,
+          "train_views": 2,
+          "validation_jitter_samples": 0,
+          "edge_policy": "clip_keep_tokens"
+        },
+        "consistency": {
+          "weight": 1.0,
+          "divergence": "mean_bernoulli_js",
+          "forward_order": "view1_then_view2",
+          "bn_updates_per_step": 2
+        },
+        "averaging": {
+          "protocol": "same_trajectory_ema_internal8_v1",
+          "role": "online",
+          "decay": 0.99,
+          "first_update": "copy_after_first_optimizer_step",
+          "update_every_steps": 1,
+          "floating_buffers": "ema",
+          "integer_buffers": "copy_latest",
+          "bn_recalibration": false,
+          "validation_fold": 8,
+          "train_folds": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "selection": "own_minimum_original_window_validation_BCE",
+          "stopping": "online_BCE_patience_5_shared_budget",
+          "training_trajectories": 1
+        },
+        "num_workers": 2,
+        "cpu_threads": 4,
+        "qrs_cache_sha256": "89fba0bd6cadaa23d9d3f4da9b385e51a1f3abb5d4cb41ad60849e3c6db7f302",
+        "parameters": 215461,
+        "precision": {
+          "dtype": "float32",
+          "amp": false,
+          "cudnn_allow_tf32": false,
+          "matmul_allow_tf32": false
+        },
+        "validation_split": "fold8",
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "baseline_correction": null
+      },
+      "evidence": [
+        {
+          "arm": "base",
+          "seed": 42,
+          "reused": false,
+          "checkpoint": "ema/seed42/ema_beat-avg-online_qrs-v1_seed42.pt",
+          "audit": "audits/base/seed42",
+          "checkpoint_sha256": "921fa29ce92cac521054ddc492c5d2c36ce5a427238f262197a3662f00b3af6c"
+        },
+        {
+          "arm": "base",
+          "seed": 43,
+          "reused": false,
+          "checkpoint": "ema/seed43/ema_beat-avg-online_qrs-v1_seed43.pt",
+          "audit": "audits/base/seed43",
+          "checkpoint_sha256": "b0985fba529cabc624b94a88ea31bbc403fd92f78b57babbac0fe976e716db3b"
+        },
+        {
+          "arm": "base",
+          "seed": 44,
+          "reused": false,
+          "checkpoint": "ema/seed44/ema_beat-avg-online_qrs-v1_seed44.pt",
+          "audit": "audits/base/seed44",
+          "checkpoint_sha256": "00948cc4545c1aa8cb884197828be5dfd7d46a32268c99134b98f7a9e219f605"
+        }
+      ],
+      "priority": "reference",
+      "priority_reason": "Unmodified A+JS reference; never an additional independent EMA trajectory."
+    },
+    "bigru": {
+      "role": "standalone",
+      "recipe": {
+        "family": "global_architectures",
+        "model_name": "bigru",
+        "classes": [
+          "CD",
+          "HYP",
+          "MI",
+          "NORM",
+          "STTC"
+        ],
+        "normalization": {
+          "method": "train_rms_v1",
+          "scale_mv": 0.23306421996713667,
+          "fit_split": "labeled_train_folds_1_to_7"
+        },
+        "training": {
+          "batch_size": 128,
+          "max_epochs": 40,
+          "patience": 8,
+          "weight_decay": 0.01,
+          "optimizer": "AdamW",
+          "lr_schedule": "constant",
+          "loss": "BCE",
+          "gradient_clip": 1.0,
+          "dropout": 0.2,
+          "selection": "minimum_unweighted_validation_BCE",
+          "augmentation": null,
+          "consistency": null,
+          "averaging": null,
+          "precision": {
+            "dtype": "float32",
+            "amp": false,
+            "cudnn_allow_tf32": false,
+            "matmul_allow_tf32": false
+          },
+          "deterministic_algorithms": true,
+          "cublas_workspace_config": ":4096:8"
+        },
+        "learning_rate": 0.001,
+        "raw_manifest": {
+          "schema": "raw_mv_v1",
+          "units": "mV",
+          "leads": [
+            "I",
+            "II",
+            "III",
+            "AVR",
+            "AVL",
+            "AVF",
+            "V1",
+            "V2",
+            "V3",
+            "V4",
+            "V5",
+            "V6"
+          ],
+          "sampling_rate": 100,
+          "dtype": "float32",
+          "shape": [
+            21799,
+            12,
+            1000
+          ],
+          "record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+        },
+        "train_folds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "validation_fold": 8,
+        "parameters": 162373,
+        "precision": {
+          "dtype": "float32",
+          "amp": false,
+          "cudnn_allow_tf32": false,
+          "matmul_allow_tf32": false
+        },
+        "validation_split": "fold8",
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "baseline_correction": null
+      },
+      "evidence": [
+        {
+          "arm": "bigru",
+          "seed": 42,
+          "reused": true,
+          "checkpoint": "references/bigru/seed42/global_bigru_lr0.001_seed42.pt",
+          "audit": "audits/bigru/seed42",
+          "checkpoint_sha256": "95f11f17ab8814d8efa0c9f1224d20e3b1f1f75f078727f779038628ef2a0138"
+        },
+        {
+          "arm": "bigru",
+          "seed": 43,
+          "reused": true,
+          "checkpoint": "references/bigru/seed43/global_bigru_lr0.001_seed43.pt",
+          "audit": "audits/bigru/seed43",
+          "checkpoint_sha256": "14a4d3cd4f40e19fc82d6c5c8afd70b202c30ec79845c2a7d2467e1e27cfc971"
+        },
+        {
+          "arm": "bigru",
+          "seed": 44,
+          "reused": true,
+          "checkpoint": "references/bigru/seed44/global_bigru_lr0.001_seed44.pt",
+          "audit": "audits/bigru/seed44",
+          "checkpoint_sha256": "de4eff5b1f7fd0f13a10cde2ccc9445e3f89a3ba0472713954961bf8cc5c7320"
+        }
+      ],
+      "priority": "primary",
+      "priority_reason": "Keep dropout 0.2: 0.4 lost AUROC/AP in all seeds. Heterogeneous candidate, not an A replacement."
+    },
+    "ema": {
+      "role": "component",
+      "recipe": {
+        "family": "ema",
+        "model_name": "beat-avg-ema",
+        "classes": [
+          "CD",
+          "HYP",
+          "MI",
+          "NORM",
+          "STTC"
+        ],
+        "normalization": {
+          "method": "train_rms_v1",
+          "scale_mv": 0.23306421996713667,
+          "fit_split": "labeled_train_folds_1_to_7"
+        },
+        "qrs_manifest": {
+          "schema": "qrs500_consensus_v1",
+          "detector": "wfdb_xqrs_default",
+          "detector_fs": 500,
+          "detector_leads": [
+            "II",
+            "V2",
+            "V5"
+          ],
+          "detector_normalization": "record_lead_zscore",
+          "consensus_span_samples": 25,
+          "minimum_complete_for_consensus": 3,
+          "fallback": "lead_ii",
+          "input_fs": 100,
+          "before_samples": 30,
+          "after_samples": 50,
+          "records_sha256": "a07a6c2be9e9434168b08bdda8f7c460bcfe7fa7a7f097e9b2f9fb446532aa29",
+          "raw_record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+        },
+        "batch_size": 128,
+        "lr": 0.0003,
+        "weight_decay": 0.01,
+        "max_epochs": 40,
+        "patience": 5,
+        "augmentation": {
+          "train_record_crop_samples_100hz": 4,
+          "train_views": 2,
+          "validation_jitter_samples": 0,
+          "edge_policy": "clip_keep_tokens"
+        },
+        "consistency": {
+          "weight": 1.0,
+          "divergence": "mean_bernoulli_js",
+          "forward_order": "view1_then_view2",
+          "bn_updates_per_step": 2
+        },
+        "averaging": {
+          "protocol": "same_trajectory_ema_internal8_v1",
+          "role": "ema",
+          "decay": 0.99,
+          "first_update": "copy_after_first_optimizer_step",
+          "update_every_steps": 1,
+          "floating_buffers": "ema",
+          "integer_buffers": "copy_latest",
+          "bn_recalibration": false,
+          "validation_fold": 8,
+          "train_folds": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "selection": "own_minimum_original_window_validation_BCE",
+          "stopping": "online_BCE_patience_5_shared_budget",
+          "training_trajectories": 1
+        },
+        "num_workers": 2,
+        "cpu_threads": 4,
+        "qrs_cache_sha256": "89fba0bd6cadaa23d9d3f4da9b385e51a1f3abb5d4cb41ad60849e3c6db7f302",
+        "parameters": 215461,
+        "precision": {
+          "dtype": "float32",
+          "amp": false,
+          "cudnn_allow_tf32": false,
+          "matmul_allow_tf32": false
+        },
+        "validation_split": "fold8",
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "baseline_correction": null
+      },
+      "evidence": [
+        {
+          "arm": "ema",
+          "seed": 42,
+          "reused": false,
+          "checkpoint": "ema/seed42/ema_beat-avg-ema_qrs-v1_seed42.pt",
+          "audit": "audits/ema/seed42",
+          "checkpoint_sha256": "2f5d8c1b5c67d37ae07e6b5689ec78db45ac68d8205d7a96f87b5809faea620f"
+        },
+        {
+          "arm": "ema",
+          "seed": 43,
+          "reused": false,
+          "checkpoint": "ema/seed43/ema_beat-avg-ema_qrs-v1_seed43.pt",
+          "audit": "audits/ema/seed43",
+          "checkpoint_sha256": "464be8ff3c211db8be6b2c0e94bb1b81b1b63ea316f5ea2832c3cdef03834971"
+        },
+        {
+          "arm": "ema",
+          "seed": 44,
+          "reused": false,
+          "checkpoint": "ema/seed44/ema_beat-avg-ema_qrs-v1_seed44.pt",
+          "audit": "audits/ema/seed44",
+          "checkpoint_sha256": "96f63dd76a7e1fe3f4f8b7c17938f57e651a4be1a66ed10ce097073e3217414a"
+        }
+      ],
+      "priority": "primary",
+      "priority_reason": "Consistent three-seed gain; joint AUROC/AP intervals above zero on development fold8."
+    },
+    "gelu": {
+      "role": "component",
+      "recipe": {
+        "family": "head",
+        "model_name": "beat-head-gelu",
+        "classes": [
+          "CD",
+          "HYP",
+          "MI",
+          "NORM",
+          "STTC"
+        ],
+        "normalization": {
+          "method": "train_rms_v1",
+          "scale_mv": 0.23306421996713667,
+          "fit_split": "labeled_train_folds_1_to_7"
+        },
+        "qrs_manifest": {
+          "schema": "qrs500_consensus_v1",
+          "detector": "wfdb_xqrs_default",
+          "detector_fs": 500,
+          "detector_leads": [
+            "II",
+            "V2",
+            "V5"
+          ],
+          "detector_normalization": "record_lead_zscore",
+          "consensus_span_samples": 25,
+          "minimum_complete_for_consensus": 3,
+          "fallback": "lead_ii",
+          "input_fs": 100,
+          "before_samples": 30,
+          "after_samples": 50,
+          "records_sha256": "a07a6c2be9e9434168b08bdda8f7c460bcfe7fa7a7f097e9b2f9fb446532aa29",
+          "raw_record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+        },
+        "batch_size": 128,
+        "lr": 0.0003,
+        "weight_decay": 0.01,
+        "max_epochs": 40,
+        "patience": 5,
+        "augmentation": {
+          "train_record_crop_samples_100hz": 4,
+          "train_views": 2,
+          "validation_jitter_samples": 0,
+          "edge_policy": "clip_keep_tokens"
+        },
+        "consistency": {
+          "weight": 1.0,
+          "divergence": "mean_bernoulli_js",
+          "forward_order": "view1_then_view2",
+          "bn_updates_per_step": 2
+        },
+        "head_readout": {
+          "protocol": "nonlinear_readout_internal8_v1",
+          "validation_fold": 8,
+          "train_folds": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "residual_activation": "gelu",
+          "hidden_width": 32,
+          "class_specific": true,
+          "final_init": "zeros",
+          "dropout": 0.0,
+          "selection": "minimum_unweighted_val_bce"
+        },
+        "num_workers": 2,
+        "cpu_threads": 4,
+        "qrs_cache_sha256": "89fba0bd6cadaa23d9d3f4da9b385e51a1f3abb5d4cb41ad60849e3c6db7f302",
+        "parameters": 236266,
+        "precision": {
+          "dtype": "float32",
+          "amp": false,
+          "cudnn_allow_tf32": false,
+          "matmul_allow_tf32": false
+        },
+        "validation_split": "fold8",
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "baseline_correction": null
+      },
+      "evidence": [
+        {
+          "arm": "gelu",
+          "seed": 42,
+          "reused": false,
+          "checkpoint": "gelu/seed42/head_beat-head-gelu_qrs-v1_seed42.pt",
+          "audit": "audits/gelu/seed42",
+          "checkpoint_sha256": "d173e7719555e141cafe8f139bb94aef9b715295283618fb3293623d7ca1f7ea"
+        },
+        {
+          "arm": "gelu",
+          "seed": 43,
+          "reused": false,
+          "checkpoint": "gelu/seed43/head_beat-head-gelu_qrs-v1_seed43.pt",
+          "audit": "audits/gelu/seed43",
+          "checkpoint_sha256": "9e0868d33d30706ef503abbef0af08d53c07cb65c0d32bcb1e1b1a1724379ef8"
+        },
+        {
+          "arm": "gelu",
+          "seed": 44,
+          "reused": false,
+          "checkpoint": "gelu/seed44/head_beat-head-gelu_qrs-v1_seed44.pt",
+          "audit": "audits/gelu/seed44",
+          "checkpoint_sha256": "ab809ae0ab56e3ffcfdc8d107eb9808c13f25e27347e033f2ddd9d1c2c39c689"
+        }
+      ],
+      "priority": "reserve",
+      "priority_reason": "Small mean gain; historical residual-over-EMA gain was minimal. Keep fixed recipe in reserve."
+    },
+    "detrend": {
+      "role": "component",
+      "recipe": {
+        "family": "normalization_context",
+        "model_name": "detrend",
+        "classes": [
+          "CD",
+          "HYP",
+          "MI",
+          "NORM",
+          "STTC"
+        ],
+        "normalization": {
+          "method": "train_rms_v1",
+          "scale_mv": 0.23306421996713667,
+          "fit_split": "labeled_train_folds_1_to_7"
+        },
+        "qrs_manifest": {
+          "schema": "qrs500_consensus_v1",
+          "detector": "wfdb_xqrs_default",
+          "detector_fs": 500,
+          "detector_leads": [
+            "II",
+            "V2",
+            "V5"
+          ],
+          "detector_normalization": "record_lead_zscore",
+          "consensus_span_samples": 25,
+          "minimum_complete_for_consensus": 3,
+          "fallback": "lead_ii",
+          "input_fs": 100,
+          "before_samples": 30,
+          "after_samples": 50,
+          "records_sha256": "a07a6c2be9e9434168b08bdda8f7c460bcfe7fa7a7f097e9b2f9fb446532aa29",
+          "raw_record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+        },
+        "training": {
+          "lr": 0.0003,
+          "weight_decay": 0.01,
+          "batch_size": 128,
+          "max_epochs": 40,
+          "patience": 5,
+          "consistency_weight": 1.0,
+          "validation_fold": 8,
+          "train_folds": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "precision": {
+            "dtype": "float32",
+            "amp": false,
+            "cudnn_allow_tf32": false,
+            "matmul_allow_tf32": false
+          },
+          "selection": "minimum_unweighted_validation_BCE"
+        },
+        "qrs_cache_sha256": "89fba0bd6cadaa23d9d3f4da9b385e51a1f3abb5d4cb41ad60849e3c6db7f302",
+        "parameters": 215461,
+        "precision": {
+          "dtype": "float32",
+          "amp": false,
+          "cudnn_allow_tf32": false,
+          "matmul_allow_tf32": false
+        },
+        "validation_split": "fold8",
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "baseline_correction": "record_lead_linear_least_squares_before_cropping"
+      },
+      "evidence": [
+        {
+          "arm": "detrend",
+          "seed": 42,
+          "reused": true,
+          "checkpoint": "references/detrend/seed42/detrend.pt",
+          "audit": "audits/detrend/seed42",
+          "checkpoint_sha256": "25086f249ca9304ac2d6c21308ed6bdb8974c184edba69f866889137a0783160"
+        },
+        {
+          "arm": "detrend",
+          "seed": 43,
+          "reused": false,
+          "checkpoint": "detrend/seed43/detrend.pt",
+          "audit": "audits/detrend/seed43",
+          "checkpoint_sha256": "488287251f07c612b7528b797b35bb026b6c625e4d16237cc5e68284386a0a1b"
+        },
+        {
+          "arm": "detrend",
+          "seed": 44,
+          "reused": false,
+          "checkpoint": "detrend/seed44/detrend.pt",
+          "audit": "audits/detrend/seed44",
+          "checkpoint_sha256": "613ec492e51a4011a40946a52b97dfa2f3442cef270ff8437d3433e82deb26a2"
+        }
+      ],
+      "priority": "reserve",
+      "priority_reason": "Preserve AP/MI signal, but repeated STTC loss and uncertain mean gain make this a reserve."
+    },
+    "wander": {
+      "role": "component",
+      "recipe": {
+        "family": "wander",
+        "model_name": "beat-wander-sine",
+        "classes": [
+          "CD",
+          "HYP",
+          "MI",
+          "NORM",
+          "STTC"
+        ],
+        "normalization": {
+          "method": "train_rms_v1",
+          "scale_mv": 0.23306421996713667,
+          "fit_split": "labeled_train_folds_1_to_7"
+        },
+        "qrs_manifest": {
+          "schema": "qrs500_consensus_v1",
+          "detector": "wfdb_xqrs_default",
+          "detector_fs": 500,
+          "detector_leads": [
+            "II",
+            "V2",
+            "V5"
+          ],
+          "detector_normalization": "record_lead_zscore",
+          "consensus_span_samples": 25,
+          "minimum_complete_for_consensus": 3,
+          "fallback": "lead_ii",
+          "input_fs": 100,
+          "before_samples": 30,
+          "after_samples": 50,
+          "records_sha256": "a07a6c2be9e9434168b08bdda8f7c460bcfe7fa7a7f097e9b2f9fb446532aa29",
+          "raw_record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+        },
+        "batch_size": 128,
+        "lr": 0.0003,
+        "weight_decay": 0.01,
+        "max_epochs": 40,
+        "patience": 5,
+        "augmentation": {
+          "train_record_crop_samples_100hz": 4,
+          "train_views": 2,
+          "validation_jitter_samples": 0,
+          "edge_policy": "clip_keep_tokens"
+        },
+        "consistency": {
+          "weight": 1.0,
+          "divergence": "mean_bernoulli_js",
+          "forward_order": "view1_then_view2",
+          "bn_updates_per_step": 2
+        },
+        "baseline_wander": {
+          "protocol": "record_slow_baseline_internal8_v1",
+          "validation_fold": 8,
+          "train_folds": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "peak_mv": 0.02,
+          "frequency_hz": [
+            0.1,
+            0.5
+          ],
+          "frequency_scope": "one_uniform_draw_per_record",
+          "phases": "independent_I_II_V1_to_V6_uniform_0_2pi",
+          "derived_limb_offsets": true,
+          "placement": "raw_100hz_10s_before_cropping_and_RMS",
+          "views": "same_perturbed_record",
+          "matched_rng": true,
+          "validation_noise": 0.0,
+          "selection": "minimum_unweighted_val_bce",
+          "precision": {
+            "dtype": "float32",
+            "amp": false,
+            "cudnn_allow_tf32": false,
+            "matmul_allow_tf32": false
+          }
+        },
+        "num_workers": 2,
+        "cpu_threads": 4,
+        "qrs_cache_sha256": "89fba0bd6cadaa23d9d3f4da9b385e51a1f3abb5d4cb41ad60849e3c6db7f302",
+        "parameters": 215461,
+        "precision": {
+          "dtype": "float32",
+          "amp": false,
+          "cudnn_allow_tf32": false,
+          "matmul_allow_tf32": false
+        },
+        "validation_split": "fold8",
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "baseline_correction": null
+      },
+      "evidence": [
+        {
+          "arm": "wander",
+          "seed": 42,
+          "reused": true,
+          "checkpoint": "references/wander/seed42/wander_beat-wander-sine_qrs-v1_seed42.pt",
+          "audit": "audits/wander/seed42",
+          "checkpoint_sha256": "50cfb088172666e13bbaa5b85e35f734c50924cd2e0ff208279aa81a4e334284"
+        },
+        {
+          "arm": "wander",
+          "seed": 43,
+          "reused": false,
+          "checkpoint": "wander/seed43/wander_beat-wander-sine_qrs-v1_seed43.pt",
+          "audit": "audits/wander/seed43",
+          "checkpoint_sha256": "d3f40fbaf988d22cd88cc3381bdc30260d16cd329823bae555492a218d1524fc"
+        },
+        {
+          "arm": "wander",
+          "seed": 44,
+          "reused": false,
+          "checkpoint": "wander/seed44/wander_beat-wander-sine_qrs-v1_seed44.pt",
+          "audit": "audits/wander/seed44",
+          "checkpoint_sha256": "b1e0545ff349fcc7b0ffae1b311730b348a80bf56af723049373ab318224391f"
+        }
+      ],
+      "priority": "reserve",
+      "priority_reason": "New seeds have near-zero clean gains; preserve synthetic-wander robustness evidence in reserve."
+    },
+    "noise": {
+      "role": "component",
+      "recipe": {
+        "family": "noise",
+        "model_name": "beat-noise-gaussian",
+        "classes": [
+          "CD",
+          "HYP",
+          "MI",
+          "NORM",
+          "STTC"
+        ],
+        "normalization": {
+          "method": "train_rms_v1",
+          "scale_mv": 0.23306421996713667,
+          "fit_split": "labeled_train_folds_1_to_7"
+        },
+        "qrs_manifest": {
+          "schema": "qrs500_consensus_v1",
+          "detector": "wfdb_xqrs_default",
+          "detector_fs": 500,
+          "detector_leads": [
+            "II",
+            "V2",
+            "V5"
+          ],
+          "detector_normalization": "record_lead_zscore",
+          "consensus_span_samples": 25,
+          "minimum_complete_for_consensus": 3,
+          "fallback": "lead_ii",
+          "input_fs": 100,
+          "before_samples": 30,
+          "after_samples": 50,
+          "records_sha256": "a07a6c2be9e9434168b08bdda8f7c460bcfe7fa7a7f097e9b2f9fb446532aa29",
+          "raw_record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+        },
+        "batch_size": 128,
+        "lr": 0.0003,
+        "weight_decay": 0.01,
+        "max_epochs": 40,
+        "patience": 5,
+        "augmentation": {
+          "train_record_crop_samples_100hz": 4,
+          "train_views": 2,
+          "validation_jitter_samples": 0,
+          "edge_policy": "clip_keep_tokens"
+        },
+        "consistency": {
+          "weight": 1.0,
+          "divergence": "mean_bernoulli_js",
+          "forward_order": "view1_then_view2",
+          "bn_updates_per_step": 2
+        },
+        "signal_noise": {
+          "protocol": "record_shared_gaussian_internal8_v1",
+          "validation_fold": 8,
+          "train_folds": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "std_mv": 0.02,
+          "distribution": "iid_gaussian_lead_sample",
+          "placement": "raw_10s_before_cropping_and_RMS",
+          "views": "same_noisy_record",
+          "matched_rng": true,
+          "validation_noise": 0.0,
+          "selection": "minimum_unweighted_val_bce",
+          "precision": {
+            "dtype": "float32",
+            "amp": false,
+            "cudnn_allow_tf32": false,
+            "matmul_allow_tf32": false
+          }
+        },
+        "num_workers": 2,
+        "cpu_threads": 4,
+        "qrs_cache_sha256": "89fba0bd6cadaa23d9d3f4da9b385e51a1f3abb5d4cb41ad60849e3c6db7f302",
+        "parameters": 215461,
+        "precision": {
+          "dtype": "float32",
+          "amp": false,
+          "cudnn_allow_tf32": false,
+          "matmul_allow_tf32": false
+        },
+        "validation_split": "fold8",
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "baseline_correction": null
+      },
+      "evidence": [
+        {
+          "arm": "noise",
+          "seed": 42,
+          "reused": true,
+          "checkpoint": "references/noise/seed42/noise_beat-noise-gaussian_qrs-v1_seed42.pt",
+          "audit": "audits/noise/seed42",
+          "checkpoint_sha256": "6c36fd8349d714f261074cabc50f51b13912609f677d7582acee05b32690d4a3"
+        },
+        {
+          "arm": "noise",
+          "seed": 43,
+          "reused": false,
+          "checkpoint": "noise/seed43/noise_beat-noise-gaussian_qrs-v1_seed43.pt",
+          "audit": "audits/noise/seed43",
+          "checkpoint_sha256": "bc29163e14da33e44389967e5ff74a8f656b487ef5f99c45033ff1cb9c9bc616"
+        },
+        {
+          "arm": "noise",
+          "seed": 44,
+          "reused": false,
+          "checkpoint": "noise/seed44/noise_beat-noise-gaussian_qrs-v1_seed44.pt",
+          "audit": "audits/noise/seed44",
+          "checkpoint_sha256": "31f64867d25b4bb76c3db9a3ed4a8a2aaa0204d7c6e49b25a4aac034d4fd0fc9"
+        }
+      ],
+      "priority": "reserve",
+      "priority_reason": "First reserve: small three-seed gain and little mean class harm; joint intervals include zero."
+    },
+    "grid": {
+      "role": "component",
+      "recipe": {
+        "family": "grid",
+        "model_name": "beat-grid-interpolated",
+        "classes": [
+          "CD",
+          "HYP",
+          "MI",
+          "NORM",
+          "STTC"
+        ],
+        "normalization": {
+          "method": "train_rms_v1",
+          "scale_mv": 0.23306421996713667,
+          "fit_split": "labeled_train_folds_1_to_7"
+        },
+        "qrs_manifest": {
+          "schema": "qrs500_consensus_v1",
+          "detector": "wfdb_xqrs_default",
+          "detector_fs": 500,
+          "detector_leads": [
+            "II",
+            "V2",
+            "V5"
+          ],
+          "detector_normalization": "record_lead_zscore",
+          "consensus_span_samples": 25,
+          "minimum_complete_for_consensus": 3,
+          "fallback": "lead_ii",
+          "input_fs": 100,
+          "before_samples": 30,
+          "after_samples": 50,
+          "records_sha256": "a07a6c2be9e9434168b08bdda8f7c460bcfe7fa7a7f097e9b2f9fb446532aa29",
+          "raw_record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+        },
+        "batch_size": 128,
+        "lr": 0.0003,
+        "weight_decay": 0.01,
+        "max_epochs": 40,
+        "patience": 5,
+        "augmentation": {
+          "train_record_crop_samples_100hz": 4,
+          "train_views": 2,
+          "validation_jitter_samples": 0,
+          "edge_policy": "clip_keep_tokens"
+        },
+        "consistency": {
+          "weight": 1.0,
+          "divergence": "mean_bernoulli_js",
+          "forward_order": "view1_then_view2",
+          "bn_updates_per_step": 2
+        },
+        "sampling_grid": {
+          "protocol": "same_source_sampling_grid_internal8_v1",
+          "validation_fold": 8,
+          "arm": "interpolated",
+          "source_fs": 100,
+          "input_fs": 250,
+          "window_seconds": 0.8,
+          "kernels": [
+            17,
+            13,
+            5
+          ],
+          "strides": [
+            1,
+            5,
+            2
+          ],
+          "interpolation": "polyphase_5_2_kaiser5_line",
+          "precision": {
+            "dtype": "float32",
+            "amp": false,
+            "cudnn_allow_tf32": false,
+            "matmul_allow_tf32": false
+          }
+        },
+        "num_workers": 2,
+        "cpu_threads": 4,
+        "qrs_cache_sha256": "89fba0bd6cadaa23d9d3f4da9b385e51a1f3abb5d4cb41ad60849e3c6db7f302",
+        "parameters": 235685,
+        "precision": {
+          "dtype": "float32",
+          "amp": false,
+          "cudnn_allow_tf32": false,
+          "matmul_allow_tf32": false
+        },
+        "validation_split": "fold8",
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "baseline_correction": null
+      },
+      "evidence": [
+        {
+          "arm": "grid",
+          "seed": 42,
+          "reused": true,
+          "checkpoint": "references/grid/seed42/grid_beat-grid-interpolated_qrs-v1_seed42.pt",
+          "audit": "audits/grid/seed42",
+          "checkpoint_sha256": "8d83e6b7a44009501c9093deefdfcbaa7d1ec9493f54b7accbefc0288e0709e6"
+        },
+        {
+          "arm": "grid",
+          "seed": 43,
+          "reused": false,
+          "checkpoint": "grid/seed43/grid_beat-grid-interpolated_qrs-v1_seed43.pt",
+          "audit": "audits/grid/seed43",
+          "checkpoint_sha256": "fe084d00b71fa34ee811be40243084aeac8379ad5958e07ca9de9973e818ad44"
+        },
+        {
+          "arm": "grid",
+          "seed": 44,
+          "reused": false,
+          "checkpoint": "grid/seed44/grid_beat-grid-interpolated_qrs-v1_seed44.pt",
+          "audit": "audits/grid/seed44",
+          "checkpoint_sha256": "ebbee978ce45a8958a70e0c0874f3e7b552fbe8fd176a9874bc523e3c8dca541"
+        }
+      ],
+      "priority": "primary",
+      "priority_reason": "Largest remaining paired mean gain; eligible despite seed variation and higher cost. One bounded combination comparison."
+    }
+  },
+  "excluded_from_first_combination": [
+    "gelu",
+    "detrend",
+    "wander",
+    "noise"
+  ],
+  "priorities": {
+    "basis": "post_analysis_resource_priority_not_a_new_significance_or_eligibility_test",
+    "reference": [
+      "base"
+    ],
+    "primary": [
+      "bigru",
+      "ema",
+      "grid"
+    ],
+    "reserve": [
+      "noise",
+      "detrend",
+      "gelu",
+      "wander"
+    ],
+    "report": "experiments/active/candidate_finalization/RESULTS.md"
+  }
+}

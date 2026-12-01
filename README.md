@@ -2,17 +2,18 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md), [근거별 후보](reports/CANDIDATES.md)를 읽는다. A 내부의 독립 대조에 더해 [전체 ECG CNN–BiGRU / STFT 2D CNN](experiments/active/global_architectures/RESULTS.md), [BiGRU 3-seed](experiments/active/recurrent_replication/RESULTS.md), [기록별 BN / 추세 제거](experiments/active/normalization_context/RESULTS.md)를 평가했다. 과거 residual/EMA/3-crop 후보를 보존하며 새 조합·앙상블과 test 평가는 보류한다. [최종 평가](reports/EVALUATION_PROTOCOL.md)와 [문헌 비교 조건](reports/LITERATURE_COMPARISON.md)을 구별한다.**
+**처음에는 [후보 확정 결과](experiments/active/candidate_finalization/RESULTS.md), [연구 요약](reports/RESEARCH_SUMMARY.md), [근거별 후보](reports/CANDIDATES.md)를 읽는다.** 신규21개 학습 궤적과33개 단독 checkpoint 점검을 마쳤다. 원 A 기준, EMA .99,250 Hz 입력 경로, CNN–BiGRU .2를 첫 결합 단계의 범위로 정했고 Gaussian/선형 추세 제거/GELU/기저선 증강은 예비로 고정했다. [다음 계획](reports/NEXT_STUDY.md)은 제한된 앙상블·조합 비교이며 아직 실행하지 않았다. [최종 평가](reports/EVALUATION_PROTOCOL.md)와 [문헌 비교 조건](reports/LITERATURE_COMPARISON.md)을 구별한다.
 
 ## 파일을 찾는 기준
 
-이번 단계는 **독립 방향의 단독 평가**다. A 내부 대조는 원 class-attention + JS를 기준으로 하고, 전체 파형의 새 구조는 별도 single-view BCE 대조를 사용한다. 후보를 자동 누적하지 않는다. 완료 범위와 보류 방향은 [연구 계획](reports/RESEARCH_PLAN.md)을 따른다.
+**독립 방향 평가와 후보 확정을 완료했다.** A 내부 대조는 원 class-attention + JS, 전체 파형 모델은 별도 single-view BCE 대조다. [고정 후보 목록](experiments/active/candidate_finalization/FROZEN_CANDIDATES.json)에 설정·역할·checkpoint SHA를 기록했다. 완료 범위와 다음 결합 단계는 [연구 계획](reports/RESEARCH_PLAN.md)을 따른다.
 
 ```text
 ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
+  active/candidate_finalization/ 21개 학습 궤적·33개 모델 감사, 주/예비 후보 확정
   active/global_architectures/ 전체10초 CNN/BiGRU 및 STFT power/complex 2D CNN
   active/recurrent_replication/ 고정 LR의 CNN/BiGRU 3-seed 단독 평가
   active/normalization_context/ 기록별 BN 기여 / 선형 추세 제거의 독립 대조

@@ -84,6 +84,33 @@ def recipe(state):
                 baseline_correction='record_lead_linear_least_squares_before_cropping' if state['model_name']=='detrend' else None)
 
 
+def assign_priorities(frozen):
+    """Post-analysis resource allocation, separate from predeclared eligibility."""
+    reasons = {
+        'base': 'Unmodified A+JS reference; never an additional independent EMA trajectory.',
+        'bigru': 'Keep dropout 0.2: 0.4 lost AUROC/AP in all seeds. Heterogeneous candidate, not an A replacement.',
+        'bigru_dropout': 'Use only if the predeclared replacement rule passes.',
+        'ema': 'Consistent three-seed gain; joint AUROC/AP intervals above zero on development fold8.',
+        'grid': 'Largest remaining paired mean gain; eligible despite seed variation and higher cost. One bounded combination comparison.',
+        'noise': 'First reserve: small three-seed gain and little mean class harm; joint intervals include zero.',
+        'detrend': 'Preserve AP/MI signal, but repeated STTC loss and uncertain mean gain make this a reserve.',
+        'gelu': 'Small mean gain; historical residual-over-EMA gain was minimal. Keep fixed recipe in reserve.',
+        'wander': 'New seeds have near-zero clean gains; preserve synthetic-wander robustness evidence in reserve.'}
+    primary = [a for a in (frozen['selected_recurrent_version'], 'ema', 'grid') if a in frozen['selected']]
+    reserve = [a for a in ('noise', 'detrend', 'gelu', 'wander') if a in frozen['selected']]
+    if set(frozen['selected']) != {'base', *primary, *reserve}:
+        raise ValueError('Every eligible candidate must have an explicit resource priority')
+    frozen['priorities'] = dict(
+        basis='post_analysis_resource_priority_not_a_new_significance_or_eligibility_test',
+        reference=['base'], primary=primary, reserve=reserve,
+        report='experiments/active/candidate_finalization/RESULTS.md')
+    for arm, candidate in frozen['candidates'].items():
+        candidate['priority'] = 'reference' if arm == 'base' else 'primary' if arm in primary else 'reserve'
+        candidate['priority_reason'] = reasons[arm]
+    frozen['excluded_from_first_combination'] = [a for a in ('ema','gelu','detrend','wander','noise','grid') if a not in primary]
+    return frozen
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
@@ -222,6 +249,7 @@ def main():
                 candidates={arm:dict(role='reference' if arm=='base' else 'standalone' if arm==selected_gru else 'component',
                                     recipe=recipe(states[arm,42]),evidence=[e for e in entries if e['arm']==arm]) for arm in selected},
                 excluded_from_first_combination=[a for a in ('ema','gelu','detrend','wander','noise','grid') if a not in selected])
+    assign_priorities(frozen)
     for name,data in (('per_seed.csv',table),('model_summary.csv',summary),('conditions.csv',condition_table),
                        ('robustness.csv',robustness),
                        ('recurrent_error_overlap.csv',pd.DataFrame(overlap)),

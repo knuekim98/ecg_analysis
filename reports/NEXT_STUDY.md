@@ -1,53 +1,46 @@
-# 독립 방향 평가와 다음 단계
+# 확정 후보로 진행할 제한된 결합 단계
 
-현재 실행: [조합 전 후보 확정](../experiments/active/candidate_finalization/README.md). 신규21개 학습 궤적으로 정밀도·seed·클래스별 손실을 점검하고 정확한 recipe와 후보 역할을 고정한다. BiGRU는 dropout .2/.4만 비교하고 다른 모델·전처리와 결합하지 않는다. 아래의 직전 단계 후속안은 이번 후보 확정 설계로 구체화했다.
+2026-12-01. **독립 방향 평가와 후보 확정을 완료했다.** [최신 결과](../experiments/active/candidate_finalization/RESULTS.md)는 신규21개 학습 궤적/33개 모델, fold8/3-seed 분석이다. 아래는 다음 단계의 계획이며 이번 과제에서 새 앙상블·모델 조합·fold9/10은 실행하지 않았다. 과거 개별 실험과 제외 근거는 [연구 요약](RESEARCH_SUMMARY.md), [후보 장부](CANDIDATES.md), [연구 계획](RESEARCH_PLAN.md)에 보존했다.
 
-2026-12-01 갱신. 원 **100 Hz / 0.8초 beat class-attention + two-view JS1**을 공통 기준으로 유지한다. Residual, EMA, 3-crop, 새 loss 등을 자동으로 누적하지 않는다. 기존 후보의 작은 신호와 손실은 [CANDIDATES](CANDIDATES.md)에서 구분한다. 실험별 README에 가설·대조·primary를 먼저 고정하고 RESULTS에 판단을 기록한다. 별도 자율 연구 일지는 추가하지 않는다.
+## 고정한 입력 목록
 
-## 완료한 독립 탐색
+| 용도 | 설정 | 이번 결정 |
+| --- | --- | --- |
+| 기준 | A: 100 Hz/0.8초 beat class-attention + two-view JS1 | 그대로 유지 |
+| 주 단독 후보 | EMA decay .99 | 세 seed AUROC/AP 개선, 공동구간 양수 |
+| 주 조합 요소 | 같은정보100→250 Hz 보간 경로 | 효과 크기 조건 통과, 비용·seed 변동 확인 필요 |
+| 이질적 후보 | 전체10초 CNN–BiGRU, LR.001/dropout.2 | .4 규제는 세 seed 손실, .2 고정 |
+| 예비 순서 | Gaussian.02 → 선형 추세 제거 → GELU residual → 기저선.02 | 설정과 증거 확정, 첫 조합에는 넣지 않음 |
+| 예비 추론 정책 | 고정3-crop, offsets−20/0/+20ms | 과거 제한된 offset robustness 근거; 별도로 비용 보고 |
 
-- [Checkpoint 선택 3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md): fold7 선택/fold8 비교에서 AUROC selector의 작지만 일관된 방향. BCE 기본 정책 유지.
-- [ASL](../experiments/active/asymmetric_loss/RESULTS.md), [same-beat VICReg](../experiments/active/latent_pretraining/RESULTS.md): 현재 recipe의 손실을 확인해 미세 grid 중단.
-- [Gaussian .02 mV](../experiments/active/signal_noise/RESULTS.md): 작은 성능 신호, 잡음 특이 하락폭 개선은 없음. 단일 seed 후보로 보존.
-- [SAM .05](../experiments/active/sharpness/RESULTS.md): 작은 AUROC/AP 신호, 비용상 후순위. 단독 후보로 보존.
-- [주석 감사](../experiments/reference/annotation_audit/RESULTS.md): 낮은 명시 likelihood와 오류의 연관. 사람 미검토 자료의 일괄 제거를 지지하지 않음. 라벨 오류의 인과적 증명은 아님.
-- [25/50/100% 환자 수](../experiments/active/data_scaling/RESULTS.md): 100−50% AUROC +.009754 [.006777,.012770]. 독립 정보의 가치는 남아 있으나 외삽이나 외부 데이터 이득을 보장하지 않음.
-- [주석 확신도 가중](../experiments/active/annotation_weighting/RESULTS.md): 원BCE 대비 손실, class-mean 대비 primary도 불확실한 음수. 현 가중 recipe 중단.
-- [추가 입력 대역](../experiments/active/input_resolution/RESULTS.md): 같은250 Hz에서 high−low AUROC −.000131, 구간0 포함. 대역 grid 중단. 원100 Hz와의 점 차이는 입력 경로·구조가 함께 달라 미확인 후속 신호로 보존.
-- [같은100 Hz 가중치 입력 교체](../experiments/reference/input_source/RESULTS.md): 제공100→직접500/100에서 AUROC +.000120/AP +.000389, 구간0 포함. Source 차이만으로250 Hz 점수 신호를 설명하지 않음. 재학습 ablation과 구분.
-- [두 판별기](../experiments/active/morphology_experts/RESULTS.md): max−mean AUROC +.000155, 구간0 포함. 낮은비용의 작은 후보이나 positive expert 사용이 편중되어 미세grid는 보류.
-- [표현 보간](../experiments/active/representation_mixup/RESULTS.md): 전체 AUROC 이득 미확인과 HYP 손실. 현재recipe를 후순위로 두고 alpha grid 중단.
-- [Pooling 축소3-seed](../experiments/active/pooling_shrinkage/REPRO_RESULTS.md): 평균 AUROC +.000005/AP +.000974, 각1/3만 양수. 새두seed 평균음수로 전체개선 신호 재현 실패. MI AP개선/STTC AP손실 보존, 우선도 하향.
-- [외부 동결 표현](../experiments/active/external_pretraining/RESULTS.md): ST-MEM pretrained .907877 대 random .780505로 표현 효과는 있으나 A .943000보다 낮음. 외부가중치 출처/입력/라이선스 검증범위를 명시했다.
+정확한 recipe, checkpoint SHA와 seeds42/43/44는 [FROZEN_CANDIDATES.json](../experiments/active/candidate_finalization/FROZEN_CANDIDATES.json)에 고정했다. `selected`는 적격 보존 목록, `priorities`는 사후 연구 자원 배분이다. 주 후보만 쓰는 것은 예비의 효과 없음이나 동등성 입증이 아니다. BCE checkpoint 선택, train-only RMS, FP32/AMP·TF32 off를 유지한다.
 
-- [외부 마지막block 적응](../experiments/active/external_adaptation/RESULTS.md): 두 조건 모두 epoch0 선택, 현recipe 추가이득 없음. 계수·해제층 grid 중단.
-- [같은정보100→250 Hz](../experiments/active/sampling_grid/RESULTS.md): AUROC +.001592/AP +.005949/worst +.002394. AP 환자구간만 양수, 단일seed의 작은후보로 보존. 3.34배 학습비용과9.4%parameter 증가를 함께 기록.
-- [느린 기저선 증강](../experiments/active/baseline_wander/RESULTS.md): AUROC +.001524/AP +.002329/worst +.001129, 구간0 포함. 다섯class AUROC 점 변화 양수, .05mV 합성기저선에서 AUROC +.002041의 양의구간. 오염 하락폭 감소 방향은 미확정이며 낮은추론비용의 재현 후보로 보존.
+## 1. 추가 학습 없이 실제 상보성 비교
 
-## 이번 독립 탐색에서 수행한 순서
+EMA 단독, 같은 구조의 서로 다른 seed 평균, EMA–BiGRU 평균을 비교한다. 먼저 **확률을 고정1:1로 평균**하고 fold8에서 class별 가중치나 stacking을 최적화하지 않는다. EMA의 두 seed를 쓰는 경우와 EMA/BiGRU를 하나씩 쓰는 경우는 모두2회 forward이나 구조별 실행 비용은 별도 측정한다.
 
-2026-12-01 17:45 KST 사용자 결정으로 독립 방향성 연구의 범위를 넓혔다. 목표 마감은 오늘 밤12시(2026-12-02 00:00 KST). 앙상블/stacking/후보 조합은 독립 평가 이후로 보류한다.
+세 seed의 모든 결과를 보존한다. 같은 구조 비교의 seed pairing은 사전에42→43→44→42 순환으로 고정하고, 이질적 비교는 같은 seed끼리 고정한다. 모델이 여러 쌍에서 재사용되므로 쌍3개를 새로운 독립 학습3회라고 취급하지 않는다. 고정 모델들의 평균 paired 차이에 환자 cluster bootstrap을 사용하고 seed/pair별 변화는 기술 통계로 함께 보고한다. 이질적 이득의 주 비교는 **EMA–BiGRU 평균 대 같은 구조2-seed 평균**이며 단독 대비 이득과 구별한다.
 
-1. [100 Hz 용량 대조](../experiments/active/encoder_capacity/RESULTS.md), 2 fits: 원폭 대비 AUROC −.002302, worst −.002567. 특정 폭 확대가250 Hz 경로의 신호를 재현하지 못했고 추가 width grid는 중단했다.
-2. [전체10초 CNN/BiGRU](../experiments/active/global_architectures/RESULTS.md), 두 LR씩 4 fits: 선택된 seed42 BiGRU .939568 대 CNN .935335. Recurrent 기여의 양의 신호는 있으나 A .943000보다 낮다. A와의 pipeline 비교와 동일 앞단 대조를 구별한다.
-3. [STFT power/complex 2D CNN](../experiments/active/global_architectures/RESULTS.md), 두 LR씩 4 fits: 선택 AUROC .894716/.900609로 현재 recipe의 손실. Complex가 power보다 좋아도 전체 CNN 격차를 메우지 못했다. 낮은 오류 상관만으로 앙상블 후보로 승격하지 않는다.
-4. [기록별 BN / 선형 추세 제거](../experiments/active/normalization_context/RESULTS.md), 4 fits: record−uniform AUROC −.000023으로 개선 미확인. Detrend−native +.001570의 AUROC 구간은0 포함, AP +.004513/worst +.002161은 양의 환자 구간. MI 개선과 STTC 손실을 함께 보존한다. 두 변경을 결합하지 않았다.
-5. [BiGRU 고정3-seed](../experiments/active/recurrent_replication/RESULTS.md), 새4 fits: seed42에서 선택된 LR.001을 고정하고43/44를 추가했다. CNN 대비 AUROC3/3 양수·평균 +.002703, AP2/3 양수·평균 +.004994지만 두 환자·seed 공동 구간은0을 포함한다. A 대비 AUROC −.003794의 공동 구간은 음수다. 확률 평균 대신 seed별 단독 지표/차이를 평균했다.
+Macro-AUROC primary, macro-AP·class AUROC/AP·검증 Fmax·비용을 함께 본다. 상관이나 구조 차이로 이득을 추정하지 않고 실제 앙상블 예측을 평가한다. 모델별 cohort/label/class 순서를 먼저 확인한다. Robustness는 공통 raw 합성잡음으로 비교하고 A의 QRS-offset 실험에는 BiGRU 입력을 그대로 두었다는 점을 명시한다. BiGRU에 QRS-offset 하락0이라는 독립 성적을 부여하지 않는다.
 
-총18회 신규 학습이다. Seed42 재사용2개는 학습 횟수에서 제외한다. SHA 검증·전체 validation CPU 재추론·환자/label/초기화 확인과 결과 기록까지를 이번 단계의 완료 기준으로 삼았다. 전체 ECG 모델에 적용되지 않는 QRS-offset을 개선으로 계산하지 않는다. 새 fold9/10·ensemble·stacking·후보 조합은 실행하지 않는다.
+세 seed 전체의 평균 모델이나 제한된 가중 평균을 추가할지는 첫 고정 비교 뒤 별도 결정한다. 추가 forward/모델 수를 늘린 성능은 비용을 맞춘 개선으로 부르지 않는다. Stacking은 train folds1–7 안에서 patient-disjoint OOF 예측을 만들 때만 고려하며 development8에 meta-model을 적합해 같은 fold의 성능을 확인하지 않는다.
 
-## 다음 우선순위 — 이번 단계에서는 실행하지 않음
+## 2. 250 Hz × EMA 한 가지 조합 대조
 
-1. **후보를 좁히기:** A+JS 기준을 유지하고 EMA .99, GELU residual, 느린 기저선 증강,250 Hz 입력 경로, 선형 추세 제거의 근거·class tradeoff·비용을 같은 표에서 검토한다. BiGRU는 별도 구조로 보존하되 STFT 두 모델은 현 설정의 후순위로 둔다.
-2. **선택을 바꿀 재현만 수행하기:** 추가 검증이 필요하면 추세 제거의 STTC 손실과 AP 신호, 또는 기존 기저선 증강/250 Hz 후보를 고정 설정에서 확인한다. 모든 후보에 일률적인3-seed를 요구하거나 새로운 미세grid를 열지 않는다. Gaussian .02의3-seed는 구현만 준비했고 여전히 미실행이다.
-3. **그 다음 제한된 결합 단계:** 사용자가 정한 경계를 해제한 뒤에만 같은 구조의 다른 seed와 이질적 A/BiGRU의 실제 상보성을 비교한다. 단순 평균을 먼저 기준으로 두고, stacking은 patient-disjoint OOF 학습 예측을 확보했을 때만 검토한다. 단독 개선량을 합산해 결합 성능을 예상하지 않는다.
+세 seed에 원250 Hz recipe를 재학습하면서 online/EMA .99를 같은 궤적에서 저장한다. 새3개 궤적에서 두 버전을 얻고, online weights가 이번에 고정한250 Hz와 정확히 재현되는지 확인한다. 그 다음 **250 Hz+EMA 대100 Hz+EMA**를 primary로 삼고250 Hz online 대비 차이를 보조로 본다. 기존100 Hz online/EMA는 검증된 checkpoint를 재사용한다. 유효한 재현에 실패하면 precision/RNG 원인을 해결한 뒤 해석한다.
 
-핵심 독립 질문을 충분히 넓혔으므로 지금은 LSTM 층수, CWT/FFT 창, normalization 종류, filter cutoff 등의 추가 grid보다 후보 선정·검증 설계가 우선이다. 새로운 이론·오류 분석의 근거가 생기면 별도 연구를 설계할 수 있다. 모든 가능한 구조의 탐색이 끝났다는 뜻은 아니다.
+단독의 이득을 더해 조합 결과를 예상하지 않는다. Fold8/3-seed 평균 AUROC 양수, AP 평균 비음수, 두 지표 각각2/3 이상 양의 방향, 평균 class AUROC 손실 .003 이상이2seed 이상 반복되지 않는지를 기본 진행 조건으로 둔다. 고비용250 Hz가100 Hz+EMA보다 ΔAUROC .0005 또는 ΔAP .002의 신호도 보이지 않으면 단순한 EMA를 우선한다. 공동구간·robustness·실제 비용을 함께 보고 이 조건을 통과했다고 독립 확증으로 표현하지 않는다. 상세 실행 README는 학습 전에 고정한다.
 
-## 평가 경계와 다음 단계
+## 3. 예비 사용은 병목이 남을 때만
 
-현재 새 실험은 train1–7 / development8이다. Train-only normalization, 같은 initialization/crop RNG, unweighted validation BCE 선택, float32/AMP·TF32 off를 명시한다. 주 지표 macro-AUROC, 보조 macro-AP·5-class·Fmax·같은 token의 crop robustness·비용을 함께 본다. Fmax는 sample-centric validation-tuned 값이며 micro-F1 또는 독립 threshold 성능이 아니다.
+첫 두 비교로 충분하면 여기서 후보를 더 늘리지 않는다. 추가 대조가 필요하면 Gaussian.02부터 검토한다. Gaussian×EMA는 **0진폭에서도 같은 난수를 소비하는 control+EMA**를 함께 실행해야 하므로3seed에6개 궤적이 필요하다. 기존 원 A+EMA를 증강의 matched control로 대체하지 않는다.
 
-환자 paired 구간은 고정 weights의 표본 불확실성이다. 단일 seed와 반복 사용한 development fold의 선택 편향을 해결하지 않는다. CI가 0을 포함한다고 효과 없음이나 동등성을 주장하지 않는다. 명백한 손실과 작은 유망 신호를 구분한다.
+Detrend는 MI/AP와 STTC tradeoff를 이유로 예비이며 기본 처리에 자동 적용하지 않는다. GELU는 과거 EMA 위 이득이 작고 wander는 새 두 seed의 clean 이득이 거의0이므로 동일 head/amplitude grid를 반복하지 않는다. 3-crop은 모델 학습과 분리해3회 forward 및 검증된 이동 범위를 명시한다. 여러 예비를 동시에 누적하는 factorial 탐색은 계획하지 않는다.
 
-새 fold9/10 평가와 조합은 보류한다. 주요 방향 검토 후 재현·상보성·비용을 정리하여 후보를 추리고, 별도 결정된 단계에서만 조합과 최종 확인으로 넘어간다. [RESEARCH_PLAN](RESEARCH_PLAN.md)의 기존 구상과 [EVALUATION_PROTOCOL](EVALUATION_PROTOCOL.md)을 따른다.
+## 4. 최종 recipe와 보고
+
+제한된 결합 결과에서 최대2–3개 recipe와 원 기준을 고정한다. 공식 train1–8/validation9에서 학습·threshold를 정한 뒤 test10은 최종 평가 용도로만 사용한다. Fold9와test에 근거한 되돌아가는 튜닝을 최종 확인으로 부르지 않는다. 과거 test 열람 이력은 [EVALUATION_PROTOCOL](EVALUATION_PROTOCOL.md)에 명시한다.
+
+반복fold8 탐색과3seed만으로 모든 학습 불확실성이 해결되지는 않는다. 이번 EMA의 양의구간을 논문test 우위로 해석하지 않으며, 문헌의 label mapping/split/데이터 버전/Fmax 정의를 [비교 조건](LITERATURE_COMPARISON.md)에 맞춘다.10-fold CV는 최종recipe를 고정한 뒤 필요한 예산과 목적을 별도 판단한다.
+
+현재 단계의 결과 파일은 `checkpoints/active/candidate_finalization/20261201T100216Z`에 있고 aggregate tables/figures는 실험 폴더에 Git으로 보존했다. 단독 후보 확인은 종료했으므로 추가 독립 방향이나 미세grid를 계속 여는 대신 위 결합 검증으로 진행한다.
