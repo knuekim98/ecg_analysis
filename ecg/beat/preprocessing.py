@@ -40,6 +40,7 @@ class BeatDataset(Dataset):
         if paired and (uniform or jitter):
             raise ValueError("Paired record crops replace independent beat jitter")
         self.paired = paired
+        self.raw_transform = None
 
     def __len__(self):
         return len(self.frame)
@@ -51,6 +52,8 @@ class BeatDataset(Dataset):
         ecg_id = int(self.frame.index[index])
         record = self.records[str(ecg_id)]
         raw = self.signals[self.signal_indices[index]]
+        if self.raw_transform is not None:
+            raw = self.raw_transform(raw, ecg_id)
         scale = self.normalization["scale_mv"]
         token = (uniform_control(raw, record["n_complete"], scale) if self.uniform else
                  extract_windows(raw, record["qrs500"], scale))

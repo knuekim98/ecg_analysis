@@ -91,13 +91,16 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--seed", type=int, default=42)
     if family in ("pretrain","ssl"):
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
-    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth", "hz", "asl", "ssl"):
-        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth','hz','asl','ssl') else (8,9), default=8)
+    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth", "hz", "asl", "ssl", "noise"):
+        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth','hz','asl','ssl','noise') else (8,9), default=8)
     if family=='ema':
         parser.add_argument('--decay-study',action='store_true',help='Fixed 0.9/0.99/0.999 shadows; internal fold 8 only')
     args = parser.parse_args()
     if family == 'ssl':
         from experiments.active.latent_pretraining.model import configure_precision
+        configure_precision()
+    if family == 'noise':
+        from experiments.active.signal_noise.model import configure_precision
         configure_precision()
     if family == 'asl':
         from experiments.active.asymmetric_loss.model import configure_precision
@@ -131,7 +134,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl') else {}
+    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl', 'noise') else {}
     loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired, **data_options)
@@ -328,6 +331,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         assert not torch.backends.cudnn.allow_tf32 and not torch.backends.cuda.matmul.allow_tf32
         settings.update(resolution=resolution_settings(args.model),validation_split='fold8',
                         resolution_cache=loaders['train'].dataset.resolution_cache)
+    if family=='noise':
+        from experiments.active.signal_noise.model import noise_settings
+        settings.update(signal_noise=noise_settings(args.model),validation_split='fold8')
     if family=='asl':
         from experiments.active.asymmetric_loss.model import loss_settings
         assert not torch.backends.cudnn.allow_tf32 and not torch.backends.cuda.matmul.allow_tf32
