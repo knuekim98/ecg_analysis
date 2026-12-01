@@ -51,6 +51,9 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         from experiments.active.input_resolution.data import build_resolution_loaders
     elif study == 'ssl':
         from experiments.active.latent_pretraining.model import LatentModel as Model, MODEL_NAMES, KEYS as keys
+    elif study == 'curve':
+        from experiments.active.data_scaling.model import ScalingModel as Model, MODEL_NAMES, KEYS as keys, FRACTIONS
+        from experiments.active.data_scaling.data import build_scaling_loaders
     elif study == 'sam':
         from experiments.active.sharpness.model import SharpnessModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'noise':
@@ -71,8 +74,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
@@ -97,8 +100,12 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         info = json.loads((alignment/'summary.json').read_text())
         assert info['checkpoint_sha256']==sha and info['split']==split and info['records']==len(ids)
         assert hashlib.sha256((cache/PEAK_FILE).read_bytes()).hexdigest()==run['qrs_cache_sha256']
-        if loaders is None or study=='hz':
-            if study=='hz':
+        if loaders is None or study in ('hz','curve'):
+            if study=='curve':
+                loaders,classes,manifest=build_scaling_loaders(data,cache,batch_size=128,validation_fold=8,fraction=FRACTIONS[name])
+                assert loaders['train'].dataset.scaling==run['data_scaling']
+                assert loaders['train'].dataset.normalization==run['normalization']
+            elif study=='hz':
                 loaders, classes, manifest = build_resolution_loaders(data,cache,batch_size=128,
                     normalization=run['normalization'],arm=run['resolution']['arm'])
                 assert loaders['train'].dataset.resolution_cache==run['resolution_cache']

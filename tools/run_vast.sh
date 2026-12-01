@@ -30,6 +30,7 @@ case "${2:-pretrain}" in
     ssl) study=latent_pretraining ;;
     noise) study=signal_noise ;;
     sam) study=sharpness ;;
+    curve) study=data_scaling ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

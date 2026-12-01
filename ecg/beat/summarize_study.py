@@ -103,6 +103,14 @@ def validate_run(run,name,study='consistency',seed=42):
         if (run['resolution']!=resolution_settings(name) or run.get('validation_split')!='fold8'
                 or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'):
             raise ValueError('Wrong resolution protocol or normalization')
+    elif study=='curve':
+        from experiments.active.data_scaling.model import FRACTIONS,PROTOCOL,PRECISION
+        weight=1.
+        info=run['data_scaling']
+        if (info['protocol']!=PROTOCOL or info['fraction']!=FRACTIONS[name] or info['precision']!=PRECISION
+                or run.get('validation_split')!='fold8' or len(run['history'])!=40
+                or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7_subset_'+str(int(FRACTIONS[name]*100))):
+            raise ValueError('Wrong fixed-update scaling protocol')
     elif study=='sam':
         from experiments.active.sharpness.model import sharpness_settings
         weight=1.
@@ -156,6 +164,7 @@ def validate_run(run,name,study='consistency',seed=42):
                           validation_jitter_samples=0,edge_policy='clip_keep_tokens'),
         consistency=dict(weight=weight,divergence='mean_bernoulli_js',
                          forward_order='view1_then_view2',bn_updates_per_step=2))
+    if study=='curve':expected['patience']=41
     if study=='readout':
         expected['readout']=READOUT_CONFIGS[name]
     for key,value in expected.items():
@@ -215,6 +224,8 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
     elif study=='ssl':
         from experiments.active.latent_pretraining.model import MODEL_NAMES as names, KEYS as keys
         hash_field='shared_initial_state_sha256'
+    elif study=='curve':
+        from experiments.active.data_scaling.model import MODEL_NAMES as names, KEYS as keys
     elif study=='sam':
         from experiments.active.sharpness.model import MODEL_NAMES as names, KEYS as keys
     elif study=='noise':
@@ -229,8 +240,8 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
             names,keys=DECAY_MODEL_NAMES,('control','ema','ema09','ema0999')
     stems={key:checkpoint_stem(name,study,seed) for key,name in zip(keys,names)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=fold)
     ids=frames['control'].index
@@ -295,13 +306,19 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
             worst_offset_auroc=part.loc[worst,'macro_auroc'],worst_offset_ms=int(worst),
             mean_shift_auroc=part.drop(0).macro_auroc.mean(),
             zero_to_worst_drop=part.loc[0,'macro_auroc']-part.loc[worst,'macro_auroc']))
+        if study=='curve':
+            info=run['data_scaling']
+            rows[-1].update(train_patients=info['train_patients'],train_records=info['train_records'],
+                fraction=info['fraction'],updates=len(run['history'])*info['steps_per_round'],
+                best_updates=run['best_epoch']*info['steps_per_round'],scale_mv=run['normalization']['scale_mv'])
         if study in ('pretrain','ssl'):
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
-        if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam'):
+        if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve'):
             rows[-1].update(split=f'fold{fold}',validation_bce=min(h['val_loss'] for h in run['history']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     contrasts=[(key,'control') for key in keys[1:]]
+    if study=='curve':contrasts=[('control','half'),('half','quarter'),('control','quarter')]
     if study=='template':
         contrasts.append(('median','mean'))
     if study=='head':

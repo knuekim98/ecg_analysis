@@ -78,10 +78,15 @@ def load_exports(folder, data_dir, stems, validation_fold=9):
             train = frame.strat_fold.lt(8).to_numpy()
             if validation_fold != 8 or run['balancing'] != fit_settings(labels[train], frame.index[train], run['model_name']):
                 raise ValueError('Combination weights were not fit on the expected training records')
+        if run.get('family')=='curve':
+            from experiments.active.data_scaling.data import validate_cohort
+            validate_cohort(run,frame,labels)
         runs[name], frames[name] = run, pred
     reference = next(iter(runs))
     for name in runs:
         for key in ("classes", "seed", "normalization", "qrs_manifest", "qrs_cache_sha256", "augmentation"):
+            if key=='normalization' and runs[name].get('family')==runs[reference].get('family')=='curve':
+                continue  # Each verified nested training cohort must fit its own RMS.
             if runs[name][key] != runs[reference][key]:
                 raise ValueError(f"Unmatched setting {name}/{key}")
         if not frames[name][["source", "n_beats"]].equals(frames[reference][["source", "n_beats"]]):
