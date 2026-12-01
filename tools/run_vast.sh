@@ -33,6 +33,7 @@ case "${2:-pretrain}" in
     recurrent) study=recurrent_replication ;;
     finalize) study=candidate_finalization ;;
     ensemble) study=ensemble_selection ;;
+    ensemble-final) study=ensemble_selection; run_script=finalize.py ;;
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;
     wander) study=baseline_wander ;;

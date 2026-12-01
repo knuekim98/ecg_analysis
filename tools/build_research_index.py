@@ -12,6 +12,23 @@ def read_json(path):
 
 
 def build_index():
+    ensemble_entries = {}
+    for name in ('study.json', 'ensemble.json'):
+        for path in (ROOT/'checkpoints/active/ensemble_selection').glob('*/'+name):
+            manifest = read_json(path)
+            if manifest['test_used']:
+                raise ValueError(f'Unexpected test use: {path}')
+            for entry in manifest['entries']:
+                train, evaluation = entry['train_folds'], entry['evaluation_folds']
+                if not set(train+evaluation)<=set(range(1,10)) or set(train)&set(evaluation):
+                    raise ValueError(f'Invalid ensemble cohort: {path}')
+                if name == 'ensemble.json':
+                    if train != list(range(1,10)) or evaluation:
+                        raise ValueError(f'Wrong final training population: {path}')
+                    split = 'train1-9 / no heldout score'
+                else:
+                    split = entry['stage']+' fold'+','.join(map(str,evaluation))
+                ensemble_entries[path.parent/entry['checkpoint']] = (entry, path, split)
     candidate_audits = {}
     for path in (ROOT/'checkpoints/active/candidate_finalization').glob('*/study.json'):
         study = read_json(path)
@@ -37,7 +54,14 @@ def build_index():
                    fmax='', worst_offset_auroc='', evidence='',
                    sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         run_path = path.with_name(path.stem + '_validation') / 'run.json'
-        if path in candidate_audits:
+        if path in ensemble_entries:
+            entry, manifest_path, split = ensemble_entries[path]
+            if entry['checkpoint_sha256'] != row['sha256']:
+                raise ValueError(f'Ensemble checkpoint differs: {path}')
+            row.update(model='ensemble component / '+entry['arm'],seed=entry['seed'],split=split,
+                       evidence=manifest_path.relative_to(ROOT).as_posix())
+            # A combined-model score is not a score of any individual component.
+        elif path in candidate_audits:
             audit, audit_path = candidate_audits[path]
             if audit['checkpoint_sha256'] != row['sha256']:
                 raise ValueError(f'Candidate checkpoint differs: {path}')
@@ -125,6 +149,7 @@ def build_index():
              'External ST-MEM heads/adapted blocks require the pinned original encoder; their NPZ/PT files are not standalone full encoders. Their centered nine-second evaluation has no QRS-offset metric.', '',
              'Full-record CNN/BiGRU and STFT models do not use QRS tokens. Their blank offset score means not applicable, not zero degradation or a robustness win.', '',
              'Candidate-finalization entries include reused references and exact A-control repetitions. They are audit records, not 33 independent improvements or 33 selected candidates; the frozen shortlist defines their roles.', '',
+             'Ensemble OOF/confirmation/final entries identify component weights and training provenance. Combined scores belong to the frozen ensemble, not individual components. All1-9 final weights have no heldout score; fold9 confirmation scores apply only to the earlier train1-8 weights and combiner.', '',
              '| Checkpoint | Split | Seed | AUROC | AP | Fmax | Worst offset AUROC | Evidence |',
              '| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |']
     for row in rows:

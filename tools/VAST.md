@@ -1,5 +1,17 @@
 # Vast.ai에서 자동 전송·학습
 
+## 최종 ensemble 연구
+
+```powershell
+python tools/start_vast.py --study ensemble       # 고정 44회: folds1–8 OOF 및 fold9 확인용
+python tools/start_vast.py --action status
+python tools/start_vast.py --action fetch --sftp  # 완료 후 원본 SHA와 대조하여 회수
+```
+
+회수 후 `experiments/active/ensemble_selection/analyze_oof.py --checkpoint-dir <회수경로>`를 먼저 실행한다. 생성된 `OOF_DECISION.json`을 커밋한 다음 같은 인자로 `confirm.py`를 실행한다. Fold9 확인 전에 결합 방법을 고정하기 위한 순서다.
+
+`FINAL_RECIPE.json`을 커밋하고 push한 뒤 `python tools/start_vast.py --study ensemble-final`을 실행하면 선택한 계열과 EMA 참고 모델을 folds1–9에서 재학습한다. 이 작업은 새로운 검증 점수를 생성하지 않는다. 회수한 최종 bundle은 `verify_final.py --bundle <회수경로>`로 GPU/CPU 추론을 대조한다. 상세 규칙은 [ensemble 연구 문서](../experiments/active/ensemble_selection/README.md)를 따른다. 두 작업 모두 fold10을 사용하지 않는다.
+
 ## 현재 인스턴스 반복 사용
 
 접속 설정은 로컬 `.ssh/vast.json`에 저장했다. 이 파일과 개인키는 Git에서 제외한다.

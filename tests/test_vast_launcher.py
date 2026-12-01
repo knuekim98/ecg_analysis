@@ -153,6 +153,21 @@ class VastLauncherChecks(unittest.TestCase):
             self.assertEqual((root / 'outputs/_transfer/run_vast.sh').read_bytes(), b'#!/bin/bash\necho test\n')
             pack.assert_called_once()
 
+    def test_ensemble_stages_use_their_explicit_split_manifests(self):
+        for study in ('ensemble','ensemble-final'):
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);(root/'tools').mkdir();(root/'tools/run_vast.sh').write_text('#!/bin/bash\n')
+                output='ECG_RUN_DIR=/workspace/ecg_checkpoints/active/ensemble_selection/20261201T000000Z\n'
+                argv=['start','--study',study,'--host','example.org','--port','2222','--remote-data-dir','/workspace/ecg_data/existing']
+                with patch.object(start_vast,'ROOT',root),patch('sys.argv',argv),patch.object(start_vast,'pack_data') as pack, \
+                     patch.object(start_vast.subprocess,'check_output',return_value='a'*40), \
+                     patch.object(start_vast.subprocess,'run',return_value=subprocess.CompletedProcess([],0,output,'')) as run:
+                    start_vast.main()
+                pack.assert_not_called()
+                self.assertIn(study+' /workspace/ecg_data/existing',run.call_args.args[0][-1])
+                receipt=json.loads((root/'outputs/_transfer/vast_last_run.json').read_text())
+                self.assertIsNone(receipt['validation_fold'])
+
     def test_saved_config_reuses_remote_cache_without_packing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

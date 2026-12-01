@@ -29,6 +29,10 @@ class Cohort:
         self.metadata,self.frame,self.y=read_metadata(data_dir)
         self.peaks=load_peak_cache(cache_dir/PEAK_FILE,self.metadata,self.frame)
         self.signals=load_signal_cache(self.metadata,100,cache_dir)
+        # Validate the original cache first, then make test records inaccessible to
+        # every study consumer, including the final serialization fixture.
+        development=self.frame.strat_fold.between(1,9).to_numpy()
+        self.frame=self.frame.loc[development];self.y=self.y[development]
         self.indices=self.metadata.index.get_indexer(self.frame.index)
         if (self.indices<0).any():raise ValueError('Cache records missing')
         self.qrs_sha256=hashlib.sha256((cache_dir/PEAK_FILE).read_bytes()).hexdigest()

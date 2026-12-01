@@ -5,14 +5,14 @@ from scipy.special import expit, logit
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
 
-METHODS = ('probability','logit','convex_global','convex_class','stacking')
+METHODS = ('probability','logit','convex_global','convex_class','stacking','stacking_crossclass')
 
 
 def validate(p):
     p=np.asarray(p,dtype=np.float64)
     if p.ndim!=3 or p.shape[2]!=5 or not np.isfinite(p).all() or ((p<0)|(p>1)).any():
         raise ValueError('Expected finite [records,models,5] probabilities')
-    return np.clip(p,1e-6,1-1e-6)
+    return p
 
 
 def fit(p,y,method,ridge=.01,c=.1):
@@ -40,11 +40,12 @@ def fit(p,y,method,ridge=.01,c=.1):
         if method=='convex_class':
             weights=np.column_stack([solve(p[:,:,i:i+1],y[:,i:i+1],global_weights) for i in range(5)])
         return dict(result,weights=weights.tolist())
-    z=logit(p);mean=z.mean(0);scale=z.std(0).clip(min=1e-6)
+    z=logit(np.clip(p,1e-6,1-1e-6));mean=z.mean(0);scale=z.std(0).clip(min=1e-6)
     coefs=[];bias=[]
     for i in range(5):
         model=LogisticRegression(C=c,max_iter=1000,solver='lbfgs',random_state=42)
-        model.fit((z[:,:,i]-mean[:,i])/scale[:,i],y[:,i])
+        features=((z-mean)/scale).reshape(len(p),-1) if method=='stacking_crossclass' else (z[:,:,i]-mean[:,i])/scale[:,i]
+        model.fit(features,y[:,i])
         coefs.append(model.coef_[0]);bias.append(model.intercept_[0])
     return dict(result,mean=mean.tolist(),scale=scale.tolist(),coef=np.asarray(coefs).T.tolist(),bias=bias)
 
@@ -54,10 +55,11 @@ def predict(p,state):
     if p.shape[1]!=state['models']:raise ValueError('Wrong model count/order')
     method=state['method']
     if method=='probability':return p.mean(1)
-    if method=='logit':return expit(logit(p).mean(1))
+    if method=='logit':return expit(logit(np.clip(p,1e-6,1-1e-6)).mean(1))
     if method.startswith('convex'):return np.einsum('nmc,mc->nc',p,np.asarray(state['weights']))
-    if method!='stacking':raise ValueError(method)
-    z=(logit(p)-np.asarray(state['mean']))/np.asarray(state['scale'])
+    if method not in ('stacking','stacking_crossclass'):raise ValueError(method)
+    z=(logit(np.clip(p,1e-6,1-1e-6))-np.asarray(state['mean']))/np.asarray(state['scale'])
+    if method=='stacking_crossclass':return expit(z.reshape(len(p),-1)@np.asarray(state['coef'])+np.asarray(state['bias']))
     return expit((z*np.asarray(state['coef'])).sum(1)+np.asarray(state['bias']))
 
 

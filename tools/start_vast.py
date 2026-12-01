@@ -87,7 +87,7 @@ def main():
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
     parser.add_argument('--sftp',action='store_true',help='Fetch one archive using installed paramiko; retain SHA-256 checks')
     parser.add_argument('--run-dir',help='Status/fetch an explicit remote result folder instead of the latest receipt')
-    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup','balance','head','context','combo','combo-repro','alias','depth','select','select-repro','hz','asl','ssl','noise','wander','noise-repro','sam','curve','confidence','experts','mix','pool','pool-repro','external','adapt','grid','width','global','norm','recurrent','finalize','ensemble'), default='pretrain')
+    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup','balance','head','context','combo','combo-repro','alias','depth','select','select-repro','hz','asl','ssl','noise','wander','noise-repro','sam','curve','confidence','experts','mix','pool','pool-repro','external','adapt','grid','width','global','norm','recurrent','finalize','ensemble','ensemble-final'), default='pretrain')
     parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant/rank/EMA: internal 8 or confirmation 9')
     parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
     parser.add_argument('--reference-dir', help='Existing remote seed42 bundle for a reproduction study')
@@ -215,7 +215,7 @@ def main():
     if result.stderr: print(result.stderr,flush=True)
     result.check_returncode()
     remote = next(line.removeprefix('ECG_RUN_DIR=') for line in result.stdout.splitlines() if line.startswith('ECG_RUN_DIR='))
-    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=7 if args.study in ('select','select-repro') else None if args.study in ('ema-followup','ensemble') else args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro','balance','head','context','combo','combo-repro','alias','depth','hz','asl','ssl','noise','wander','noise-repro','sam','curve','confidence','experts','mix','pool','pool-repro','external','adapt','grid','width','global','norm','recurrent','finalize') else 9),indent=2))
+    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=7 if args.study in ('select','select-repro') else None if args.study in ('ema-followup','ensemble','ensemble-final') else args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro','balance','head','context','combo','combo-repro','alias','depth','hz','asl','ssl','noise','wander','noise-repro','sam','curve','confidence','experts','mix','pool','pool-repro','external','adapt','grid','width','global','norm','recurrent','finalize') else 9),indent=2))
     print('Remote launch finished. Follow the log and result path printed above.', flush=True)
 
 

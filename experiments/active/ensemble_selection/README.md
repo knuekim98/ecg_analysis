@@ -22,6 +22,30 @@ OOF의각 base 학습은 평가환자를 제외하지만 이전fold8 연구로re
 
 Primary macro-AUROC, 보조macro-AP·5-class AUROC/AP·BCE/Brier·고정threshold F1·sample-centric Fmax·비용·공통 합성잡음. 원A/EMA단독 및같은구조다중seed를기준으로한다. 평균 class AUROC −.003이상 반복손실은불리한tradeoff로판정한다. 작은차이에유의성만을요구하지않되복잡한모델은효과크기와안정성을함께입증해야한다.
 
-결합메뉴는확률동일가중, logit동일가중, 전체class공유nonnegative simplex BCE최적화, class별simplex(공유가중으로shrink), class별logit logistic stacking(L2)이다. Global/class convex ridge=.01, logistic C=.1을먼저고정한다. 민감도는ridge .001/.1 및 C .01/1의작은범위를OOF내에서만확인하며fold9에서선택하지않는다. 음수계수를허용하는stacking은특히class·오염·weight안정성을점검한다. Soft/hard gating, 고차meta-network, 모든부분집합factorial은추가하지않는다.
+결합 메뉴는 확률 동일가중, logit 동일가중, 전체 class 공유 nonnegative simplex BCE 최적화, class별 simplex(공유 가중으로 shrink), class별 logit logistic stacking(L2), 모든 class 예측을 함께 사용하는 linear stacking이다. 마지막 방식은 실제 label을 입력하지 않고4계열×5class의20개 예측 logit으로 label 간 예측 상관을 활용하는지를 본다. Global/class convex ridge=.01, 두 stacking의 C=.1을 먼저 고정한다. 민감도는 ridge .001/.1 및 C .01/1의 작은 범위를 OOF 내에서만 확인하며 fold9에서 선택하지 않는다. 음수 계수를 허용하는 stacking은 특히 class·오염·weight 안정성을 점검한다. Soft/hard gating, 고차 meta-network, 모든 부분집합 factorial은 추가하지 않는다.
+
+OOF primary는8개 원fold의 macro-AUROC 평균이며 pooled OOF도 별도로 보고한다. 예측 순위가 서로 다른 학습모델 간에 비교되는 pooled값과 혼동하지 않는다. 메뉴는 전체4계열의6결합법, EMA와 각계열의3개 쌍,4개의 leave-one-family-out 동일가중, EMA 참고다.8개 민감도 조건은 안정성 확인용으로만 두고 사후 최고param을 승격하지 않는다. Meta5-fold는 환자별로 분리하고 정규화/결합fit/threshold는 각 meta-train에서만 수행한다.
+
+OOF에서EMA 대비평균fold AP −.001 또는평균class AUROC −.003보다낮은모델은부적격이다. 적격후보중최고평균fold AUROC와차이.0005 이내이고AP차이.002 이내인것에서계열수가적고결합법이단순한것을기본recipe로고른다(동일비용에서는AUROC). 별도로최고점recipe도확인용으로고정한다. Fold9에서는기본→최고점→EMA 순서로, EMA3-seed평균대비AUROC비음수/AP손실≤.001/각classAUROC손실≤.003을만족하는첫후보를최종선정한다. 새가중치·threshold·계열grid를fold9에맞춰조정하지않는다. 이최종선택도validation사용이므로fold9를선택과완전히독립인test라고표현하지않는다.
 
 모든환자·ECG·class정렬/OOF학습제외/전처리fit범위를검증하고표준화와meta-fit은각학습partition에만적합한다. 원모델코드는재사용하고기존실험의split guard를완화하지않는다. 새실험은자체split builder로1–9만명시적으로허용한다. Tqdm은cache/RMS·epoch/batch·추론·bootstrap에사용한다.
+
+## 최종 bundle 추론
+
+최종 학습이 끝나면 `ensemble.json`, `final_recipe.json`, 각 계열/seed의 `.pt`, CPU/GPU 대조용 `inference_fixture.npz`를 하나의 bundle로 보존한다. 가중치와 원본 ECG는 Git에 넣지 않고 기존 checkpoint 전송 경로로 회수한다. 모델 선택/가중치/threshold는 JSON에 고정하고 코드와 보고서는 Git으로 관리한다.
+
+프로젝트 루트에서 Python으로 다음처럼 사용한다. `BUNDLE`은 최종 회수 폴더이며 실제 경로와 검증 결과는 최종 보고서에 기록한다.
+
+```python
+from ecg.baseline.cache_utils import LEADS
+from experiments.active.ensemble_selection.inference import EnsemblePredictor
+
+model = EnsemblePredictor(BUNDLE, device="cpu")  # CUDA도 같은 API
+result = model.predict(signals, qrs500, leads=LEADS, units="mV", sampling_rate=100)
+probabilities = result["probabilities"]       # [N,5], classes에 명시된 순서
+predicted_labels = result["predicted_labels"] # 고정 OOF threshold
+```
+
+`signals`는 유도 순서가 `LEADS`와 같은 `[N,12,1000]`의 물리 단위 mV 신호다. Record별 z-score를 적용하지 않는다. `qrs500`은 기존의 고정 QRS 검출 절차로 얻은 **500 Hz 좌표**의 R-peak 목록이며, 100 Hz 좌표를 그대로 전달하면 안 된다. 이 API는 QRS 검출을 대신 실행하지 않는다. 기존 packed cache와 QRS cache를 사용하면 학습과 같은 입력을 만들 수 있다. 모델 내부에서 train-only RMS, 필요한 detrend/interpolation, beat token 분할을 동일하게 적용한다.
+
+각 seed 내에서 계열을 결합한 뒤 세 seed의 확률을 평균한다. `recipe="ema_reference"` 또는 `"base_reference"`로 참고 모델을 사용할 수 있다. 메모리 사용량은 호출 batch 크기로 조절한다. Latency는 QRS 검출과 모델 로딩을 제외하고 전처리·forward·결합을 포함한다. Fixture는 훈련 ECG를 이용한 직렬화/추론 대조이며 성능평가 자료가 아니다.

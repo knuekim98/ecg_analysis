@@ -55,7 +55,7 @@ def fit(arm,seed,train_folds,evaluation_folds,epochs,base_epochs,cohort,folder,w
         else:
             with tqdm(total=len(loaders['train']),desc=desc,leave=False,mininterval=1) as progress:
                 train_loss=epoch_loss(model,loaders['train'],device,criterion,optimizer,progress,
-                                      consistency_weight=1.,averaged_model=average)
+                                      metric_name='train',consistency_weight=1.,averaged_model=average)
         history.append(dict(epoch=epoch,train_loss=train_loss))
         if arm=='ema' and epoch==base_epochs:
             base_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
