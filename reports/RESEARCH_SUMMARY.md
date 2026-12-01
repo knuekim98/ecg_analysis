@@ -12,6 +12,8 @@
 | 주석·중복 감사 | 낮은 명시likelihood와 높은 BCE의 보정 연관. 미검토 자료 제거를 지지하지 않음. Labeled folds1–8의100Hz exact duplicate 0 | [결과](../experiments/reference/annotation_audit/RESULTS.md) |
 | 주석 확신도 가중 | 원BCE 대비 AUROC −.002872/AP −.005890, 구간 음수. 낮은확신도 HYP 등의 손실, 현recipe 중단 | [결과](../experiments/active/annotation_weighting/RESULTS.md) |
 | 추가 입력 대역 | 같은250 Hz에서 high−low AUROC −.000131/AP −.000362, 구간0 포함. 원100 Hz와의 점 차이를 대역 효과로 해석하지 않음 | [결과](../experiments/active/input_resolution/RESULTS.md) |
+| 두 affine 판별기 | Max−mean AUROC +.000155/AP +.000437, 구간0 포함. 양성expert 사용 편중, 낮은비용의 작은 신호로 보존 | [결과](../experiments/active/morphology_experts/RESULTS.md) |
+| 표현 공간 mixup | AUROC −.000749/AP +.000499, 구간0 포함. HYP −.006967의 구간 음수, 약1.31배 시간으로 현recipe 보류 | [결과](../experiments/active/representation_mixup/RESULTS.md) |
 
 이 표의 새 점수는 내부 development fold8이다. 아래의 기존 fold9 대표 수치와 문헌 test 수치를 직접 순위화하지 않는다. 각 bootstrap은 반복 탐색의 선택 편향을 제거하지 않으며, 단일seed와 재현 확인 결과를 구분한다. [평가 절차](EVALUATION_PROTOCOL.md), [문헌 비교](LITERATURE_COMPARISON.md)를 따른다.
 

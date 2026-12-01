@@ -18,6 +18,7 @@
 | 작은 신호, 단일 seed | 기록 단위 Gaussian .02mV | Matched control 대비 AUROC +.000840/AP +.003357/worst +.001248, 구간0 포함. MI 신호와 STTC tradeoff. 고정잡음에서 절대점수는 높지만 하락폭 감소는 없어 잡음 특이 robustness로 채택하지 않음 |
 | 작은 신호, 비용상 후순위 | SAM .05 + AdamW | AUROC +.000666/AP +.003838/worst +.000362, 모두 구간0 포함. HYP/MI 양의 방향과 STTC tradeoff. 두 gradient pass 및늦은종료로이전1-pass대비약2배시간. 조합·radius grid보류 |
 | 현재 추가 가치 작음 | Pointwise encoder residual | Control 대비 AUROC −.000127/AP +.000649/worst +.000100, 구간0 포함. 추가24,576개 parameter에 비해 작은·혼합된 신호 |
+| 작은 신호, 후순위 | 두 affine maxout | Max−mean AUROC +.000155/AP +.000437, 원head 대비 +.000162/+.000458, 구간0 포함. 추가645 parameters로 저렴하나 positive expert 사용91–99.9% 편중. 미세grid 보류 |
 | 작은 신호, 후순위 | Ranking loss .1, 정량 특징 MLP | Ranking 3-seed AP 방향은 일관적이나 AUROC·robustness 미확정. 정량 특징은 내부 개선 후 fold-9 차이 불확실. 즉시 grid하지 않되 보조 후보로 보존 |
 | 현재 구현의 추가 가치 작음 | 평균/중앙값 파형 보조 | AUROC 차이 거의 0, AP/robustness 불확실, 비용 증가. 모든 template 방법이 무효라는 뜻은 아님 |
 | 현재 구현에서 손실 확인 | Temporal multi-scale, coarse readout, masked waveform 초기화, 조합 가중 BCE | 특정 class 또는 전체/offset 성능 손실, 이득 대비 비용·tradeoff 불리. 구조/목적을 바꾸는 새 근거 없이 그대로 조합하지 않음 |
@@ -26,6 +27,7 @@
 | 현재 구현에서 손실 확인 | ASL γ−4/γ+1/clip.05 | BCE+JS 대비 AUROC −.006740/worst −.005827, 두 구간 음수. HYP/STTC/NORM 손실과1.71배 학습시간. 계수 grid·조합 보류. 모든ASL이 무효라는 뜻은 아님 |
 | 현재 구현에서 손실 확인 | Same-beat VICReg 초기화 | AUROC −.004858/AP −.012080/worst −.004816, 세 구간 음수. 사전학습목적은 감소했지만 총1.87배 비용에서 진단이득 없음. 현재recipe grid 보류 |
 | 현재 구현에서 손실 확인 | 주석 확신도 가중 .5 | 원BCE 대비 AUROC −.002872/AP −.005890/worst −.002587, 구간 음수. Class-mean 대비 primary −.001425는 구간0 포함하나 HYP도 손실. 가중 grid·조합 중단 |
+| Class tradeoff 불리, 후순위 | Post-pooling mixup .4 | AUROC −.000749/AP +.000499/worst +.000060은 구간0 포함. HYP −.006967의 구간 음수, 약1.31배 학습시간. Fmax상승만으로 채택하지 않고 grid·조합 보류 |
 | 현재 추가 가치 작음 | 원500 Hz의 추가 대역 | 같은250 Hz encoder의 high−low AUROC −.000131/AP −.000362, 구간0 포함. 대역 grid 중단. 두250 Hz 경로와 기존100 Hz의 차이는 전처리·구조가 얽힌 미확인 후속 신호 |
 
 근거: [연구 요약](RESEARCH_SUMMARY.md), [EMA](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md), [residual](../experiments/active/nonlinear_readout/RESULTS.md). 후보 채택을 위해 항상 AUROC 구간 하한 >0만 요구하는 이진 선별은 사용하지 않는다. 확정 주장에는 강한 근거가 필요하지만, 조합 탐색에는 효과 방향·구간·AP·안정성·비용이 합리적인 유망 후보도 포함한다.

@@ -1,0 +1,48 @@
+{
+  "checkpoint": "C:/Users/knuek/project/ecg_analysis/checkpoints/active/morphology_experts/20261201T060048Z/experts_beat-expert-control_qrs-v1_seed42.pt",
+  "checkpoint_sha256": "78fbda29257370e9575654781b9ba010a7291772997b605427d5e8fe1865d16e",
+  "split": "fold8",
+  "records": 2129,
+  "patients": 1854,
+  "original_probability_error": 5.994757079630375e-07,
+  "source100_sha256": "a6f4cde62bccdcd053781877b6e07465959851c2f34fc88ce2e10ce3f3a9ef53",
+  "each_record_reproduces_low250": true,
+  "input_cache": {
+    "schema": "bandwidth250_v1",
+    "source_records_sha256": "5c18334e4162865cb38c192a1e0f7e43efb92dd6cba7fc602de9103319d2f8d3",
+    "shape": [
+      17084,
+      12,
+      2500
+    ],
+    "dtype": "float32",
+    "units": "mV",
+    "folds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "transform": {
+      "high": "500_to_250",
+      "low": "500_to_100_to_250",
+      "filter": "resample_poly_kaiser5",
+      "padding": "line"
+    },
+    "files": {
+      "low": {
+        "name": "ptbxl_250hz_bandwidth_v1_low.npy",
+        "sha256": "611cfec64e7725ff0e407b58fab50840344453ac9de13c2c827952dbeee06651"
+      },
+      "high": {
+        "name": "ptbxl_250hz_bandwidth_v1_high.npy",
+        "sha256": "c242c95e8d8d977b2986a299cccf10e938b37fb12ced919774b1ed32ae70793f"
+      }
+    }
+  },
+  "trained": false
+}

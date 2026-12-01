@@ -2,11 +2,13 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import time
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 import numpy as np
 import pandas as pd
 import torch
@@ -80,7 +82,7 @@ def main():
     torch.set_num_threads(4);configure_precision()
     checks,rows,class_rows,predictions=[],[],[],{}
     for name in ('random','pretrained'):
-        seed_everything(42);configure_precision()
+        seed_everything(42);configure_precision();torch.use_deterministic_algorithms(True)
         model=st_mem_vit_base(num_leads=12)
         if name=='pretrained':model.load_state_dict(checkpoint['model'],strict=True)
         model.requires_grad_(False).eval();digest=state_hash(model)
@@ -118,7 +120,8 @@ def main():
                   train_patients=int(frame.loc[train].patient_id.nunique()),val_patients=int(frame.loc[val].patient_id.nunique()),
                   source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                   upstream_commit=UPSTREAM,encoder_file_sha256=ENCODER_SHA,transform=TRANSFORM,head=HEAD,
-                  input_cache=info,torch_version=torch.__version__,precision='float32_tf32_amp_off',checks=checks)
+                  input_cache=info,torch_version=torch.__version__,precision='float32_tf32_amp_off',
+                  deterministic_algorithms=True,cublas_workspace_config=os.environ['CUBLAS_WORKSPACE_CONFIG'],checks=checks)
     (out/'run.json').write_text(json.dumps(settings,indent=2))
     print(pd.DataFrame(rows).to_string(index=False),flush=True)
 

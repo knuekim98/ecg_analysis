@@ -12,13 +12,14 @@
 - [25/50/100% 환자 수](../experiments/active/data_scaling/RESULTS.md): 100−50% AUROC +.009754 [.006777,.012770]. 독립 정보의 가치는 남아 있으나 외삽이나 외부 데이터 이득을 보장하지 않음.
 - [주석 확신도 가중](../experiments/active/annotation_weighting/RESULTS.md): 원BCE 대비 손실, class-mean 대비 primary도 불확실한 음수. 현 가중 recipe 중단.
 - [추가 입력 대역](../experiments/active/input_resolution/RESULTS.md): 같은250 Hz에서 high−low AUROC −.000131, 구간0 포함. 대역 grid 중단. 원100 Hz와의 점 차이는 입력 경로·구조가 함께 달라 미확인 후속 신호로 보존.
+- [같은100 Hz 가중치 입력 교체](../experiments/reference/input_source/RESULTS.md): 제공100→직접500/100에서 AUROC +.000120/AP +.000389, 구간0 포함. Source 차이만으로250 Hz 점수 신호를 설명하지 않음. 재학습 ablation과 구분.
+- [두 판별기](../experiments/active/morphology_experts/RESULTS.md): max−mean AUROC +.000155, 구간0 포함. 낮은비용의 작은 후보이나 positive expert 사용이 편중되어 미세grid는 보류.
 
 ## 현재 실행 순서
 
-1. [Superclass별 두 판별기](../experiments/active/morphology_experts/README.md): 원 head / 두 score 평균 / 두 score max를 실행 중이다. 단순 parameterization과 nonlinear expert 선택 효과를 구분하고 모드 붕괴를 분석한다.
-2. [표현 보간](../experiments/active/representation_mixup/README.md): 원 BCE 대 고정 post-pooling mixup을 실행한다. 실제 파형 합성이나 새로운 독립 환자 정보라는 주장은 하지 않는다.
-3. [Pooling 축소](../experiments/active/pooling_shrinkage/README.md): 원 attention 대 attention/mean .5/.5의 단일 encoder 대조. Parameter 수·초기출력·RNG를 맞추고 학습된 weight 집중도도 확인한다. 별도 모델 ensemble이나 기존 후보 조합이 아니다.
-4. [외부 동결 표현](../experiments/active/external_pretraining/README.md): 공개 ST-MEM과 같은 구조의 random frozen 대조를 별도로 수행한다. 논문상 외부 cohort, 공개encoderSHA·설정을 확인했다. 실제 사전학습 record 목록은 없어 개별 중복 검증과는 구분한다. 동일한 중심9초/선형head에서 pretraining 표현의 기초 가치를 확인하며 기존 A에 결합하지 않는다.
+1. [표현 보간](../experiments/active/representation_mixup/README.md): 학습 완료, CPU 재현/robustness 확인 중. AUROC 개선 미확인과 HYP 손실을 확인한 뒤 현recipe 판단을 기록한다.
+2. [Pooling 축소](../experiments/active/pooling_shrinkage/README.md): 원 attention 대 attention/mean .5/.5의 단일 encoder 대조를 실행 중이다. Parameter 수·초기출력·RNG를 맞추고 학습된 weight 집중도도 확인한다. 별도 모델 ensemble이나 기존 후보 조합이 아니다.
+3. [외부 동결 표현](../experiments/active/external_pretraining/README.md): 공개 ST-MEM과 같은 구조의 random frozen 대조가 다음이다. 논문상 외부 cohort, 공개encoderSHA·설정을 확인했다. 실제 사전학습 record 목록은 없어 개별 중복 검증과는 구분한다. 동일한 중심9초/선형head에서 pretraining 표현의 기초 가치를 확인하며 기존 A에 결합하지 않는다.
 
 이후 기존 구상의 표현 공간 보간 규제와, 남은 후보의 재현성 확인 중 정보 가치가 큰 쪽을 선택한다. 연구 구상의 모든 항목을 의무적으로 실행하거나 현재 결과에 맞춰 큰 grid를 만들지 않는다. 외부 사전학습은 pretraining cohort와 PTB-XL 평가 환자 중복을 확인할 수 있을 때만 별도 설계한다.
 
