@@ -51,6 +51,9 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     elif study == 'hz':
         from experiments.active.input_resolution.model import ResolutionModel as Model, MODEL_NAMES, KEYS as keys
         from experiments.active.input_resolution.data import build_resolution_loaders
+    elif study == 'grid':
+        from experiments.active.sampling_grid.model import GridModel as Model, MODEL_NAMES, KEYS as keys
+        from experiments.active.sampling_grid.data import build_grid_loaders
     elif study == 'ssl':
         from experiments.active.latent_pretraining.model import LatentModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'mix':
@@ -82,8 +85,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup','pool':'pooling'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool','grid'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup','pool':'pooling','grid':'sampling_grid'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
@@ -108,8 +111,10 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         info = json.loads((alignment/'summary.json').read_text())
         assert info['checkpoint_sha256']==sha and info['split']==split and info['records']==len(ids)
         assert hashlib.sha256((cache/PEAK_FILE).read_bytes()).hexdigest()==run['qrs_cache_sha256']
-        if loaders is None or study in ('hz','curve'):
-            if study=='curve':
+        if loaders is None or study in ('hz','curve','grid'):
+            if study=='grid':
+                loaders,classes,manifest=build_grid_loaders(data,cache,batch_size=128,normalization=run['normalization'],arm=run['sampling_grid']['arm'])
+            elif study=='curve':
                 loaders,classes,manifest=build_scaling_loaders(data,cache,batch_size=128,validation_fold=8,fraction=FRACTIONS[name])
                 assert loaders['train'].dataset.scaling==run['data_scaling']
                 from experiments.active.data_scaling.data import verify_refitted_scale
