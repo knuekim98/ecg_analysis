@@ -1,0 +1,20 @@
+{
+  "protocol": "record_slow_baseline_internal8_v1",
+  "git_commit": "67212fdd452cedcb49270b23fec15c55cd4522b4",
+  "python": "3.12.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "device": "NVIDIA GeForce RTX 3090",
+  "threads": 4,
+  "workers": 2,
+  "data_dir": "/workspace/ecg_data/20261130T154857Z/ptb-xl/1.0.3",
+  "cache_dir": "/workspace/ecg_data/20261130T154857Z/cache",
+  "qrs_sha256": "89fba0bd6cadaa23d9d3f4da9b385e51a1f3abb5d4cb41ad60849e3c6db7f302",
+  "seed": 42,
+  "precision": {
+    "dtype": "float32",
+    "amp": false,
+    "cudnn_allow_tf32": false,
+    "matmul_allow_tf32": false
+  }
+}

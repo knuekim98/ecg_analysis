@@ -20,6 +20,28 @@ from experiments.active.baseline_wander.model import WanderModel,MODEL_NAMES,KEY
 from experiments.active.baseline_wander.data import BaselineWander
 
 
+def summarize_drop(output):
+    """Pair the same patients across clean/corrupted predictions; no new inference."""
+    from ecg.beat.analysis import robustness_bootstrap
+    from ecg.beat.cache import read_metadata
+    metadata,_,_=read_metadata(ROOT/'data/ptb-xl/1.0.3')
+    levels=(0.,.02,.05);predictions={};reference=None
+    for key in KEYS:
+        predictions[key]={}
+        for level in levels:
+            with np.load(output/f'{key}_{level:.2f}.npz') as saved:
+                ids,y=saved['ecg_id'].copy(),saved['labels'].copy()
+                if reference is None:reference=(ids,y)
+                assert np.array_equal(ids,reference[0]) and np.array_equal(y,reference[1])
+                predictions[key][level]=saved['probabilities'].copy()
+    frame=robustness_bootstrap(y,dict(control=predictions['control'],multi=predictions['sine']),
+        metadata.loc[ids].patient_id.to_numpy(),offsets=levels)
+    frame['metric']=frame.metric.replace({'worst_offset_auroc':'worst_baseline_auroc',
+        'mean_nonzero_offset_auroc':'mean_corrupted_auroc','matched_zero_to_worst_drop':'clean_to_worst_drop'})
+    frame.to_csv(output/'degradation_paired_deltas.csv',index=False)
+    return frame
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
@@ -56,6 +78,7 @@ def main():
     pd.concat(deltas).to_csv(output/'paired_deltas.csv',index=False)
     (output/'verification.json').write_text(json.dumps(dict(split='fold8',seed=1701,records=len(y),
         patients=len(np.unique(patients)),frozen_qrs=True,checks=checks),indent=2))
+    summarize_drop(output)
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt

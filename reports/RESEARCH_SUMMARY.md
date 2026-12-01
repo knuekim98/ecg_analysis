@@ -4,6 +4,7 @@
 
 | 최근 완료한 질문 | 관찰과 판단 | 상세 |
 | --- | --- | --- |
+| 느린 기저선 증강 | AUROC +.001524/AP +.002329, 구간0포함. 다섯class AUROC양의 점 신호·합성기저선 하락폭 감소방향, 재현 후보 | [결과](../experiments/active/baseline_wander/RESULTS.md) |
 | 같은정보100→250 Hz 경로 | AUROC +.001592/AP +.005949/worst +.002394, AP 환자구간만양수. 정보량 증가 없는 작은신호, 용량·비용은 별개 | [결과](../experiments/active/sampling_grid/RESULTS.md) |
 | 외부 마지막block 적응 | 두조건 모두 best epoch0, AUROC 약.907877로 적응이득 없음. 현LR/해제층 grid중단 | [결과](../experiments/active/external_adaptation/RESULTS.md) |
 | Checkpoint 선택3-seed | 별도fold7 선택/fold8 비교에서 AUROC selector 평균 ΔAUROC +.000748/AP +.001800, 모두3/3 양수이나 공동구간0 포함. BCE 정책 유지 | [결과](../experiments/active/checkpoint_selection/REPRO_RESULTS.md) |

@@ -20,11 +20,12 @@
 
 - [외부 마지막block 적응](../experiments/active/external_adaptation/RESULTS.md): 두 조건 모두 epoch0 선택, 현recipe 추가이득 없음. 계수·해제층 grid 중단.
 - [같은정보100→250 Hz](../experiments/active/sampling_grid/RESULTS.md): AUROC +.001592/AP +.005949/worst +.002394. AP 환자구간만 양수, 단일seed의 작은후보로 보존. 3.34배 학습비용과9.4%parameter 증가를 함께 기록.
+- [느린 기저선 증강](../experiments/active/baseline_wander/RESULTS.md): AUROC +.001524/AP +.002329/worst +.001129, 구간0 포함. 다섯class AUROC 점 변화 양수, .05mV 합성기저선에서 AUROC +.002041의 양의구간. 오염 하락폭 감소 방향은 미확정이며 낮은추론비용의 재현 후보로 보존.
 
 ## 현재 실행 순서
 
-1. [느린 기저선 증강](../experiments/active/baseline_wander/README.md): 원100 Hz에서 peak.02mV/.1–.5Hz 기록 단위 사인 변동 대 matched zero-control을 실행 중이다. 두view는 같은 perturbation을 공유하며 파생사지유도 관계를 유지한다. 깨끗한validation 선택, 새QRS/cache 없음. 기존 Gaussian이나 다른 개선후보와 결합하지 않는다.
-2. [100 Hz 용량 대조](../experiments/active/encoder_capacity/README.md): 원receptive field/격자를 유지한48/88/64channel의235,485parameter 조건을 구현했다. 완료250 Hz의235,685개와 근접한 예산으로 용량 설명을 검토한다. 아직 미학습이며 width grid가 아니다. `python tools/start_vast.py --study width`로 다음 실행이 가능하다.
+1. [100 Hz 용량 대조](../experiments/active/encoder_capacity/README.md): 원receptive field/격자를 유지한48/88/64channel의235,485parameter 조건을 구현·검사했다. 완료250 Hz의235,685개와 근접한 예산으로 용량 설명을 검토한다. **아직 미학습**이며 width grid가 아니다. `python tools/start_vast.py --study width`로 다음 실행이 가능하다. 원JS 기준이고 기저선 증강을 추가하지 않는다.
+2. 용량 대조 이후 같은정보250 Hz와 느린기저선의 비용·class tradeoff·상보성을 검토하고 고정recipe 재현 우선순위를 결정한다. 현재 기저선의 seeds43/44 확인은 Gaussian 진폭grid보다 우선할 근거가 있다. 별도 재현은 아직 실행하지 않았다. 조합은 보류한다.
 
 이후 위 독립 실험 결과와 비용을 보고 남은 미탐색 방향을 결정한다. Gaussian .02의 3-seed는 구현만 준비했고 보류했다. 연구 구상의 모든 항목을 의무적으로 실행하거나 현재 결과에 맞춰 큰 grid를 만들지 않는다. 외부 source의 공개 cohort 확인과 개별 환자 중복 검증을 혼동하지 않는다.
 
