@@ -30,9 +30,22 @@ def build_index():
             run = read_json(run_path)
             row.update(model=run['model_name'], seed=run['seed'], split=run.get('validation_split','fold9'),
                        evidence=run_path.relative_to(ROOT).as_posix())
+            if run.get('family')=='selection':
+                row.update(model=run['model_name']+' / '+run['selector']+' selection',split='fold8 (selection7)')
             row.update({k: run['validation'][k] for k in ('macro_auroc', 'macro_ap', 'fmax')})
             alignment = path.with_name(path.stem + '_alignment')
-            if alignment.exists():
+            if alignment.exists() and run.get('family')=='selection':
+                audit_dir=ROOT/'experiments/active/checkpoint_selection/tables'
+                if run['seed']!=42:audit_dir=audit_dir/f'seed{run["seed"]}'
+                verification=audit_dir/'verification.json'
+                # Selection exports have a separate CPU replay audit, rather than alignment/summary.json.
+                if verification.exists():
+                    checks={r['selector']:r for r in read_json(verification)['checks']}
+                    if checks[run['selector']]['checkpoint_sha256']!=row['sha256']:
+                        raise ValueError(f'Selection audit refers to different weights: {path}')
+                    with (alignment/'comparison.csv').open(encoding='utf-8',newline='') as f:
+                        row['worst_offset_auroc']=min(float(r['macro_auroc']) for r in csv.DictReader(f))
+            elif alignment.exists():
                 summary = read_json(alignment / 'summary.json')
                 if summary['checkpoint_sha256'] != row['sha256']:
                     raise ValueError(f'Alignment refers to different weights: {path}')

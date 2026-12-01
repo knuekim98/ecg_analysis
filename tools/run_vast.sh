@@ -27,6 +27,7 @@ case "${2:-pretrain}" in
     select-repro) study=checkpoint_selection; run_script=repeat_selection.py ;;
     hz) study=input_resolution ;;
     asl) study=asymmetric_loss ;;
+    ssl) study=latent_pretraining ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

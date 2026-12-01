@@ -42,6 +42,8 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
         from experiments.active.encoder_depth.model import MODEL_NAMES as names
     elif study=='hz':
         from experiments.active.input_resolution.model import MODEL_NAMES as names
+    elif study=='ssl':
+        from experiments.active.latent_pretraining.model import MODEL_NAMES as names, PRETRAIN_FILE
     elif study=='asl':
         from experiments.active.asymmetric_loss.model import MODEL_NAMES as names
     elif study=='ema':
@@ -53,9 +55,9 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
              '--output-dir',str(output_dir),'--epochs','40','--patience','5',
              '--batch-size','128','--num-workers',str(num_workers),'--lr','0.0003','--seed',str(seed)]
             for name in names]
-    if study=='pretrain':
+    if study in ('pretrain','ssl'):
         commands[1].extend(['--encoder-checkpoint',str(Path(output_dir)/PRETRAIN_FILE)])
-    if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl'):
+    if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl'):
         for command in commands:
             command.extend(['--validation-fold',str(validation_fold)])
             if decay_study:
@@ -103,6 +105,10 @@ def main(study='consistency'):
         from experiments.active.input_resolution.model import MODEL_NAMES as names, PROTOCOL, configure_precision, PRECISION
         protocol=PROTOCOL
         configure_precision()
+    elif study=='ssl':
+        from experiments.active.latent_pretraining.model import MODEL_NAMES as names, PRETRAIN_FILE, validate_pretraining, PROTOCOL, configure_precision, PRECISION
+        protocol=PROTOCOL
+        configure_precision()
     elif study=='asl':
         from experiments.active.asymmetric_loss.model import MODEL_NAMES as names, PROTOCOL, configure_precision, PRECISION
         protocol=PROTOCOL
@@ -115,8 +121,8 @@ def main(study='consistency'):
     parser.add_argument('--cache-dir',type=Path,default=ROOT/'data/cache')
     parser.add_argument('--output-dir',type=Path,default=checkpoint_dir(study))
     parser.add_argument('--num-workers',type=int,default=0,help='Use 2 on the GPU server or Colab')
-    if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl'):
-        parser.add_argument('--validation-fold',type=int,choices=(8,) if study in ('balance','head','context','combo','alias','depth','hz','asl') else (8,9),default=8)
+    if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl'):
+        parser.add_argument('--validation-fold',type=int,choices=(8,) if study in ('balance','head','context','combo','alias','depth','hz','asl','ssl') else (8,9),default=8)
     if study in ('rank','ema','combo'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     if study=='ema':
@@ -148,7 +154,7 @@ def main(study='consistency'):
         qrs_sha256=hashlib.sha256((args.cache_dir/PEAK_FILE).read_bytes()).hexdigest())
     if study in ('rank','ema','balance','head','context','combo','alias','depth'):
         environment['seed']=seed
-    if study in ('depth','hz','asl'):
+    if study in ('depth','hz','asl','ssl'):
         environment['precision']=PRECISION.copy()
     args.output_dir.mkdir(parents=True,exist_ok=True)
     env_path=args.output_dir/'environment.json'
@@ -156,10 +162,10 @@ def main(study='consistency'):
         raise ValueError('Environment changed: use a new output folder for BOTH runs')
     env_path.write_text(json.dumps(environment,indent=2),encoding='utf-8')
     print('Training environment:',environment,flush=True)
-    if study=='pretrain':
+    if study in ('pretrain','ssl'):
         source=args.output_dir/PRETRAIN_FILE
         if not source.exists():
-            subprocess.run([sys.executable,'-u',str(ROOT/'experiments/active/masked_pretraining/pretrain.py'),
+            subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'pretrain.py'),
                 '--data-dir',str(args.data_dir),'--cache-dir',str(args.cache_dir),
                 '--output-dir',str(args.output_dir),'--num-workers',str(args.num_workers)],check=True,cwd=ROOT)
         state=torch.load(source,map_location='cpu')
@@ -188,7 +194,7 @@ def main(study='consistency'):
                 raise ValueError('Existing run belongs to a different validation fold')
             if study=='ema' and run['averaging']!=averaging_settings(name,args.validation_fold,decay_study):
                 raise ValueError('Existing run belongs to a different EMA fold or decay comparison')
-            if study=='pretrain' and name==names[1] and run['pretraining']['checkpoint_sha256']!=source_sha:
+            if study in ('pretrain','ssl') and name==names[1] and run['pretraining']['checkpoint_sha256']!=source_sha:
                 raise ValueError('Existing fine-tuning run used a different pretrained encoder')
             if (run['num_workers']!=args.num_workers or run['torch_version']!=str(torch.__version__)
                     or run['device']!=('cuda' if torch.cuda.is_available() else 'cpu')):

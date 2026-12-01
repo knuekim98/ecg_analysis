@@ -89,13 +89,16 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--seed", type=int, default=42)
-    if family == "pretrain":
+    if family in ("pretrain","ssl"):
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
-    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth", "hz", "asl"):
-        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth','hz','asl') else (8,9), default=8)
+    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth", "hz", "asl", "ssl"):
+        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth','hz','asl','ssl') else (8,9), default=8)
     if family=='ema':
         parser.add_argument('--decay-study',action='store_true',help='Fixed 0.9/0.99/0.999 shadows; internal fold 8 only')
     args = parser.parse_args()
+    if family == 'ssl':
+        from experiments.active.latent_pretraining.model import configure_precision
+        configure_precision()
     if family == 'asl':
         from experiments.active.asymmetric_loss.model import configure_precision
         configure_precision()
@@ -128,14 +131,17 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl') else {}
+    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl') else {}
     loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired, **data_options)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model_class(args.model).to(device)
-    if family == "pretrain":
-        from experiments.active.masked_pretraining.model import initialize_encoder, ENCODER_PREFIX
+    if family in ("pretrain","ssl"):
+        if family=="ssl":
+            from experiments.active.latent_pretraining.model import initialize_encoder, ENCODER_PREFIX
+        else:
+            from experiments.active.masked_pretraining.model import initialize_encoder, ENCODER_PREFIX
         pretraining = initialize_encoder(model, args.model, args.encoder_checkpoint,
             loaders["train"].dataset, manifest, hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest())
     initial_hash = hashlib.sha256()
@@ -143,7 +149,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if family == "readout":
         from experiments.archive.coarse_readout.model import PROJECTION_PREFIX, READOUT_CONFIGS
         shared_exclude = PROJECTION_PREFIX
-    elif family == "pretrain":
+    elif family in ("pretrain","ssl"):
         shared_exclude = ENCODER_PREFIX
     elif family in ('head','combo'):
         shared_exclude = 'residual.'
@@ -160,7 +166,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         for key, value in model.state_dict().items():
             initial_hash.update(key.encode())
             initial_hash.update(value.detach().cpu().numpy().tobytes())
-            if family in ("readout", "pretrain", "head", "context", "combo", "alias", "depth") and not key.startswith(shared_exclude):
+            if family in ("readout", "pretrain", "head", "context", "combo", "alias", "depth", "ssl") and not key.startswith(shared_exclude):
                 shared_hash.update(key.encode())
                 shared_hash.update(value.detach().cpu().numpy().tobytes())
     parameters = sum(p.numel() for p in model.parameters())
@@ -282,8 +288,10 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if family == "readout":
         settings.update(readout=READOUT_CONFIGS[args.model],
                         shared_initial_state_sha256=shared_hash.hexdigest())
-    if family == "pretrain":
+    if family in ("pretrain","ssl"):
         settings.update(pretraining=pretraining, shared_initial_state_sha256=shared_hash.hexdigest())
+    if family == "ssl":
+        settings.update(latent=dict(validation_fold=8,protocol="same_beat_vicreg_internal8_v1"),validation_split="fold8")
     if family == "template":
         from experiments.active.template_morphology.model import CONFIGS
         settings.update(template=CONFIGS[args.model], template_gate=model.template_gate.detach().cpu().tolist())

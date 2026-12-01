@@ -1,0 +1,18 @@
+{
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "records": 2129,
+  "patients": 1854,
+  "shared_within_seed_trajectory": true,
+  "distinct_initializations": true,
+  "original_primary": "auroc minus bce",
+  "references": [
+    "checkpoints\\active\\checkpoint_selection\\20261201T034825Z",
+    "checkpoints\\active\\checkpoint_selection\\20261201T040413Z"
+  ],
+  "training_seconds": 398.65829575574026,
+  "interpretation": "Per-seed mean effects, no ensemble; seed42 motivated follow-up; exploratory intervals."
+}

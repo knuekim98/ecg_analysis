@@ -1,0 +1,7 @@
+contrast,metric,delta,ci95_low,ci95_high,replicates
+auroc minus bce,worst_offset_auroc,0.00016666276445287398,-0.001711762118000551,0.002020794502773146,500
+auroc minus bce,mean_nonzero_offset_auroc,0.00013656416402207938,-0.0013807310785921233,0.0019092109721219966,500
+auroc minus bce,matched_zero_to_worst_drop,-0.00014027380141790058,-0.0011483204166227335,0.0009083414647290316,500
+ap minus bce,worst_offset_auroc,0.0,0.0,0.0,500
+ap minus bce,mean_nonzero_offset_auroc,0.0,0.0,0.0,500
+ap minus bce,matched_zero_to_worst_drop,0.0,0.0,0.0,500

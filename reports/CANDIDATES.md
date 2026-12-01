@@ -7,6 +7,8 @@
 | 구분 | 후보 | 현재 근거 / 다음 사용 |
 | --- | --- | --- |
 | 기준으로 채택 | 전압 보존 RMS, beat CNN + mean/class-attention, two-view JS | 기존 실험의 성능 또는 crop robustness 근거. 현재 JS를 모든 새 대조의 기준으로 유지 |
+| 작지만 일관적인 선택 후보 | Online AUROC checkpoint 선택 | 별도fold7 선택/fold8 비교3-seed AUROC +.000748/AP +.001800/worst +.000828, 세 지표3/3 양수이나 환자·seed 구간0 포함. Fmax/일부class 손실. BCE 기본정책 유지 |
+| 보조 선택 후보 | Online AP checkpoint 선택 | 같은3-seed 평균 AUROC +.001114/AP +.001945/worst +.001295,2개개선/1개동일checkpoint. 공동구간0 포함. Primary AUROC selector와 구분하고 사후 승자 채택하지 않음 |
 | 유망한 미래 조합 후보 | EMA .99 | 내부 3-seed AUROC/AP 이득과 fold-9 robustness 이득. Fold-9 clean AUROC/AP는 불확실. 근거를 보존하고 조합 재검증은 이후 단계로 보류 |
 | 작지만 일관적인 후보 | GELU residual 단독 | 3-seed 평균 AUROC +.000287/AP +.001244, AUROC·AP·worst가3/3 양수. 공동 구간은0 포함, 새 두 seed Fmax는 음수. HYP 신호를 보존하되 확정 우위로 채택하지 않음 |
 | 혼합된 신호, 후순위 | Affine residual 단독 | 3-seed 평균 AUROC +.000160/AP +.001424, 세 핵심 점수 방향은각2/3 양수. GELU보다 불일치가 크지만 HYP AP 개선 관찰을 보존 |

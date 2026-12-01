@@ -1,9 +1,11 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch,MagicMock
 from types import SimpleNamespace
 import tempfile
 from pathlib import Path
 import json
+import io
+import hashlib
 import numpy as np
 import torch
 from experiments.active.input_resolution.audit import resolution_views
@@ -18,6 +20,30 @@ from tests.test_beat_system import records
 
 
 class ResolutionChecks(unittest.TestCase):
+    def test_resume_verifies_prefix_before_writing_only_tail(self):
+        class Buffer(io.BytesIO):
+            def close(self):pass
+            def set_pipelined(self,value):pass
+        content=b'abcdef'*100
+        for mismatch in (False,True):
+            output=Buffer(content[:120]);client=MagicMock();sftp=MagicMock()
+            client.open_sftp.return_value.__enter__.return_value=sftp
+            sftp.stat.return_value.st_size=120
+            sftp.open.return_value=output
+            module=SimpleNamespace(SSHClient=MagicMock(return_value=client),SSHException=type('SSHError',(Exception,),{}))
+            digest=hashlib.sha256(b'wrong' if mismatch else content[:120]).hexdigest()
+            with tempfile.TemporaryDirectory() as tmp:
+                source=Path(tmp)/'cache.npy';source.write_bytes(content)
+                with patch.dict('sys.modules',paramiko=module),patch.object(transfer.subprocess,'check_output',return_value=digest+'  -'):
+                    if mismatch:
+                        with self.assertRaisesRegex(ValueError,'prefix differs'):
+                            transfer.upload_resumable(source,'/cache.uploading','host','root',22,Path('key'),['ssh'])
+                        sftp.open.assert_not_called()
+                    else:
+                        transfer.upload_resumable(source,'/cache.uploading','host','root',22,Path('key'),['ssh'])
+                        self.assertEqual(output.getvalue(),content)
+                        sftp.open.assert_called_once_with('/cache.uploading','r+b')
+
     def test_transfer_refuses_existing_different_cache(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'.ssh').mkdir();(root/'data/cache').mkdir(parents=True)
