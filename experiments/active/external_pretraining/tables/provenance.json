@@ -1,0 +1,87 @@
+{
+  "protocol": "external_frozen_stmem_internal8_v1",
+  "seed": 42,
+  "classes": [
+    "CD",
+    "HYP",
+    "MI",
+    "NORM",
+    "STTC"
+  ],
+  "split": "fold8",
+  "train_records": 14955,
+  "val_records": 2129,
+  "train_patients": 12969,
+  "val_patients": 1854,
+  "source_commit": "5ec1f55e1d0994a902c2590568ce013c108b5d72",
+  "upstream_commit": "311c6446894dee4126db8d2520024e9f62cf1616",
+  "encoder_file_sha256": "6f63d370fd1a2ccf2fbddd681571adf985eeae3f652973f0071342a39b7793d6",
+  "transform": {
+    "fs": 250,
+    "crop_start": 125,
+    "crop_length": 2250,
+    "highpass_hz": 0.67,
+    "lowpass_hz": 40,
+    "filter_order": 5,
+    "filter": "sequential_sosfiltfilt",
+    "standardize": "record_all_leads",
+    "minimum_std": 1e-08,
+    "resampling": "existing_500_to_250_polyphase_kaiser5_line"
+  },
+  "head": {
+    "C": 1.0,
+    "solver": "lbfgs",
+    "tol": 1e-06,
+    "max_iter": 2000,
+    "class_weight": null
+  },
+  "torch_version": "2.14.1+cu130",
+  "precision": "float32_tf32_amp_off",
+  "deterministic_algorithms": true,
+  "cublas_workspace_config": ":4096:8",
+  "head_blas_threads": 4,
+  "checks": [
+    {
+      "model": "random",
+      "encoder_state_sha256": "b9cfe6b3173c85d473703664dc945608d2bb2dab3277829fe94faead9dfcf1b0",
+      "feature_sha256": "9c8c0175e1154eb7935f6af96f12cca231c3301756cfd7408effc8bd2ab72581",
+      "head_sha256": "a81cda135c51f79bd6bedfba5c9fe6b5fe2c1f6cdca79474d83885c670b484aa",
+      "cpu_records": [
+        12,
+        43,
+        53,
+        71
+      ],
+      "cpu_max_feature_error": 7.152557373046875e-07,
+      "cpu_max_probability_error": 2.624434447151547e-06,
+      "head_iterations": [
+        1681,
+        1421,
+        1737,
+        1792,
+        1641
+      ]
+    },
+    {
+      "model": "pretrained",
+      "encoder_state_sha256": "319f47178df63249001531de57ea8fb0fabdd1a8ad1cc8cf68087761c74b7803",
+      "feature_sha256": "5be3edd24c1bbb877e16af9ce900b6b99b49e1e2985351dab606a2d0043e6604",
+      "head_sha256": "6cba23b13d6b64df5c05fa272c9629b3515de03a5471fbe849da3140d71e9557",
+      "cpu_records": [
+        12,
+        43,
+        53,
+        71
+      ],
+      "cpu_max_feature_error": 7.554888725280762e-06,
+      "cpu_max_probability_error": 6.891250372564883e-07,
+      "head_iterations": [
+        765,
+        778,
+        832,
+        783,
+        834
+      ]
+    }
+  ]
+}

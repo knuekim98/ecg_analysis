@@ -4,6 +4,9 @@ import json
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from ecg.beat.cache import ROOT,CLASSES
@@ -55,6 +58,13 @@ def analyze(folder):
                            remote_cpu_encoder_records=check['cpu_records']))
     out=ROOT/'outputs/active/external_pretraining'/folder.name;out.mkdir(parents=True,exist_ok=True)
     (out/'replay.json').write_text(json.dumps(dict(records=int(val.sum()),checks=checks),indent=2))
+    classes=pd.read_csv(folder/'per_class.csv');fig,axes=plt.subplots(1,2,figsize=(10,3.5))
+    for ax,metric in zip(axes,('auroc','ap')):
+        for model in ('random','pretrained'):
+            values=classes.query('model==@model').set_index('diagnostic').loc[CLASSES,metric]
+            ax.plot(CLASSES,values,marker='o',label=model)
+        ax.set_title('Frozen probe '+metric.upper());ax.grid(alpha=.2);ax.legend()
+    fig.tight_layout();fig.savefig(out/'classes.png',dpi=160);plt.close(fig)
     print(json.dumps(checks,indent=2))
 
 

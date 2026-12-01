@@ -38,6 +38,7 @@ case "${2:-pretrain}" in
     pool) study=pooling_shrinkage ;;
     pool-repro) study=pooling_shrinkage; run_script=repeat.py ;;
     external) study=external_pretraining ;;
+    adapt) study=external_adaptation ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"
@@ -47,6 +48,10 @@ reference_dir="${5:-}"
 if [[ "$run_script" == repeat.py ]]; then
     [[ "$validation_fold" == 8 && "$reference_dir" =~ ^/workspace/ecg_checkpoints/active/$study/[0-9]{8}T[0-9]{6}Z$ ]] || exit 2
     test -d "$reference_dir"
+fi
+if [[ "$study" == external_adaptation ]]; then
+    [[ "$validation_fold" == 8 && "$reference_dir" =~ ^/workspace/ecg_checkpoints/active/external_pretraining/[0-9]{8}T[0-9]{6}Z$ ]] || exit 2
+    test -f "$reference_dir/run.json"
 fi
 mkdir -p "/workspace/ecg_checkpoints/active/$study"
 # Keep the same lock in the detached training process, preventing duplicate jobs.
@@ -64,7 +69,7 @@ mkdir -p /workspace/ecg_runs
 git -C "$repo" worktree add --detach "/workspace/ecg_runs/$run_id" "$revision"
 cd "/workspace/ecg_runs/$run_id"
 python -m pip install wfdb pandas numpy scikit-learn tqdm matplotlib
-if [[ "$study" == external_pretraining ]]; then python -m pip install einops==0.8.1; fi
+if [[ "$study" == external_pretraining || "$study" == external_adaptation ]]; then python -m pip install einops==0.8.1; fi
 python -c "import torch; assert torch.cuda.is_available(); print('GPU:', torch.cuda.get_device_name(0))"
 
 # A new input directory avoids replacing a cache used by another study.
@@ -87,6 +92,7 @@ nohup bash -c '
     fold_args=()
     if [[ "$3" == quantitative_features || "$3" == ranking_loss || "$3" == weight_averaging ]]; then fold_args=(--validation-fold "$4"); fi
     if [[ "$5" == repeat.py ]]; then fold_args=(--reference-dir "$6"); fi
+    if [[ "$3" == external_adaptation ]]; then fold_args=(--reference-dir "$6"); fi
     if [[ "$5" == followup.py ]]; then fold_args=(); fi
     script="$5"
     if [[ "$5" == repeat_selection.py ]]; then script=repeat.py; fi

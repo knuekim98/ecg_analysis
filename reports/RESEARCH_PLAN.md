@@ -4,7 +4,7 @@
 
 완료한 후속은 [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md), [ASL](../experiments/active/asymmetric_loss/RESULTS.md), [VICReg](../experiments/active/latent_pretraining/RESULTS.md), [신호 잡음](../experiments/active/signal_noise/RESULTS.md), [SAM](../experiments/active/sharpness/RESULTS.md), [환자 수 곡선](../experiments/active/data_scaling/RESULTS.md), [주석 감사](../experiments/reference/annotation_audit/RESULTS.md)다. ASL/VICReg의 현재 recipe 손실과 noise/SAM의 작은 신호를 구분한다. 50→100% 환자에서 AUROC +.009754의 이득이 남았으므로 독립 정보 활용 가능성도 계속 검토한다.
 
-[주석 확신도 가중](../experiments/active/annotation_weighting/RESULTS.md)은 원BCE 대비 손실로 정리했고, [추가 대역](../experiments/active/input_resolution/RESULTS.md) 이득은 확인되지 않았다. 현재 [두 형태 판별기](../experiments/active/morphology_experts/README.md), [표현 보간](../experiments/active/representation_mixup/README.md), [단일 encoder pooling 축소](../experiments/active/pooling_shrinkage/README.md)를 순차 비교한다. 각 대조는 원 기준에서 시작한다. 환자 수 이득이 합성 데이터나 특정 pretraining 효과를 보장한다는 해석은 하지 않는다.
+[주석 확신도 가중](../experiments/active/annotation_weighting/RESULTS.md)은 원BCE 대비 손실, [추가 대역](../experiments/active/input_resolution/RESULTS.md)은 이득 미확인이다. [두 형태 판별기](../experiments/active/morphology_experts/RESULTS.md)의 작은신호와 [표현 보간](../experiments/active/representation_mixup/RESULTS.md)의 HYP손실을 구분해 보존했다. [Pooling 축소](../experiments/active/pooling_shrinkage/RESULTS.md)는 고정3-seed 확인 중이다. [외부동결 표현](../experiments/active/external_pretraining/RESULTS.md)의 기초효과는 컸지만 현A에 못미쳐 [마지막block 적응](../experiments/active/external_adaptation/README.md)을 별도 대조로 준비했다. 기존후보에 누적하지 않는다.
 
 아래는 누적 구상과 단계별 당시 판단이다. 과거의 “다음/미실행” 표현은 현재 진행 상태가 아니며 해당 실험 RESULTS와 위 최신 계획을 우선한다. 최초 후보 목록의 모든 항목을 의무적으로 실행하거나 미세 grid로 늘리지 않는다.
 

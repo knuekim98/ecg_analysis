@@ -1,0 +1,29 @@
+{
+  "records": 2129,
+  "checks": [
+    {
+      "model": "random",
+      "max_head_probability_error": 1.5210055437364645e-14,
+      "train_only_feature_scaling": true,
+      "full_encoder_replay": false,
+      "remote_cpu_encoder_records": [
+        12,
+        43,
+        53,
+        71
+      ]
+    },
+    {
+      "model": "pretrained",
+      "max_head_probability_error": 6.050715484207103e-15,
+      "train_only_feature_scaling": true,
+      "full_encoder_replay": false,
+      "remote_cpu_encoder_records": [
+        12,
+        43,
+        53,
+        71
+      ]
+    }
+  ]
+}
