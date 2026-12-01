@@ -2,17 +2,19 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md), [자율 연구 기록](reports/SESSION_2026-12-01.md), [근거별 후보](reports/CANDIDATES.md)를 읽는다. 새 학습17회를 완료했다. GELU residual은 작은3-seed 신호, EMA 위 추가 효과는 거의0이었다. Temporal encoder/고정3-crop의 robustness 신호는 보존하고, 확장 문맥·anti-alias의 현재 구현은 후순위다. 다음은 [checkpoint 선택 기준 대조](reports/NEXT_STUDY.md)다. [최종 평가](reports/EVALUATION_PROTOCOL.md)와 [문헌 비교 조건](reports/LITERATURE_COMPARISON.md)을 구별하며 test는 보류한다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md), [근거별 후보](reports/CANDIDATES.md)를 읽는다. 현재는 [checkpoint 선택 기준](experiments/active/checkpoint_selection/RESULTS.md)의 seed 확인과 [입력 추가 대역](experiments/active/input_resolution/README.md)을 독립적으로 점검한다. 과거 residual/EMA/3-crop 후보는 보존하되 추가 조합은 보류한다. [최종 평가](reports/EVALUATION_PROTOCOL.md)와 [문헌 비교 조건](reports/LITERATURE_COMPARISON.md)을 구별하며 test는 보류한다.**
 
 ## 파일을 찾는 기준
 
-현재는 **독립 방향 탐색 단계**다. Residual/EMA/3-crop 등의 추가 조합 검증은 보류하며, 다음 checkpoint 선택 대조도 EMA 없이 원 class-attention + JS에서 수행하도록 계획했다. 자세한 운영 원칙은 [연구 계획](reports/RESEARCH_PLAN.md)을 따른다.
+현재는 **독립 방향 탐색 단계**다. Residual/EMA/3-crop 등의 추가 조합 검증은 보류하며, checkpoint 선택 대조도 EMA 없이 원 class-attention + JS에서 수행한다. 자세한 운영 원칙은 [연구 계획](reports/RESEARCH_PLAN.md)을 따른다.
 
 ```text
 ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
+  active/checkpoint_selection/ 선택fold7 / 평가fold8의 BCE·AUROC·AP 비교
+  active/input_resolution/    같은250 Hz 입력에서 원500 Hz 추가 대역 비교
   active/encoder_depth/       같은 용량의 temporal/pointwise residual 대조
   active/residual_ema/        3경로/6checkpoint factorial 및 고정3-seed 확인
   active/crop_average/        고정3-crop 추론, clean/robustness 분리 분석

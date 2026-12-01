@@ -84,10 +84,13 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
     if family == 'depth':
         from experiments.active.encoder_depth.model import configure_precision
         configure_precision()
-    if family in ('rank','ema','balance','head','context','combo','alias','depth'):
+    if family == 'hz':
+        from experiments.active.input_resolution.model import configure_precision
+        configure_precision()
+    if family in ('rank','ema','balance','head','context','combo','alias','depth','hz'):
         from ecg.beat.summarize_study import validate_run
         validate_run(state, state['model_name'], family, state['seed'])
-        field = {'rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth'}[family]
+        field = {'rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution'}[family]
         extra['validation_fold'] = state[field]['validation_fold']
     loaders, classes, manifest = (loader_builder or build_dataloaders)(args.data_dir, args.cache_dir, batch_size=64,
         local_cache_dir=args.local_cache_dir, seed=state["seed"], normalization=state["normalization"], **extra)
@@ -95,6 +98,8 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
         raise ValueError("Checkpoint data configuration differs")
     if family == 'quant' and loaders['train'].dataset.settings != state['quantitative']:
         raise ValueError('Quantitative features or fitting split differ')
+    if family == 'hz' and loaders['train'].dataset.resolution_cache != state['resolution_cache']:
+        raise ValueError('Resolution cache differs from training')
     if family == 'balance':
         from experiments.active.class_balance.model import fit_settings
         dataset = loaders['train'].dataset

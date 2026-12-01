@@ -86,11 +86,14 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--seed", type=int, default=42)
     if family == "pretrain":
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
-    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth"):
-        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth') else (8,9), default=8)
+    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth", "hz"):
+        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth','hz') else (8,9), default=8)
     if family=='ema':
         parser.add_argument('--decay-study',action='store_true',help='Fixed 0.9/0.99/0.999 shadows; internal fold 8 only')
     args = parser.parse_args()
+    if family == 'hz':
+        from experiments.active.input_resolution.model import configure_precision
+        configure_precision()
     if family == 'depth':
         from experiments.active.encoder_depth.model import configure_precision
         configure_precision()
@@ -117,7 +120,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth') else {}
+    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz') else {}
     loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired, **data_options)
@@ -299,6 +302,11 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         assert not torch.backends.cudnn.allow_tf32 and not torch.backends.cuda.matmul.allow_tf32
         settings.update(encoder_depth=depth_settings(args.model), validation_split='fold8',
                         shared_initial_state_sha256=shared_hash.hexdigest())
+    if family == 'hz':
+        from experiments.active.input_resolution.model import resolution_settings
+        assert not torch.backends.cudnn.allow_tf32 and not torch.backends.cuda.matmul.allow_tf32
+        settings.update(resolution=resolution_settings(args.model),validation_split='fold8',
+                        resolution_cache=loaders['train'].dataset.resolution_cache)
     if averages:
         settings.update(averaging=averaging_settings(args.model,args.validation_fold,args.decay_study),validation_split=f'fold{args.validation_fold}',
                         online_final_state_sha256=trajectory_hash.hexdigest(),

@@ -9,7 +9,8 @@ GROUPS = {'a':'reference/beat_models', 'b':'archive/lead_geometry',
           'quant':'active/quantitative_features', 'rank':'active/ranking_loss',
           'ema':'active/weight_averaging', 'balance':'active/class_balance',
           'head':'active/nonlinear_readout', 'context':'active/extended_context',
-          'combo':'active/residual_ema', 'alias':'active/anti_alias', 'depth':'active/encoder_depth'}
+          'combo':'active/residual_ema', 'alias':'active/anti_alias', 'depth':'active/encoder_depth',
+          'hz':'active/input_resolution'}
 
 
 def experiment_dir(family):

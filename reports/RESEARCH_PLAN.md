@@ -2,6 +2,8 @@
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
+최신 실험별 후속: [checkpoint 선택 seed42](../experiments/active/checkpoint_selection/RESULTS.md)는 AUROC 선택의 양의 점추정치가 불확실했고 보조 AP 선택에서 더 큰 신호가 있었다. 정책은 바꾸지 않은 채 [seeds43/44 확인](../experiments/active/checkpoint_selection/REPRO_PROTOCOL.md)을 진행한다. 다음 독립 방향은 [500→250 대 500→100→250의 추가 대역](../experiments/active/input_resolution/README.md)이며 기존 BCE 선택을 유지한다. 기록은 실험별 README/RESULTS에 남긴다.
+
 **2026-12-01 후속 운영 원칙:** 아직 residual/EMA/3-crop 등의 추가 조합 검증으로 넘어가지 않는다. 기존 class-attention + JS를 공통 기준으로 삼아 미탐색 방향을 한 번에 하나씩 검증하고, 유망 요소를 다음 실험의 기본값으로 누적하지 않는다. 바로 다음 선택 기준 대조도 EMA 없이 online checkpoint만 사용한다. 주요 방향을 충분히 검토하고 후보의 재현·상보성·비용 근거가 모이면 조합 단계 전환을 별도로 결정한다. 기존 결과와 근거별 후보 지위는 보존한다.
 
 현재 후속: 2026-12-01 [자율 연구](SESSION_2026-12-01.md)에서 확장 문맥, residual×EMA, anti-alias, 고정3-crop, residual3-seed, encoder 깊이 대조를 완료했다. EMA 위 residual 이득과 encoder의 clean 이득은 작았으나 GELU의3-seed 방향 및 temporal/3-crop의 robustness 신호는 [후보](CANDIDATES.md)로 보존한다. 다음 우선순위는 [folds1–6 학습 / fold7 선택 / fold8 비교의 BCE·AUROC·AP checkpoint 선택 대조](NEXT_STUDY.md)다. 구조 미세 grid보다 선택 정책의 전이를 확인하고 이후500 Hz 추가 정보 감사를 고려한다. Test/CV는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.

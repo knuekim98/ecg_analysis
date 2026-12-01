@@ -24,6 +24,8 @@ case "${2:-pretrain}" in
     alias) study=anti_alias ;;
     depth) study=encoder_depth ;;
     select) study=checkpoint_selection ;;
+    select-repro) study=checkpoint_selection; run_script=repeat_selection.py ;;
+    hz) study=input_resolution ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"
@@ -73,7 +75,9 @@ nohup bash -c '
     if [[ "$3" == quantitative_features || "$3" == ranking_loss || "$3" == weight_averaging ]]; then fold_args=(--validation-fold "$4"); fi
     if [[ "$5" == repeat.py ]]; then fold_args=(--reference-dir "$6"); fi
     if [[ "$5" == followup.py ]]; then fold_args=(); fi
-    python -u "experiments/active/$3/$5" \
+    script="$5"
+    if [[ "$5" == repeat_selection.py ]]; then script=repeat.py; fi
+    python -u "experiments/active/$3/$script" \
         --data-dir "$1/ptb-xl/1.0.3" --cache-dir "$1/cache" \
         --output-dir "$2" --num-workers 2 "${fold_args[@]}"
     status=$?

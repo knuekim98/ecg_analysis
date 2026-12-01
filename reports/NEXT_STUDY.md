@@ -1,6 +1,6 @@
 # 다음 우선순위: 선택 지표의 전이 여부
 
-2026-12-01 사용자 방향 수정 반영. **아직 구현·학습하지 않은 다음 세션의 실험**이다. Residual/EMA/3-crop 등의 조합 검증은 보류하고, 기존 기준 모델에서 독립적인 변경의 효과를 더 탐색한다. 따라서 이전 계획의 EMA checkpoint를 일반 online checkpoint로 변경한다. 같은 작은 모델에서 checkpoint 선택 기준과 최종 ranking 지표의 불일치만 확인한다.
+2026-12-01 진행 갱신. [선택 기준 seed42 결과](../experiments/active/checkpoint_selection/RESULTS.md)를 얻었고 [고정3-seed 후속](../experiments/active/checkpoint_selection/REPRO_PROTOCOL.md)을 설계했다. 이어서 [원500 Hz의 추가 대역 대조](../experiments/active/input_resolution/README.md)를 준비한다. 아래는 선택 기준 실험의 사전 계획이며 실행 상태와 판단은 각 실험의 RESULTS 문서를 따른다. Residual/EMA/3-crop 조합은 보류하고 온라인 가중치의 독립 대조를 유지한다.
 
 ## 질문과 분할
 

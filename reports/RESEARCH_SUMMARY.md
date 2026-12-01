@@ -1,5 +1,7 @@
 # 연구 결과와 보고서 구성
 
+최신 후속: [선택 기준 대조](../experiments/active/checkpoint_selection/RESULTS.md)의 seed42를 완료했다. 선택 fold7과 평가 fold8을 분리했으며 AUROC 선택−BCE AUROC는+.001111 [−.000861,+.003003], 보조 AP 선택−BCE는+.002235 [+.000342,+.004130]였다. [3-seed 고정 확인](../experiments/active/checkpoint_selection/REPRO_PROTOCOL.md)과 [입력 추가 대역](../experiments/active/input_resolution/README.md)을 독립적으로 진행한다. 결과는 실험별로 기록하며 아직 선택 정책이나 대표 모델을 바꾸지 않는다.
+
 **현재 연구 단계:** 사용자의 후속 지시에 따라 추가 조합 검증은 보류한다. Residual/EMA/3-crop 등의 기존 근거는 보존하고, 다음 실험부터 기존 class-attention + JS 기준 위에서 독립 변경을 평가한다. [Checkpoint 선택 계획](NEXT_STUDY.md)에서도 EMA를 제거했다. 미탐색 방향과 상보적인 후보가 충분히 모였을 때 조합 단계로 전환한다.
 
 현재 후속: [자율 연구 기록](SESSION_2026-12-01.md)에 새 학습17회와 분석 결과를 정리했다. 확장 문맥/저역통과는 현재 구현에서 clean·robustness 손실이 확인됐다. [Residual3-seed](../experiments/active/residual_ema/REPRO_RESULTS.md)에서 GELU 단독은 작지만3/3 양의 방향, EMA 위 추가 효과는 거의0이었다. [Temporal encoder](../experiments/active/encoder_depth/RESULTS.md)도 작은 성능/robustness 신호가 있지만 구간은0을 포함한다. [고정3-crop](../experiments/active/crop_average/RESULTS.md)은 제한된 범위의 robustness 후보다. 이들을 [근거별 후보](CANDIDATES.md)로 보존하고, 다음은 [선택 fold와 비교 fold를 분리한 checkpoint 기준 대조](NEXT_STUDY.md)를 우선한다. [평가 절차](EVALUATION_PROTOCOL.md)와 [문헌 비교](LITERATURE_COMPARISON.md)의 공식 test 수치를 내부 fold8 점수와 직접 순위화하지 않는다. 아래 과거 결정은 해당 단계의 기록이다.

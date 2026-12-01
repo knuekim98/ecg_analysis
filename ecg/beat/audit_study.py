@@ -46,6 +46,9 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         from experiments.active.anti_alias.model import AntiAliasModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'depth':
         from experiments.active.encoder_depth.model import DepthModel as Model, MODEL_NAMES, KEYS as keys
+    elif study == 'hz':
+        from experiments.active.input_resolution.model import ResolutionModel as Model, MODEL_NAMES, KEYS as keys
+        from experiments.active.input_resolution.data import build_resolution_loaders
     elif study == 'ema':
         from experiments.active.weight_averaging.model import AverageModel as Model, MODEL_NAMES
         keys = ('control', 'ema')
@@ -60,8 +63,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
@@ -86,8 +89,12 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         info = json.loads((alignment/'summary.json').read_text())
         assert info['checkpoint_sha256']==sha and info['split']==split and info['records']==len(ids)
         assert hashlib.sha256((cache/PEAK_FILE).read_bytes()).hexdigest()==run['qrs_cache_sha256']
-        if loaders is None:
-            if study=='quant':
+        if loaders is None or study=='hz':
+            if study=='hz':
+                loaders, classes, manifest = build_resolution_loaders(data,cache,batch_size=128,
+                    normalization=run['normalization'],arm=run['resolution']['arm'])
+                assert loaders['train'].dataset.resolution_cache==run['resolution_cache']
+            elif study=='quant':
                 loaders, classes, manifest = build_feature_loaders(data, cache, batch_size=128,
                     normalization=run['normalization'], feature_settings=run['quantitative'], validation_fold=fold)
             elif study=='context':

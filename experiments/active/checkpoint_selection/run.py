@@ -145,7 +145,7 @@ def train_seed(args, seed):
             progress.reset(total=len(train)+len(selection))
             progress.set_description(f'Selection seed{seed} {epoch}/40 train', refresh=False)
             components = {}
-            loss = epoch_loss(model, train, device, criterion, optimizer, progress,
+            loss = epoch_loss(model, train, device, criterion, optimizer, progress, metric_name='train',
                               consistency_weight=1., components=components)
             progress.set_description(f'Selection seed{seed} {epoch}/40 fold7', refresh=False)
             scores = selection_scores(model, selection, device, progress)
@@ -185,16 +185,17 @@ def train_seed(args, seed):
     print(f'Completed selection seed{seed}; shared {len(history)}-epoch trajectory', flush=True)
 
 
-def main():
+def main(default_seeds=(42,)):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data-dir', type=Path, default=ROOT/'data/ptb-xl/1.0.3')
     parser.add_argument('--cache-dir', type=Path, default=ROOT/'data/cache')
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--num-workers', type=int, default=2)
-    parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--seed', type=int)
     args = parser.parse_args()
     if args.num_workers < 0: parser.error('num-workers must be non-negative')
-    train_seed(args, args.seed)
+    for seed in default_seeds if args.seed is None else (args.seed,):
+        train_seed(args, seed)
 
 
 if __name__ == '__main__': main()
