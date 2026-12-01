@@ -2,10 +2,12 @@
 
 2026-12-01 갱신. 사용자의 연구 방향에 따라 **통계적으로 확정되지 않았다는 이유만으로 효과 없음으로 분류하지 않는다.** 개별 실험의 사전 primary 판정은 보존하고, 종합 모델의 후보 여부는 별도로 관리한다. 구간이 0을 포함하는 것과 동등성 입증은 다르다. 다음 분류는 순위·비용·robustness·seed 일관성을 함께 보는 연구 우선순위이며 새 유의성 검정이 아니다.
 
+**현재 단계는 독립 방향 탐색이다.** 사용자의 후속 지시에 따라 residual/EMA/3-crop 등의 추가 조합 검증은 보류한다. 아래 “조합 후보”는 미래 후보의 보존을 뜻하며 즉시 실행하거나 새 대조군에 기본 적용한다는 뜻이 아니다. 이미 완료한 조합 결과는 그대로 보존한다.
+
 | 구분 | 후보 | 현재 근거 / 다음 사용 |
 | --- | --- | --- |
 | 기준으로 채택 | 전압 보존 RMS, beat CNN + mean/class-attention, two-view JS | 기존 실험의 성능 또는 crop robustness 근거. 현재 JS를 모든 새 대조의 기준으로 유지 |
-| 유망한 조합 후보 | EMA .99 | 내부 3-seed AUROC/AP 이득과 fold-9 robustness 이득. Fold-9 clean AUROC/AP는 불확실. 다른 유망한 변경과 같은 학습 경로에서 재검증 |
+| 유망한 미래 조합 후보 | EMA .99 | 내부 3-seed AUROC/AP 이득과 fold-9 robustness 이득. Fold-9 clean AUROC/AP는 불확실. 근거를 보존하고 조합 재검증은 이후 단계로 보류 |
 | 작지만 일관적인 후보 | GELU residual 단독 | 3-seed 평균 AUROC +.000287/AP +.001244, AUROC·AP·worst가3/3 양수. 공동 구간은0 포함, 새 두 seed Fmax는 음수. HYP 신호를 보존하되 확정 우위로 채택하지 않음 |
 | 혼합된 신호, 후순위 | Affine residual 단독 | 3-seed 평균 AUROC +.000160/AP +.001424, 세 핵심 점수 방향은각2/3 양수. GELU보다 불일치가 크지만 HYP AP 개선 관찰을 보존 |
 | 현재 추가 가치 작음, 조합 후보 보존 | Residual + EMA .99 | 3-seed EMA 위 추가 AUROC affine +.000029/GELU +.000073, AP +.000033/+.000129. 구간은0 포함, 새 두 seed 평균 AP는 둘 다 음수. 다른 표현과의 조합 가능성은 유지하되 같은 head grid는 후순위 |
@@ -22,6 +24,8 @@
 
 ## 남은 10–20개 실험을 사용하는 방식
 
-실험은 한 가설의 matched comparison으로 센다. Arm/seed 수와 실제 학습 횟수는 별도 기록한다. 무작위 grid보다 새로운 입력 정보 → 규제/학습법 → 유망 요소의 작은 factorial 조합 → 고정 recipe 재현의 순서를 따른다. 각 결과를 보고 다음 대조를 정하며 사전 설계와 사후 선택을 구별한다.
+실험은 한 가설의 matched comparison으로 센다. Arm/seed 수와 실제 학습 횟수는 별도 기록한다. 우선 기존 기준 위에서 선택 정책, 새로운 입력 정보, 증강/규제, 표현 학습 등의 미탐색 방향을 한 가지씩 점검한다. 유망한 요소를 자동으로 누적하거나 같은 설정의 미세 grid를 반복하지 않는다. 각 결과를 보고 다음 대조를 정하며 사전 설계와 사후 선택을 구별한다.
+
+조합 단계 전환은 실험 횟수만으로 결정하지 않는다. 주요 미탐색 방향을 충분히 검토했는지, 후보의 효과 방향·재현·비용과 오류의 상보성이 어떤지, 최종 확인 예산이 남아 있는지를 함께 정리한 뒤 결정한다. 모든 후보에 통계적 유의성을 일괄 요구하지 않으며, 명백한 손실과 작지만 유망한 신호의 구분은 유지한다.
 
 확장 문맥, residual×EMA, anti-alias, 고정3-crop, [residual3-seed](../experiments/active/residual_ema/REPRO_RESULTS.md), [encoder 내부 대조](../experiments/active/encoder_depth/RESULTS.md)를 완료했다. 다음은 [선택 fold와 비교 fold를 분리한 checkpoint 기준 대조](NEXT_STUDY.md)다. 단독 개선량을 더해 조합 성능을 예상하지 않는다. Test를 본 뒤 recipe를 바꾸는 과정은 최종 평가로 부르지 않는다.

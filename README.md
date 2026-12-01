@@ -6,6 +6,8 @@ CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 
 
 ## 파일을 찾는 기준
 
+현재는 **독립 방향 탐색 단계**다. Residual/EMA/3-crop 등의 추가 조합 검증은 보류하며, 다음 checkpoint 선택 대조도 EMA 없이 원 class-attention + JS에서 수행하도록 계획했다. 자세한 운영 원칙은 [연구 계획](reports/RESEARCH_PLAN.md)을 따른다.
+
 ```text
 ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline

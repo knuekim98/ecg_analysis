@@ -14,8 +14,8 @@
 
 ## 제안 절차
 
-1. Folds 1–7/8에서 남은 가설과 소수 조합을 개발한다. 이미 반복 사용한 내부 fold이므로 여기의 bootstrap 구간은 누적 선택 편향을 해결하지 않는다. AP/각 class/robustness/비용을 함께 기록한다.
-2. 새로운 입력 정보가 있는 대조와 EMA/residual 등 유망 요소의 작은 factorial을 우선한다. 한 번의 작은 양의 점수로 확정 우위라 하지 않되, CI가 0을 포함한다고 후보를 모두 폐기하지 않는다.
+1. Folds 1–7/8에서 남은 독립 가설을 개발한다. Checkpoint 선택 대조처럼 필요하면 train1–6/selection7/assessment8을 별도로 명시한다. 이미 반복 사용한 내부 fold이므로 여기의 bootstrap 구간은 누적 선택 편향을 해결하지 않는다. AP/각 class/robustness/비용을 함께 기록한다.
+2. 사용자 지시에 따라 추가 조합 검증을 보류하고 새로운 입력 정보·학습법·표현의 독립 대조를 우선한다. 주요 방향을 충분히 탐색하고 상보적인 후보와 근거가 모인 뒤 조합 단계 전환을 결정한다. 한 번의 작은 양의 점수로 확정 우위라 하지 않되, CI가 0을 포함한다고 후보를 모두 폐기하지 않는다.
 3. 최종 2–3개 recipe와 기준 모델을 선정해 seed를 고정하고 반복 확인한다. 비교 대상·primary·모델 선택·threshold 결정 규칙을 test 이전에 문서로 고정한다.
 4. 설정을 고정한 folds 1–8 재학습, fold 9 checkpoint 선택·threshold 결정, fold 10 최종 평가를 우선한다. Primary macro-AUROC, macro-AP, 클래스별 결과와 validation에서 정한 threshold의 F1을 보고한다. 문헌의 test-tuned Fmax를 별도로 계산할 경우 이름과 성격을 명시하고 고정 threshold F1과 구별한다.
 5. 10-fold CV는 추가 비용이 크고 현재 개발 과정에서 다른 fold도 학습/선택에 쓰였으므로 새 독립 test의 대체물이 아니다. 필요하면 **recipe를 완전히 고정한 뒤**, 환자 fold별 train/validation/test 역할과 train-only 전처리를 회전하는 별도 평가로 수행한다. 각 test fold의 예측을 고정해 out-of-fold 결과와 fold 변동을 보고하고, 동일 split 재현과 CV 결과를 따로 표기한다. CV 결과를 보고 다시 튜닝하면 외부/중첩 평가 없이는 선택 편향을 제거할 수 없다.

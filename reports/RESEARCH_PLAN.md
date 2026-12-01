@@ -2,6 +2,8 @@
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
+**2026-12-01 후속 운영 원칙:** 아직 residual/EMA/3-crop 등의 추가 조합 검증으로 넘어가지 않는다. 기존 class-attention + JS를 공통 기준으로 삼아 미탐색 방향을 한 번에 하나씩 검증하고, 유망 요소를 다음 실험의 기본값으로 누적하지 않는다. 바로 다음 선택 기준 대조도 EMA 없이 online checkpoint만 사용한다. 주요 방향을 충분히 검토하고 후보의 재현·상보성·비용 근거가 모이면 조합 단계 전환을 별도로 결정한다. 기존 결과와 근거별 후보 지위는 보존한다.
+
 현재 후속: 2026-12-01 [자율 연구](SESSION_2026-12-01.md)에서 확장 문맥, residual×EMA, anti-alias, 고정3-crop, residual3-seed, encoder 깊이 대조를 완료했다. EMA 위 residual 이득과 encoder의 clean 이득은 작았으나 GELU의3-seed 방향 및 temporal/3-crop의 robustness 신호는 [후보](CANDIDATES.md)로 보존한다. 다음 우선순위는 [folds1–6 학습 / fold7 선택 / fold8 비교의 BCE·AUROC·AP checkpoint 선택 대조](NEXT_STUDY.md)다. 구조 미세 grid보다 선택 정책의 전이를 확인하고 이후500 Hz 추가 정보 감사를 고려한다. Test/CV는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
