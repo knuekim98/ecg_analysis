@@ -35,6 +35,9 @@ def paired_loss(model, batch, criterion, weight, ranking_weight=None, components
         second_batch['sample_mask'] = batch['sample_mask2']
     second = model(second_batch)
     bce = (criterion(first, batch["labels"]) + criterion(second, batch["labels"])) / 2
+    if components is not None and getattr(criterion,'loss_kind',None)=='asl':
+        components['plain_bce']=(F.binary_cross_entropy_with_logits(first.detach(),batch['labels'])
+                                +F.binary_cross_entropy_with_logits(second.detach(),batch['labels']))/2
     js = bernoulli_js(first, second)
     loss = bce + weight * js
     if ranking_weight is not None:

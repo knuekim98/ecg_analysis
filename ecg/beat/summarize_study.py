@@ -103,6 +103,12 @@ def validate_run(run,name,study='consistency',seed=42):
         if (run['resolution']!=resolution_settings(name) or run.get('validation_split')!='fold8'
                 or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'):
             raise ValueError('Wrong resolution protocol or normalization')
+    elif study=='asl':
+        from experiments.active.asymmetric_loss.model import loss_settings
+        weight=1.
+        if (run['asymmetric_loss']!=loss_settings(name) or run.get('validation_split')!='fold8'
+                or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'):
+            raise ValueError('Wrong asymmetric-loss protocol')
     elif study=='ema':
         from experiments.active.weight_averaging.model import averaging_settings, MODEL_NAMES as AVG_NAMES
         weight=1.
@@ -142,6 +148,7 @@ def validate_run(run,name,study='consistency',seed=42):
         raise ValueError('Checkpoint was not selected by original-window validation BCE')
     for h in run['history']:
         expected_loss=h['train_bce']+weight*h['train_js']
+        if study=='asl':expected_loss=h['train_supervised']+weight*h['train_js']
         if study=='rank':
             if not np.isfinite(h['train_rank']) or h['train_rank']<0:
                 raise ValueError('Invalid ranking loss')
@@ -188,6 +195,8 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
         hash_field='shared_initial_state_sha256'
     elif study=='hz':
         from experiments.active.input_resolution.model import MODEL_NAMES as names, KEYS as keys
+    elif study=='asl':
+        from experiments.active.asymmetric_loss.model import MODEL_NAMES as names, KEYS as keys
     elif study=='ema':
         from experiments.active.weight_averaging.model import MODEL_NAMES as AVG_NAMES
         names,keys=AVG_NAMES,('control','ema')
@@ -196,8 +205,8 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
             names,keys=DECAY_MODEL_NAMES,('control','ema','ema09','ema0999')
     stems={key:checkpoint_stem(name,study,seed) for key,name in zip(keys,names)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=fold)
     ids=frames['control'].index
@@ -265,7 +274,7 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
         if study=='pretrain':
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
-        if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz'):
+        if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl'):
             rows[-1].update(split=f'fold{fold}',validation_bce=min(h['val_loss'] for h in run['history']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     contrasts=[(key,'control') for key in keys[1:]]

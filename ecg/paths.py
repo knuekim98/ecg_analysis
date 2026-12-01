@@ -10,7 +10,7 @@ GROUPS = {'a':'reference/beat_models', 'b':'archive/lead_geometry',
           'ema':'active/weight_averaging', 'balance':'active/class_balance',
           'head':'active/nonlinear_readout', 'context':'active/extended_context',
           'combo':'active/residual_ema', 'alias':'active/anti_alias', 'depth':'active/encoder_depth',
-          'hz':'active/input_resolution'}
+          'hz':'active/input_resolution','asl':'active/asymmetric_loss'}
 
 
 def experiment_dir(family):

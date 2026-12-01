@@ -14,9 +14,18 @@ from experiments.active.checkpoint_selection.run import (
 from experiments.active.checkpoint_selection.analyze import verify_history
 from ecg.beat import preprocessing
 from experiments.active.checkpoint_selection import run
+from experiments.active.checkpoint_selection.repro import joint_bootstrap
 
 
 class SelectionChecks(unittest.TestCase):
+    def test_joint_bootstrap_keeps_identical_arms_and_offsets_paired(self):
+        y=np.tile(np.array([[0.,1.],[1.,0.],[1.,1.],[0.,0.]]),(3,1))
+        base=np.random.default_rng(2).uniform(.1,.9,size=y.shape)
+        p=np.tile(base,(3,3,6,1,1))
+        result=joint_bootstrap(y,p,np.arange(len(y)),repetitions=8)
+        np.testing.assert_array_equal(result[['delta','ci95_low','ci95_high']],0.)
+        with self.assertRaises(ValueError):joint_bootstrap(y,p[:,:,:5],np.arange(len(y)),repetitions=8)
+
     def test_independent_folds_and_patient_leak_rejected(self):
         train = pd.DataFrame(dict(strat_fold=range(1,7), patient_id=range(1,7)), index=range(1,7))
         select = pd.DataFrame(dict(strat_fold=[7], patient_id=[7]), index=[7])
