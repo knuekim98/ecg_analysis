@@ -116,8 +116,10 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         h=pd.DataFrame(run['history'])
         axes[1].plot(h.epoch,h.val_loss,label=key+' val')
         if study!='ema' or key=='control':
+            label='shared online train' if study=='ema' else key+' train'
+            if study=='balance' and key=='bounded':label='bounded weighted train'
             axes[1].plot(h.epoch,h.train_bce,'--',
-                         label='shared online train' if study=='ema' else key+' train')
+                         label=label)
     axes[0].set(xlabel='Offset (ms)',ylabel='Macro-AUROC',title='Matched-token robustness')
     axes[1].set(xlabel='Epoch',ylabel='BCE',title='Learning curves')
     for ax in axes: ax.legend(); ax.grid(alpha=.2)

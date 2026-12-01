@@ -1,6 +1,6 @@
 # 같은 JS 학습 경로의 online 대 EMA
 
-최신 후속 완료: [fold-9 확인 및 decay 결과](FOLLOWUP_RESULTS.md). 내부에서는 0.99가 세 seed 모두 AUROC/AP가 가장 높았지만, 고정 0.99의 fold-9 AUROC 차이 구간은 0을 포함했다. JS를 유지하고 EMA 탐색은 정리한다. 다음은 [5-superclass 조합 균형](../class_balance/README.md)의 분포·오류 분석과 대조 설계다. 아래는 최초 설계와 단계별 결정을 보존한다.
+최신 후속 완료: [fold-9 확인 및 decay 결과](FOLLOWUP_RESULTS.md). 내부에서는 0.99가 세 seed 모두 AUROC/AP가 가장 높았지만, 고정 0.99의 fold-9 AUROC 차이 구간은 0을 포함했다. JS를 유지하고 EMA 단독 decay 탐색은 정리한다. 이후 [5-superclass 조합 가중 대조](../class_balance/RESULTS.md)도 완료했으며 채택 기준에 미달했다. 아래는 최초 설계와 단계별 결정을 보존한다.
 
 사용자 후속 결정: **EMA 0.99는 부분적 성능·robustness 이득을 근거로 향후 다른 방향과 조합할 후보로 보존한다.** 단독 decay 탐색을 마친 것이 조합 가능성까지 배제한다는 뜻은 아니다. 현재 class-balance 대조에는 EMA를 넣지 않아 학습 기여 변화의 효과를 분리한다.
 

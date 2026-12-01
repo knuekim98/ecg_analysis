@@ -1,10 +1,12 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [EMA fold-9 및 decay 결과](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)다. 다음은 [5-class 조합 균형 대조 설계](../experiments/active/class_balance/README.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [5-class 조합 가중 BCE 결과](../experiments/active/class_balance/RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 
-최신 실행 후 결정: **EMA .99의 fold-9 확인과 내부 0.9/.99/.999 세 seed 대조를 완료했다.** [결과](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)에서 fold-9 AUROC 차이는 +0.001228 [−0.000082,0.002712], AP 차이는 +0.000041 [−0.003894,0.003665]였다. 사전 AUROC 기준을 통과하지 못해 JS를 유지한다. 내부 decay 대조에서는 .99의 AUROC/AP가 세 seed 모두 가장 높았고 .999는 같은 예산에서 뒤처졌다. 계수·epoch·BN 추가 탐색 없이 EMA 주제를 정리한다. 다음은 기존 계획의 **동시 superclass 조합에 대한 제한 가중 BCE**다. [분포·오류 분석 및 설계](../experiments/active/class_balance/README.md)를 준비했으며 재가중 학습은 아직 하지 않았다. Uniform JS 대 bounded-weight JS 두 조건만 내부 fold 8에서 비교할 예정이다. Fold 10은 계속 보류한다.
+최신 실행 후 결정: **5-superclass 조합별 제한 가중 BCE 대조를 완료했다.** [결과](../experiments/active/class_balance/RESULTS.md)는 fold-8 seed-42 ΔAUROC −0.001880 [−0.004260,0.000464], ΔAP +0.000599 [−0.005270,0.007053]였다. HYP 단독 record BCE와 조건부 AP는 좋아졌지만 STTC AUROC와 최악 offset 차이 구간이 음수여서 사전 기준에 미달했다. Uniform JS를 유지하고 이 가중 방식의 coefficient sweep·추가 seed·fold-9 확인으로 확대하지 않는다. HYP는 STTC strata 내부/어려운 cross-stratum 쌍이 좋아진 대신 큰 반대 방향 cross-stratum 쌍의 순위가 낮아진 tradeoff를 기록했다. 향후 가설은 support 증가 자체와 전체 진단 순위 개선을 구분해야 한다. 사용자가 요청한 **EMA .99의 추후 조합 후보 지위는 유지**하며 이번 가중 설정에 바로 결합하지 않았다. Fold 10은 계속 보류한다.
+
+이전 실행 후 결정: **EMA .99의 fold-9 확인과 내부 0.9/.99/.999 세 seed 대조를 완료했다.** [결과](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)에서 fold-9 AUROC 차이는 +0.001228 [−0.000082,0.002712], AP 차이는 +0.000041 [−0.003894,0.003665]였다. 사전 AUROC 기준을 통과하지 못해 JS를 유지했다. 내부 decay 대조에서는 .99의 AUROC/AP가 세 seed 모두 가장 높았고 .999는 같은 예산에서 뒤처졌다. 단독 계수·epoch·BN 탐색은 정리하고 동시 superclass 조합의 제한 가중 BCE로 진행했다. 부분적 성능·robustness 이득을 근거로 .99의 미래 조합 가능성은 보존한다.
 
 이전 실행 후 결정: **EMA .99 고정 3-seed 확인을 완료했다.** [결과](../experiments/active/weight_averaging/REPRO_RESULTS.md)는 평균 AUROC +0.001837 [0.000899,0.002787], AP +0.004879 [0.002738,0.007050]였다(환자+seed 구간). AUROC·AP·최악 offset이 3/3 seed에서 높아 사전 기준을 모두 통과해 동일 계수·BN 정책·JS·LR·online patience의 fold-9 확인으로 진행했다. EMA best가 2/3 seed에서 예산 경계였지만 학습 기간을 늘리지 않았으며, 후속 완료 상태는 위 기록을 따른다.
 

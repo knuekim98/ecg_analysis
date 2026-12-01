@@ -1,6 +1,6 @@
 # 연구 결과와 보고서 구성
 
-2026-12-01 갱신. [EMA fold-9 확인 및 decay 민감도](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)를 완료했다. Fold-9 EMA−online AUROC +0.001228 [−0.000082,0.002712], AP +0.000041 [−0.003894,0.003665]로 사전 AUROC 기준을 통과하지 못했다. 내부 3-seed decay에서는 .99의 AUROC/AP가 가장 높았지만 공식 기준 모델은 JS로 유지하며 EMA 추가 탐색은 정리한다. 다음은 [5-superclass 조합별 제한 가중 BCE](../experiments/active/class_balance/README.md)다. 분포·오류 분석과 대조 설계까지 준비했으며 새 후보는 아직 학습하지 않았다. Fold 10은 사용하지 않았다.
+2026-12-01 갱신. [5-superclass 조합별 제한 가중 BCE 대조](../experiments/active/class_balance/RESULTS.md)를 완료했다. 내부 fold-8 seed-42 AUROC 0.943004→0.941124, AP 0.854634→0.855233이었다. HYP 단독 오류는 줄었지만 STTC·이동 후 절대 성능의 손실이 확인돼 채택 기준에 미달했다. 기존 JS를 유지한다. EMA 0.99의 부분적 성능·robustness 이득은 추후 조합 후보로 보존한다. 이번에는 EMA 조합·추가 seed·fold 9/10을 실행하지 않았다.
 
 ## 현재 근거가 있는 결론
 
@@ -12,6 +12,7 @@
 6. **5개 정량 특징의 보조 MLP는 채택할 만큼 명확한 이득이 없었다.** 영벡터와 실제 특징의 같은 구조·초기 state 대조에서 내부 fold-8 AUROC는 +0.000409 [0.000047,0.000776]였다. 설정을 바꾸지 않은 fold-9 확인에서는 AUROC 0.932093→0.932364, AP 0.826102→0.826836으로 작게 높았지만 두 차이와 최악 offset 차이의 구간 모두 0을 포함했다. 내부 점수를 fold-9 성능과 직접 비교하지 않으며 이번 특징/head를 추가 탐색하지 않는다.
 7. **Ranking 보조 손실은 작은 AP 개선 신호가 있지만 채택 근거가 부족하다.** Weight 0.1 고정 3-seed 평균 AUROC는 0.942976→0.943210, AP는 0.855514→0.856178이었다. AP가 세 seed 모두 높았으나 AUROC·robustness는 seed 43에서 낮았고 평균 차이의 구간도 0을 포함했다. 기준 모델은 JS로 유지한다. 이 내부 fold-8 결과를 fold-9 성능과 직접 비교하지 않으며 모든 ranking 방식이 무효라고 결론 내리지 않는다.
 8. **EMA의 내부 이득은 반복됐지만 fold-9 원래 위치 성능에서는 확정되지 않았다.** 같은 JS 경로의 내부 fold-8 평균 AUROC는 0.942974→0.944812, AP는 0.855512→0.860391로 세 seed 모두 높았다. 이후 고정 .99의 fold-9 AUROC는 0.932089→0.933316으로 높았지만 차이 구간에 0을 포함했고 AP는 0.826145→0.826186으로 거의 같았다. **Fold-9 최악 offset AUROC +0.001944 [0.000619,0.004089]의 robustness 이득은 남았다.** 내부 decay .9/.99/.999 중 .99가 세 seed 모두 AUROC/AP가 가장 높았지만 .9와 차이의 환자+seed 구간은 0을 포함했다. 느린 .999는 현재 조기 종료 예산에서 뒤처졌다. Weight/BN 동시 평균과 제한된 예산의 결과다. 기존 JS를 유지하고 추가 EMA 계수·epoch 탐색 없이 다른 주제로 전환한다.
+9. **일부 superclass 조합의 BCE 개선이 전체 순위 개선으로 이어지지는 않았다.** Train-only bounded weighting에서 HYP 단독 record BCE는 0.522990→0.392138로 줄었지만 NORM/STTC 단독은 높아졌다. Macro-AUROC 차이 −0.001880의 환자 구간은 0을 포함하며, STTC AUROC −0.004722 [−0.009241,−0.000809]와 최악 offset −0.002385 [−0.004969,−0.000106]는 낮았다. HYP AP의 점 개선은 보존하지만 이 가중 설정은 채택하지 않는다. HYP 전체 AUROC에는 서로 다른 STTC strata의 양성·음성 쌍도 포함돼 조건부 지표와 방향이 다를 수 있었다.
 
 ![저장된 fold-9 결과와 crop 위치 민감도](figures/research_overview.png)
 
@@ -60,7 +61,8 @@
 | 같은 경로 online / EMA 0.99 | 내부 fold-8 AUROC +0.001531/AP +0.004820 및 최악 offset +0.002221의 환자 구간 모두 양수. HYP 약점은 남음. 추가 seed 확인 후보 | [결과](../experiments/active/weight_averaging/RESULTS.md). 학습 경로 1개/두 checkpoint, 공유 학습 200.75초. 추론 ensemble 아님 |
 | EMA 0.99 고정 3-seed | 평균 AUROC +0.001837/AP +0.004879, 환자+seed 구간 모두 양수. AUROC·AP·최악 offset 3/3 개선. 고정 fold-9 확인 후보 | [결과](../experiments/active/weight_averaging/REPRO_RESULTS.md). Seed 42 재사용 + 43/44 추가 경로 2개, 신규 공유 학습 합계 401.36초 |
 | EMA fold-9 / decay 3-seed | Fold-9 AUROC/AP 차이 구간에 0 포함, JS 유지. 내부 .99가 .9/.999보다 AUROC/AP가 높음. 추가 EMA 탐색 정리 | [결과](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md). 새 공유 경로 4개/14 weights. 기존 3-seed와 같은 seed를 다시 썼으므로 6-seed로 합산하지 않음 |
-| 5-class 조합 균형 사전 분석 | Train NORM 단독 6,354건/HYP 단독 351건, HYP 단독 검증 BCE가 높음. 인과적 불균형 효과로 단정하지 않고 bounded-weight BCE 대조를 설계 | [분석·설계](../experiments/active/class_balance/README.md). 추가 superclass/subclass 없이 5개 출력 유지, 새 후보 미학습 |
+| 5-class 조합 균형 사전 분석 | Train NORM 단독 6,354건/HYP 단독 351건, HYP 단독 검증 BCE가 높음. 인과적 불균형 효과로 단정하지 않고 bounded-weight BCE 대조를 설계 | [분석·설계](../experiments/active/class_balance/README.md). 추가 subclass 없이 5개 출력 유지 |
+| 조합별 bounded BCE 대조 | 내부 AUROC −0.001880/AP +0.000599. HYP 단독 오류 감소와 NORM/STTC 손실이 동반, STTC·최악 offset 구간 음수. 채택하지 않음 | [결과](../experiments/active/class_balance/RESULTS.md). 동일 초기화 두 번 학습/422.61초, 새 control은 기존 JS를 정확히 재현 |
 
 `reference` 안의 일부 성능이 낮은 모델은 비교 근거이므로 남겼다. `archive`에서도 설명력이 있는 negative control은 보고서에 인용한다. 과거 구상에서 언급한 하위 진단 학습은 채택하지 않았으며 현재 연구 목표는 계속 5 superclass다.
 

@@ -1,5 +1,7 @@
 # 5-superclass 조합별 학습 기여 균형
 
+실행 완료: [결과와 결정](RESULTS.md). 사전 primary·STTC·최악 offset 기준에 미달해 가중 설정을 채택하지 않았다. 아래는 고정 설계와 재현 방법이다.
+
 2026-12-01. 사전 설계에 따라 **uniform JS 대 bounded-combination BCE + JS**를 구현했다. 원래 [연구 구상](../../../reports/RESEARCH_PLAN.md)의 동시 superclass 균형 후보를 작은 통제 실험으로 좁힌다. 추가 subclass target이나 진단 코드는 사용하지 않는다. EMA 0.99는 사용자 결정에 따라 추후 다른 방향과 조합할 후보로 보존하며, 이번 대조에는 추가하지 않는다.
 
 ## 먼저 확인한 사실
@@ -17,7 +19,7 @@ Train의 14,955 ECG에 21개 label 조합이 있었다. HYP+/STTC−는 775건, 
 
 Fold 8의 STTC− stratum은 1,615건 중 HYP+ 122건, STTC+ stratum은 514건 중 HYP+ 146건이다. HYP AUROC는 seed별 약 0.910 대 0.914–0.917로 큰 격차가 아니지만 양성 HYP BCE는 STTC−에서 더 높았다. **Conditional AP는 HYP prevalence 자체가 약 7.6% 대 28.4%로 다르므로 그 차이를 곧바로 ranking 능력 차이나 지름길 학습의 증거로 쓰지 않는다.** SD는 동일 환자 집합의 세 seed 변동이며 환자 불확실성 구간이 아니다.
 
-## 다음 학습에서 분리할 한 가지
+## 학습에서 분리한 한 가지
 
 가설은 일부 superclass 조합에 대한 학습 기여를 조절하면 기존 JS의 5-class 표현이 개선될 수 있다는 것이다. 구조·입력·EMA·LR을 함께 바꾸지 않는다. **Online JS + 균일 record BCE 대 Online JS + 조합별 제한 가중 BCE**의 두 조건을 비교한다.
 

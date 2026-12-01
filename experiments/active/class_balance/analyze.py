@@ -17,6 +17,27 @@ from ecg.paths import output_dir
 from experiments.active.class_balance.model import MODEL_NAMES
 
 
+def hyp_pair_strata(frames):
+    """Decompose pooled HYP AUROC into within- and cross-STTC pair contributions."""
+    pairs=[]
+    for key,f in frames.items():
+        y=f[['true_'+c for c in CLASSES]].to_numpy()
+        p=f.p_HYP.to_numpy()
+        total_pairs=int((y[:,1]==1).sum()*(y[:,1]==0).sum())
+        pooled=0.
+        for positive_sttc in (0,1):
+            for negative_sttc in (0,1):
+                positive=(y[:,1]==1)&(y[:,4]==positive_sttc)
+                negative=(y[:,1]==0)&(y[:,4]==negative_sttc)
+                selected=positive|negative;count=int(positive.sum()*negative.sum())
+                auc=roc_auc_score(y[selected,1],p[selected])
+                pooled+=count/total_pairs*auc
+                pairs.append(dict(model=key,positive_sttc=positive_sttc,negative_sttc=negative_sttc,
+                    pairs=count,pair_share=count/total_pairs,hyp_auroc=auc))
+        assert np.isclose(pooled,roc_auc_score(y[:,1],p),atol=1e-12,rtol=0)
+    return pd.DataFrame(pairs)
+
+
 def analyze(folder):
     out=output_dir('balance')/folder.name
     audit(folder,'balance',destination=out)
@@ -26,7 +47,7 @@ def analyze(folder):
     weights=np.asarray(runs['bounded']['balancing']['weights'])
     bits=(np.arange(32)[:,None] & (1<<np.arange(5)))>0
     labels=['+'.join(np.asarray(CLASSES)[row]) for row in bits]
-    assert np.isclose(counts@weights/counts.sum(),1.,atol=1e-12)
+    assert np.isclose(counts@weights/counts.sum(),1.,atol=1e-12,rtol=0)
     assert ((weights>=.5)&(weights<=2)).all() and (weights[counts<30]==1).all()
     table=pd.DataFrame(dict(combination=labels,train_records=counts,weight=weights,
         record_share=counts/counts.sum(),weighted_loss_share=counts*weights/counts.sum()))
@@ -36,8 +57,9 @@ def analyze(folder):
     groups,strata=[],[]
     for key,f in frames.items():
         y=f[['true_'+c for c in CLASSES]].to_numpy()
-        p=np.clip(f[['p_'+c for c in CLASSES]].to_numpy(),1e-7,1-1e-7)
-        bce=-(y*np.log(p)+(1-y)*np.log1p(-p))
+        p=f[['p_'+c for c in CLASSES]].to_numpy()
+        clipped=np.clip(p,1e-7,1-1e-7)
+        bce=-(y*np.log(clipped)+(1-y)*np.log1p(-clipped))
         combos=np.asarray(labels)[y.astype(int)@(1<<np.arange(5))]
         part=pd.DataFrame(dict(combination=combos,record_bce=bce.mean(axis=1)))
         group=part.groupby('combination').record_bce.agg(['size','mean']).reset_index()
@@ -50,6 +72,7 @@ def analyze(folder):
                 positive_hyp_bce=float(bce[positive,1].mean())))
     pd.concat(groups).to_csv(out/'combination_errors.csv',index=False)
     pd.DataFrame(strata).to_csv(out/'hyp_sttc_strata.csv',index=False)
+    hyp_pair_strata(frames).to_csv(out/'hyp_pair_strata.csv',index=False)
     paired=pd.read_csv(folder/'paired_deltas.csv').set_index('metric')
     robust=pd.read_csv(out/'robustness_paired_deltas.csv').set_index('metric')
     checks=dict(auroc_ci_above_zero=bool(paired.loc['macro_auroc','ci95_low']>0),
