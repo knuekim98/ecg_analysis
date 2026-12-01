@@ -42,6 +42,19 @@ class VastLauncherChecks(unittest.TestCase):
             receipt=json.loads((root/'outputs/_transfer/vast_last_run.json').read_text())
             self.assertEqual((receipt['study'],receipt['validation_fold']),('global',8))
 
+    def test_candidate_finalization_dispatch_is_internal8(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'tools').mkdir()
+            (root/'tools/run_vast.sh').write_text('#!/bin/bash\n')
+            output='ECG_RUN_DIR=/workspace/ecg_checkpoints/active/candidate_finalization/20261201T000000Z\n'
+            with patch.object(start_vast,'ROOT',root),patch('sys.argv',['start','--port','2222','--study','finalize',
+                 '--remote-data-dir','/workspace/ecg_data/existing']), \
+                 patch.object(start_vast.subprocess,'check_output',return_value='a'*40), \
+                 patch.object(start_vast.subprocess,'run',return_value=subprocess.CompletedProcess([],0,output,'')):
+                start_vast.main()
+            receipt=json.loads((root/'outputs/_transfer/vast_last_run.json').read_text())
+            self.assertEqual((receipt['study'],receipt['validation_fold']),('finalize',8))
+
     def test_selection_dispatch_uses_fold7_selection_receipt(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'tools').mkdir()

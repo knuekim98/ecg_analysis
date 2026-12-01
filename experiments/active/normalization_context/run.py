@@ -41,10 +41,10 @@ class CorrectedShiftedValidation(ShiftedValidation):
         return {**row, 'beats': torch.from_numpy(beats), 'timing': torch.from_numpy(timing)}
 
 
-def fit(name, args):
+def fit(name, args, seed=42):
     configure_precision()
     loaders, classes, manifest = build_dataloaders(args.data_dir, args.cache_dir, batch_size=128,
-        seed=42, num_workers=args.num_workers, paired_train=True, validation_fold=8)
+        seed=seed, num_workers=args.num_workers, paired_train=True, validation_fold=8)
     if name == 'detrend':
         for loader in loaders.values():
             loader.dataset.raw_transform = InputTransform(name)
@@ -73,10 +73,10 @@ def fit(name, args):
     elapsed = time.perf_counter()-started
     model.load_state_dict(best_state)
     model.eval()
-    info = dict(protocol=PROTOCOL, family='normalization_context', model_name=name, seed=42,
+    info = dict(protocol=PROTOCOL, family='normalization_context', model_name=name, seed=seed,
                 classes=classes, validation_split='fold8', normalization=loaders['train'].dataset.normalization,
                 qrs_manifest=manifest, qrs_cache_sha256=hashlib.sha256((args.cache_dir/PEAK_FILE).read_bytes()).hexdigest(),
-                training=TRAINING, initial_state_sha256=initial, parameters=sum(p.numel() for p in model.parameters()),
+                training=dict(TRAINING, seed=seed), initial_state_sha256=initial, parameters=sum(p.numel() for p in model.parameters()),
                 best_epoch=best_epoch, training_seconds=elapsed, history=history)
     path = args.output_dir/(name+'.pt')
     torch.save(dict(model=best_state, **info), path)

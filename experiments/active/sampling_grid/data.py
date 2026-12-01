@@ -19,6 +19,8 @@ class GridDataset(BeatDataset):
         if self.signals is None:self.signals=np.load(self.signal_path,mmap_mode='r')
         ecg_id=int(self.frame.index[index]);record=self.records[str(ecg_id)]
         raw=self.signals[self.signal_indices[index]];scale=self.normalization['scale_mv']
+        if self.raw_transform is not None:
+            raw=self.raw_transform(raw,ecg_id)
         token=extract_windows(raw,record['qrs500'],scale);centres,timing=token['centres100'],token['timing']
         if matched:
             keep=(centres>=BEFORE+4)&(centres+AFTER+4<=1000);centres,timing=centres[keep],timing[keep]

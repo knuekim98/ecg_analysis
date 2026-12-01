@@ -1,5 +1,7 @@
 # 독립 방향 평가와 다음 단계
 
+현재 실행: [조합 전 후보 확정](../experiments/active/candidate_finalization/README.md). 신규21개 학습 궤적으로 정밀도·seed·클래스별 손실을 점검하고 정확한 recipe와 후보 역할을 고정한다. BiGRU는 dropout .2/.4만 비교하고 다른 모델·전처리와 결합하지 않는다. 아래의 직전 단계 후속안은 이번 후보 확정 설계로 구체화했다.
+
 2026-12-01 갱신. 원 **100 Hz / 0.8초 beat class-attention + two-view JS1**을 공통 기준으로 유지한다. Residual, EMA, 3-crop, 새 loss 등을 자동으로 누적하지 않는다. 기존 후보의 작은 신호와 손실은 [CANDIDATES](CANDIDATES.md)에서 구분한다. 실험별 README에 가설·대조·primary를 먼저 고정하고 RESULTS에 판단을 기록한다. 별도 자율 연구 일지는 추가하지 않는다.
 
 ## 완료한 독립 탐색

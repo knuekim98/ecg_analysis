@@ -1,5 +1,9 @@
 # 5-superclass 성능 향상을 위한 연구 구상
 
+## 현재 과제: 조합 전 후보 확정
+
+2026-12-01 후속 요청으로 [후보 확정 설계](../experiments/active/candidate_finalization/README.md)를 실행한다. CNN–BiGRU와 선형 추세 제거를 포함해 후보별 근거·설정·class tradeoff를 점검하고, 다음 결합 단계에 사용할 주 후보/보조/제외를 결정한다. 원 A/EMA와 GELU residual의 정밀도 통일, 추세 제거·두 증강·250 Hz의 추가seed, BiGRU head dropout 한 가지 대조로 신규21회 학습을 계획했다. 구체적인 선택 규칙은 학습 전에 고정했다. 새 앙상블·후보 조합·fold9/10은 수행하지 않는다. 아래는 직전 독립 방향 탐색의 완료 기록이다.
+
 2026-12-01 갱신. **17:45 KST에 시작한 독립 방향성 연구의 핵심 범위를 마감(2026-12-02 00:00 KST) 전에 완료했다.** 기존 A 내부 개선뿐 아니라 전체 ECG 기반 CNN–BiGRU와 시간–주파수 2D CNN으로 범위를 넓혀 원격 학습18회·결과 회수·validation 분석·CPU 재추론 검증을 마쳤다. 새 앙상블·stacking·후보 조합과 fold9/10 평가는 수행하지 않았다. Residual/EMA/3-crop 등의 결과는 미래 후보로 보존한다. 결과와 후속 우선순위는 [NEXT_STUDY](NEXT_STUDY.md), 근거별 후보는 [CANDIDATES](CANDIDATES.md), 최종 평가 경계는 [EVALUATION_PROTOCOL](EVALUATION_PROTOCOL.md)을 따른다.
 
 ## 이번 독립 탐색의 범위와 완료 기준

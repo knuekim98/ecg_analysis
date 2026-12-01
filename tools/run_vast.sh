@@ -31,6 +31,7 @@ case "${2:-pretrain}" in
     global) study=global_architectures ;;
     norm) study=normalization_context ;;
     recurrent) study=recurrent_replication ;;
+    finalize) study=candidate_finalization ;;
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;
     wander) study=baseline_wander ;;

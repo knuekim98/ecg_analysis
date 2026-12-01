@@ -16,12 +16,12 @@ def block(conv, inputs, outputs, kernel, stride):
 
 
 class GlobalCNN(nn.Module):
-    def __init__(self, recurrent=False):
+    def __init__(self, recurrent=False, dropout=.2):
         super().__init__()
         self.stem = nn.Sequential(block(nn.Conv1d, 12, 32, 7, 2),
                                   block(nn.Conv1d, 32, 64, 5, 2),
                                   block(nn.Conv1d, 64, 128, 5, 2))
-        self.head = nn.Sequential(nn.Linear(256, 128), nn.GELU(), nn.Dropout(.2), nn.Linear(128, 5))
+        self.head = nn.Sequential(nn.Linear(256, 128), nn.GELU(), nn.Dropout(dropout), nn.Linear(128, 5))
         self.recurrent = recurrent
         # Identical stem/head initial tensors and following RNG across the two arms.
         with torch.random.fork_rng(devices=[]):
@@ -68,15 +68,19 @@ class STFTCNN(nn.Module):
         return self.head(pooled.flatten(1))
 
 
-def make_model(name):
+def make_model(name, dropout=.2):
+    if dropout not in (.2, .4) or (dropout != .2 and name != 'bigru'):
+        raise ValueError('Only the fixed BiGRU head-dropout comparison is registered')
     if name in ('cnn', 'bigru'):
-        return GlobalCNN(name == 'bigru')
+        return GlobalCNN(name == 'bigru', dropout)
     if name in ('stft-power', 'stft-complex'):
         return STFTCNN(name.removeprefix('stft-'))
     raise ValueError(name)
 
 
-def arm_name(name, lr, seed=42):
+def arm_name(name, lr, seed=42, dropout=.2):
     if name not in MODELS or lr not in LEARNING_RATES or seed not in (42, 43, 44):
         raise ValueError('Unregistered architecture or learning rate')
-    return f'global_{name}_lr{lr:g}_seed{seed}'
+    if dropout not in (.2, .4) or (dropout != .2 and name != 'bigru'):
+        raise ValueError('Unregistered dropout comparison')
+    return f'global_{name}_lr{lr:g}_seed{seed}' + ('_dropout0.4' if dropout == .4 else '')
