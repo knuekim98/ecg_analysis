@@ -1,0 +1,48 @@
+{
+  "protocol": "posthoc_external_amplitude_audit_v1",
+  "split": "fold8",
+  "train_quartiles_mv": [
+    0.14456134590308367,
+    0.21510456244996085
+  ],
+  "training_records": 14955,
+  "validation_records": 2129,
+  "patient_count": 1854,
+  "sources": {
+    "external": {
+      "path": "checkpoints\\active\\external_pretraining\\20261201T064214Z\\pretrained_validation_predictions.csv",
+      "sha256": "35abd82fe8fa6e2b5e62e423275b6e6e943a10bc58b89790180e95aad8d72953"
+    },
+    "beat": {
+      "path": "checkpoints\\active\\pooling_shrinkage\\20261201T062423Z\\pool_beat-pool-control_qrs-v1_seed42_validation\\validation_predictions.csv",
+      "sha256": "87a65654c1226bcf64bb69e58cb4e20e4c40061219e9954b5511146c23a0d80d"
+    }
+  },
+  "probe_run_sha256": "b0b06bcabc6239e82764f54d5cb6c5cdc92b7eac671851284b7550c33b874ec5",
+  "scaling_check_records": [
+    12,
+    43,
+    53,
+    71,
+    74,
+    92,
+    98,
+    108,
+    113,
+    131,
+    138,
+    194,
+    199,
+    200,
+    207,
+    246
+  ],
+  "scale_factors": [
+    0.5,
+    2.0
+  ],
+  "max_preprocessed_scaling_error": 0.0,
+  "new_model_fit": false,
+  "ensemble": false,
+  "interpretation": "Posthoc descriptive strata, not a causal test or subgroup-matched populations."
+}

@@ -11,6 +11,8 @@
 
 Pretrained의 class별 AUROC는 CD .916161/HYP .837984/MI .922487/NORM .940006/STTC .922749. Random 대비 다섯class 차이의 탐색용 환자구간은 모두 양수다. HYP는 여전히 가장 낮고 STTC 비동반 HYP AUROC도 .791228이다. 현 A control의 같은fold AUROC .943000/AP .854637보다 낮다. 이 차이는 입력 길이·전처리·모델규모·외부표현·학습방법이 함께 달라 pretraining 자체의 손실이나 성능 상한으로 해석하지 않는다.
 
+[사후 전압·오류 분석](ERRORS.md)에서도 외부 HYP 약점은 세 전압strata 모두에 남았다. Global z-score의 절대전압 불변성을 확인했지만, 이를 손실의 인과적 설명으로 확정하지 않는다.
+
 ## 해석과 검증
 
 Random frozen 대조는 사전학습된 표현의 기초 효과를 보여 주며 동일 ViT의 end-to-end supervised 학습 대조는 아니다. 큰 양의 차이를 얻었다고 A와 조합하거나 distillation을 시작하지 않는다. 선형 probe에서 남은 약점을 마지막 block의 제한적 적응으로 줄일 수 있는지 먼저 확인한다. 모든 외부모델/정규화/LR grid로 확대하지 않는다.
