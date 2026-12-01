@@ -4,10 +4,13 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 import numpy as np
 import pandas as pd
 import torch
+import scipy
+import sklearn
 from sklearn.model_selection import GroupKFold
 from tqdm.auto import tqdm
 from ecg.beat.cache import ROOT,CLASSES
@@ -127,6 +130,8 @@ def main():
     np.savez_compressed(out/'oof_predictions.npz',ecg_id=frame.index.to_numpy(),patient_id=frame.patient_id.to_numpy(),
                         fold=frame.strat_fold.to_numpy(),y=y,**{'base_'+a:p for a,p in probs.items()},**predictions)
     result=dict(protocol='oof_ensemble_decision_v1',training_source=study['git_commit'],evidence_bundle=folder.relative_to(ROOT).as_posix(),
+                analysis_source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                analysis_environment=dict(python=sys.version.split()[0],torch=str(torch.__version__),numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__),
                 families=families,selection=study['selection'],default=selected,best_oof=best,candidates=frozen,
                 oof_records=len(y),oof_patients=int(frame.patient_id.nunique()),oof_folds=list(range(1,9)),
                 inference='combine_families_within_each_seed_then_probability_average_seeds',

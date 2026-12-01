@@ -9,6 +9,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 import numpy as np
 import pandas as pd
 import torch
+import scipy
+import sklearn
 from torch.utils.data import DataLoader
 from tqdm.auto import tqdm
 from ecg.beat.cache import ROOT,CLASSES
@@ -121,6 +123,8 @@ def main():
     reference=fit(ema_p[:,None,:],y,'probability');reference['thresholds']=thresholds(y,ema_p)
     base_reference=fit(base_p[:,None,:],y,'probability');base_reference['thresholds']=thresholds(y,base_p)
     final=dict(protocol='final_ensemble_recipe_v1',selected=selected,recipe=recipe,combiner=final_combiner,
+               confirmation_source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+               confirmation_environment=dict(python=sys.version.split()[0],torch=str(torch.__version__),numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__),
                ema_reference=reference,base_reference=base_reference,selection=decision['selection'],classes=CLASSES,
                evidence_bundle=decision['evidence_bundle'],decision_sha256=hashlib.sha256((HERE/'OOF_DECISION.json').read_bytes()).hexdigest(),
                final_train_folds=list(range(1,10)),seeds=seeds,meta_fit='out_of_fold_base_predictions_1_to_9',

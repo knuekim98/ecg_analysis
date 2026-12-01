@@ -36,12 +36,15 @@ class Cohort:
         self.indices=self.metadata.index.get_indexer(self.frame.index)
         if (self.indices<0).any():raise ValueError('Cache records missing')
         self.qrs_sha256=hashlib.sha256((cache_dir/PEAK_FILE).read_bytes()).hexdigest()
+        self.train_scales={}
 
     def prepare(self,arm,train_folds,evaluation_folds,seed,workers,normalization=None):
         train,evaluation=split_masks(self.frame,train_folds,evaluation_folds)
         fit_split='ensemble_train_folds_'+','.join(map(str,sorted(train_folds)))
         if normalization is None:
-            normalization=fit_train_rms(self.signals,self.indices[train],fit_split)
+            if fit_split not in self.train_scales:
+                self.train_scales[fit_split]=fit_train_rms(self.signals,self.indices[train],fit_split)
+            normalization=self.train_scales[fit_split]
         elif normalization['fit_split']!=fit_split or normalization['method']!='train_rms_v1':
             raise ValueError('Wrong training normalization population')
         loaders={}
