@@ -73,6 +73,7 @@ def fit(arm,seed,train_folds,evaluation_folds,epochs,base_epochs,cohort,folder,w
                'ema_decay':None if name=='base' else state['ema_decay'],'shared_training_with':arm}
         path=folder/(name+'.pt');torch.save(saved,path)
         entry=dict(arm=name,seed=seed,checkpoint=str(path),checkpoint_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                   initial_state_sha256=initial,
                    train_folds=train_folds,evaluation_folds=evaluation_folds,epochs=saved['epochs'],training_seconds=seconds)
         if len(frame):
             evaluated=make_model(name).to(device);evaluated.load_state_dict(weights);evaluated.eval()

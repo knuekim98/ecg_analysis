@@ -75,7 +75,7 @@ def main():
         p,seconds=base_predict(model,arm,loaders['evaluation'],frame,y,torch.device('cpu'),f'{arm} clean seed{seed}')
         saved=read_prediction(path.with_name(arm+'_predictions.csv'),frame,y)
         np.testing.assert_allclose(p,saved,rtol=0,atol=2e-5);arrays[arm,seed,'clean']=saved
-        audits.append(dict(arm=arm,seed=seed,sha256=e['checkpoint_sha256'],max_probability_error=float(np.abs(p-saved).max()),cpu_seconds=seconds,gpu_seconds=e['prediction_seconds']))
+        audits.append(dict(arm=arm,seed=seed,sha256=e['checkpoint_sha256'],initial_sha256=state['initial_state_sha256'],max_probability_error=float(np.abs(p-saved).max()),cpu_seconds=seconds,gpu_seconds=e['prediction_seconds']))
         for condition in CONDITIONS[1:]:
             if condition=='cpu_clean':arrays[arm,seed,condition]=p;continue
             if condition.startswith('offset'):
@@ -90,6 +90,8 @@ def main():
             loader=DataLoader(ds,batch_size=128,num_workers=0,collate_fn=None if arm=='bigru' else collate_records)
             arrays[arm,seed,condition],_=base_predict(model,arm,loader,frame,y,torch.device('cpu'),f'{arm} {condition}')
         del model,loaders
+    if not pd.DataFrame(audits).groupby('arm').initial_sha256.nunique().eq(len(seeds)).all():
+        raise ValueError('Confirmation seeds must have distinct initializations')
     rows=[];seedrows=[];predictions={};conditionrows=[]
     for candidate in decision['candidates']:
         name=candidate['name'];recipe=candidate['recipe'];combiner=candidate['combiner']

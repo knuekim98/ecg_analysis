@@ -88,10 +88,12 @@ def main():
         p,_=base_predict(model,arm,loaders['evaluation'],frame,y,torch.device('cpu'),f'OOF{fold} {arm}')
         saved=read_prediction(path.with_name(arm+'_predictions.csv'),frame,y)
         np.testing.assert_allclose(p,saved,rtol=0,atol=2e-5)
-        audits.append(dict(arm=arm,fold=fold,max_probability_error=float(np.abs(p-saved).max()),sha256=e['checkpoint_sha256']))
+        audits.append(dict(arm=arm,fold=fold,max_probability_error=float(np.abs(p-saved).max()),sha256=e['checkpoint_sha256'],initial_sha256=s['initial_state_sha256']))
         arrays[arm,fold]=saved
         if arm=='ema':frames.append(frame)
         del model,loaders
+    if not pd.DataFrame(audits).groupby('arm').initial_sha256.nunique().eq(1).all():
+        raise ValueError('Same seed must use the same initialization across OOF folds')
     frame=pd.concat(frames).sort_index();truth=cohort.y[cohort.frame.index.get_indexer(frame.index)]
     if not frame.index.is_unique or set(frame.strat_fold)!=set(range(1,9)):raise ValueError('Bad OOF union')
     probs={a:np.concatenate([arrays[a,f] for f in range(1,9)]) for a in families+['base']}
