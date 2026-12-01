@@ -53,6 +53,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         from experiments.active.input_resolution.data import build_resolution_loaders
     elif study == 'ssl':
         from experiments.active.latent_pretraining.model import LatentModel as Model, MODEL_NAMES, KEYS as keys
+    elif study == 'mix':
+        from experiments.active.representation_mixup.model import MixupModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'confidence':
         from experiments.active.annotation_weighting.model import ConfidenceModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'curve':
@@ -78,8 +80,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
@@ -108,7 +110,10 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
             if study=='curve':
                 loaders,classes,manifest=build_scaling_loaders(data,cache,batch_size=128,validation_fold=8,fraction=FRACTIONS[name])
                 assert loaders['train'].dataset.scaling==run['data_scaling']
-                assert loaders['train'].dataset.normalization==run['normalization']
+                from experiments.active.data_scaling.data import verify_refitted_scale
+                scale_error=verify_refitted_scale(loaders['train'].dataset.normalization,run['normalization'])
+                # After the independent fit check, replay the exact saved scale.
+                for loader in loaders.values():loader.dataset.normalization=run['normalization']
             elif study=='hz':
                 loaders, classes, manifest = build_resolution_loaders(data,cache,batch_size=128,
                     normalization=run['normalization'],arm=run['resolution']['arm'])
@@ -129,6 +134,7 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         assert actual_ids==list(ids) and np.array_equal(y,actual_y) and np.array_equal(n,frames[key].n_beats)
         error = float(np.abs(p-frames[key][['p_'+c for c in CLASSES]].to_numpy()).max())
         record=dict(model=key, checkpoint_sha256=sha, max_probability_error=error)
+        if study=='curve':record['refitted_scale_absolute_error']=scale_error
         if bridge is None:
             assert error < 2e-5, error
         else:

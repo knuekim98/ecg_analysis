@@ -93,6 +93,9 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
     if family == 'experts':
         from experiments.active.morphology_experts.model import configure_precision
         configure_precision()
+    if family == 'mix':
+        from experiments.active.representation_mixup.model import configure_precision
+        configure_precision()
     if family == 'confidence':
         from experiments.active.annotation_weighting.model import configure_precision
         configure_precision()
@@ -108,10 +111,10 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
     if family == 'asl':
         from experiments.active.asymmetric_loss.model import configure_precision
         configure_precision()
-    if family in ('rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts'):
+    if family in ('rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix'):
         from ecg.beat.summarize_study import validate_run
         validate_run(state, state['model_name'], family, state['seed'])
-        field = {'rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts'}[family]
+        field = {'rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup'}[family]
         extra['validation_fold'] = state[field]['validation_fold']
     loaders, classes, manifest = (loader_builder or build_dataloaders)(args.data_dir, args.cache_dir, batch_size=64,
         local_cache_dir=args.local_cache_dir, seed=state["seed"], normalization=state["normalization"], **extra)

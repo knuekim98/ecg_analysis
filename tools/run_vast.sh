@@ -33,6 +33,7 @@ case "${2:-pretrain}" in
     curve) study=data_scaling ;;
     confidence) study=annotation_weighting ;;
     experts) study=morphology_experts ;;
+    mix) study=representation_mixup ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

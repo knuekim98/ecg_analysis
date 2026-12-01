@@ -14,7 +14,7 @@ from ecg.beat import train,run_study
 from ecg.beat.cache import CLASSES,PEAK_FILE
 from ecg.beat.preprocessing import BeatDataset,collate_records
 from ecg.beat.summarize_study import validate_run
-from experiments.active.data_scaling.data import cohort,build_scaling_loaders,validate_cohort
+from experiments.active.data_scaling.data import cohort,build_scaling_loaders,validate_cohort,verify_refitted_scale
 from experiments.active.data_scaling.model import MODEL_NAMES,WEIGHTS,ScalingModel,FRACTIONS
 
 
@@ -26,6 +26,13 @@ def fixture():
 class ScalingChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):torch.set_num_threads(4)
+
+    def test_scale_audit_accepts_only_roundoff_not_different_fit(self):
+        saved=dict(method='train_rms_v1',fit_split='subset_25',scale_mv=.23)
+        actual={**saved,'scale_mv':np.nextafter(.23,1.)}
+        self.assertLess(verify_refitted_scale(actual,saved),1e-15)
+        with self.assertRaises(ValueError):verify_refitted_scale({**saved,'scale_mv':.2300001},saved)
+        with self.assertRaises(ValueError):verify_refitted_scale({**saved,'fit_split':'subset_50'},saved)
 
     def test_nested_whole_patients_and_unchanged_rng(self):
         frame,labels=fixture();patients=[]

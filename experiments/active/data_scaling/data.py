@@ -65,6 +65,15 @@ def validate_cohort(run,frame,labels):
     if run['data_scaling']!=expected:raise ValueError('Training cohort or update budget differs')
 
 
+def verify_refitted_scale(actual, saved):
+    """Permit floating reduction roundoff across NumPy versions, not a different fit."""
+    if ({k:v for k,v in actual.items() if k!='scale_mv'} !=
+            {k:v for k,v in saved.items() if k!='scale_mv'} or
+            not np.isclose(actual['scale_mv'],saved['scale_mv'],atol=0,rtol=1e-12)):
+        raise ValueError('Recomputed training subset RMS differs from checkpoint')
+    return abs(actual['scale_mv']-saved['scale_mv'])
+
+
 if __name__=='__main__':
     _,frame,labels=read_metadata(ROOT/'data/ptb-xl/1.0.3')
     train=frame.strat_fold.lt(8).to_numpy();rows=[];settings=[]

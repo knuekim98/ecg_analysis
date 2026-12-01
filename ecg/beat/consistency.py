@@ -35,8 +35,11 @@ def paired_loss(model, batch, criterion, weight, ranking_weight=None, components
         second_batch['sample_mask'] = batch['sample_mask2']
     second = model(second_batch)
     extra_weights=(batch['supervised_weights'],) if 'supervised_weights' in batch else ()
-    bce = (criterion(first, batch["labels"],*extra_weights) + criterion(second, batch["labels"],*extra_weights)) / 2
-    if components is not None and getattr(criterion,'loss_kind',None) in ('asl','confidence'):
+    if hasattr(criterion, 'paired_supervised'):
+        bce = criterion.paired_supervised(first, second, batch['labels'])
+    else:
+        bce = (criterion(first, batch["labels"],*extra_weights) + criterion(second, batch["labels"],*extra_weights)) / 2
+    if components is not None and getattr(criterion,'loss_kind',None) in ('asl','confidence','mixup'):
         components['plain_bce']=(F.binary_cross_entropy_with_logits(first.detach(),batch['labels'])
                                 +F.binary_cross_entropy_with_logits(second.detach(),batch['labels']))/2
     js = bernoulli_js(first, second)
