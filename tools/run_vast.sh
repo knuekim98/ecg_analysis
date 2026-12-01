@@ -18,6 +18,7 @@ case "${2:-pretrain}" in
     ema-followup) study=weight_averaging; run_script=followup.py ;;
     balance) study=class_balance ;;
     head) study=nonlinear_readout ;;
+    context) study=extended_context ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

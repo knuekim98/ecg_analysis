@@ -1,0 +1,19 @@
+# 최종 비교와 평가 순서
+
+2026-12-01 검토. 이번 자율 연구에서는 fold 10을 사용하지 않는다.
+
+## 문헌과 같은 비교의 기준
+
+2021 **Deep Learning for ECG Analysis: Benchmarks and Insights from PTB-XL**의 [공식 구현](https://github.com/helme/ecg_ptbxl_benchmarking)은 folds 1–8 학습, 9 validation, 10 test를 사용하며 test 점수로 튜닝하지 않도록 명시한다. [PTB-XL 1.0.3 공식 설명](https://physionet.org/content/ptb-xl/1.0.3/)도 환자별 10개 stratified fold를 제공하되 같은 8/1/1 사용을 권장한다. **10개 fold의 존재와 실제 10회 순환 CV 결과는 구별한다.**
+
+논문의 버전별 table/학습 반복/CI 산출법은 최종 문헌 비교 때 원문과 대응해야 한다. 여러 논문의 숫자를 dataset version, label aggregation, split, pretraining, 입력 sampling rate, 평가 정의 확인 없이 순위로 합치지 않는다. 본 연구는 CD/HYP/MI/NORM/STTC 5-superclass multi-label이며 23/44/71-label 과제나 single-label accuracy와 구별한다.
+
+## 제안 절차
+
+1. Folds 1–7/8에서 남은 가설과 소수 조합을 개발한다. 이미 반복 사용한 내부 fold이므로 여기의 bootstrap 구간은 누적 선택 편향을 해결하지 않는다. AP/각 class/robustness/비용을 함께 기록한다.
+2. 새로운 입력 정보가 있는 대조와 EMA/residual 등 유망 요소의 작은 factorial을 우선한다. 한 번의 작은 양의 점수로 확정 우위라 하지 않되, CI가 0을 포함한다고 후보를 모두 폐기하지 않는다.
+3. 최종 2–3개 recipe와 기준 모델을 선정해 seed를 고정하고 반복 확인한다. 비교 대상·primary·모델 선택·threshold 결정 규칙을 test 이전에 문서로 고정한다.
+4. 설정을 고정한 folds 1–8 재학습, fold 9 checkpoint 선택·threshold 결정, fold 10 최종 평가를 우선한다. Primary macro-AUROC, macro-AP, 클래스별 결과와 validation에서 정한 threshold의 F1을 보고한다. 문헌의 test-tuned Fmax를 별도로 계산할 경우 이름과 성격을 명시하고 고정 threshold F1과 구별한다.
+5. 10-fold CV는 추가 비용이 크고 현재 개발 과정에서 다른 fold도 학습/선택에 쓰였으므로 새 독립 test의 대체물이 아니다. 필요하면 **recipe를 완전히 고정한 뒤**, 환자 fold별 train/validation/test 역할과 train-only 전처리를 회전하는 별도 평가로 수행한다. 각 test fold의 예측을 고정해 out-of-fold 결과와 fold 변동을 보고하고, 동일 split 재현과 CV 결과를 따로 표기한다. CV 결과를 보고 다시 튜닝하면 외부/중첩 평가 없이는 선택 편향을 제거할 수 없다.
+
+현재 우선 권고는 공식 고정 split 최종 비교 + 소수 seed 재현이다. CV는 연구 질문과 남은 예산에 맞춰 보조 평가로 결정한다. 기존 사용자 지시에 따라 xresnet 대조군을 지금 새로 학습하지 않는다. 최종 문헌 비교는 공개 수치의 조건과 차이를 명시하고, 여건이 되면 공개 동일-cohort 예측을 활용한다.

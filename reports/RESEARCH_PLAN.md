@@ -2,6 +2,8 @@
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
+현재 후속: 약 2시간 자율 연구를 시작했다(2026-12-01 10:34 KST). [후보 분류](CANDIDATES.md)는 통계적 확정 여부와 조합 후보 지위를 구별한다. 우선 [확장 문맥](../experiments/active/extended_context/README.md)의 anchor/padded/real 세 조건을 검증하며, 이어 residual × EMA .99 상호작용을 우선 고려한다. Test/CV 절차는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.
+
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 
 최신 실행 후 결정: **원 head / affine residual / GELU residual**의 fold-8 seed-42 대조를 완료했다. [결과](../experiments/active/nonlinear_readout/RESULTS.md)에서 primary GELU−control AUROC +0.000492 [−0.000244,+0.001320], GELU−affine +0.000284 [−0.000242,+0.000889]로 사전 기준에 미달했다. 두 residual의 AP 개선 신호는 보존하지만 primary를 바꾸거나 width/activation grid로 확대하지 않는다. 같은 초기 출력·base state·후보 파라미터 수를 맞췄고 실제 학습도 모두 best 18/종료 23 epoch였다. 다음 우선순위는 기존 후보의 **1.2초 zero-padded control 대 실제 확장 문맥**이다. 같은 R 위치·encoder 크기·token ID를 유지하며 바깥 앞/뒤 200 ms의 추가 정보만 비교하도록 설계한다. [입력 감사](../experiments/reference/context_windows/FINDINGS.md)에서 일부 P/T 누락은 있었지만 오류와의 단순 관계는 없었으므로 성공을 가정하지 않는다. 이번에는 readout만 3회 실행했고 문맥 대조는 아직 미구현·미실행이다. EMA .99는 향후 조합 후보로 보존한다.

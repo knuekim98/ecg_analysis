@@ -30,7 +30,10 @@ def bernoulli_js(first, second):
 def paired_loss(model, batch, criterion, weight, ranking_weight=None, components=None):
     # Identical sequential forwards / two BatchNorm updates in BOTH arms, even when weight=0.
     first = model(batch)
-    second = model({**batch, "beats": batch["beats2"]})
+    second_batch = {**batch, "beats": batch["beats2"]}
+    if 'sample_mask2' in batch:
+        second_batch['sample_mask'] = batch['sample_mask2']
+    second = model(second_batch)
     bce = (criterion(first, batch["labels"]) + criterion(second, batch["labels"])) / 2
     js = bernoulli_js(first, second)
     loss = bce + weight * js

@@ -63,7 +63,7 @@ def predict(model, loader, device, description):
 
 
 def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-jitter") + ATTENTION_NAMES,
-         family="a", loader_builder=None):
+         family="a", loader_builder=None, shifted_dataset_class=ShiftedValidation):
     parser = argparse.ArgumentParser(description=__doc__)
     default_name = "beat-mean" if family == "a" else supported_names[0]
     parser.add_argument("--checkpoint", type=Path, default=checkpoint_dir(family) /
@@ -81,10 +81,10 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
     if hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest() != state["qrs_cache_sha256"]:
         raise ValueError("Use the training QRS cache")
     extra = {'feature_settings':state['quantitative'], 'validation_fold':state['quantitative']['validation_fold']} if family=='quant' else {}
-    if family in ('rank','ema','balance','head'):
+    if family in ('rank','ema','balance','head','context'):
         from ecg.beat.summarize_study import validate_run
         validate_run(state, state['model_name'], family, state['seed'])
-        field = {'rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout'}[family]
+        field = {'rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context'}[family]
         extra['validation_fold'] = state[field]['validation_fold']
     loaders, classes, manifest = (loader_builder or build_dataloaders)(args.data_dir, args.cache_dir, batch_size=64,
         local_cache_dir=args.local_cache_dir, seed=state["seed"], normalization=state["normalization"], **extra)
@@ -114,7 +114,7 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
              **score_predictions(labels, original)}]
     same_counts, class_rows = None, []
     for offset in (0, -4, -2, 2, 4):
-        loader = DataLoader(ShiftedValidation(base, offset), batch_size=64, collate_fn=loaders['val'].collate_fn)
+        loader = DataLoader(shifted_dataset_class(base, offset), batch_size=64, collate_fn=loaders['val'].collate_fn)
         p, y, condition_ids, counts = predict(model, loader, device, f"Offset {offset * 10:+d} ms")
         if condition_ids != ids or not np.array_equal(y, labels):
             raise ValueError("Perturbation changed validation records/labels")

@@ -37,6 +37,9 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         keys = ('control', 'bounded')
     elif study == 'head':
         from experiments.active.nonlinear_readout.model import ReadoutModel as Model, MODEL_NAMES, KEYS as keys
+    elif study == 'context':
+        from experiments.active.extended_context.model import ContextModel as Model, MODEL_NAMES, KEYS as keys
+        from experiments.active.extended_context.data import build_context_loaders
     elif study == 'ema':
         from experiments.active.weight_averaging.model import AverageModel as Model, MODEL_NAMES
         keys = ('control', 'ema')
@@ -51,8 +54,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout'}[study]
+    if study in ('quant','rank','ema','balance','head','context'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
@@ -76,6 +79,9 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
             if study=='quant':
                 loaders, classes, manifest = build_feature_loaders(data, cache, batch_size=128,
                     normalization=run['normalization'], feature_settings=run['quantitative'], validation_fold=fold)
+            elif study=='context':
+                loaders, classes, manifest = build_context_loaders(data, cache, batch_size=128,
+                    normalization=run['normalization'], validation_fold=fold)
             else:
                 loaders, classes, manifest = build_dataloaders(data, cache, batch_size=128,
                     normalization=run['normalization'], validation_fold=fold)
@@ -105,6 +111,7 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     contrasts = [(k,'control') for k in keys[1:]]
     if study=='template': contrasts.append(('median','mean'))
     if study=='head': contrasts.append(('gelu','affine'))
+    if study=='context': contrasts.append(('real','anchor'))
     if decay_study: contrasts.extend([('ema09','ema'),('ema0999','ema')])
     robust=[]
     for candidate,reference in contrasts:
@@ -132,7 +139,7 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--study',choices=('pretrain','template','quant','rank','ema','balance','head'),required=True)
+    parser.add_argument('--study',choices=('pretrain','template','quant','rank','ema','balance','head','context'),required=True)
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
     parser.add_argument('--seed',type=int,default=42)
     parser.add_argument('--output-dir',type=Path)

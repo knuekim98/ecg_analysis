@@ -6,7 +6,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from .cache import CLASSES, PEAK_FILE, ROOT, load_peak_cache, read_metadata
-from .tokenization import WINDOW, extract_windows, jitter_windows, uniform_control
+from .tokenization import extract_windows, jitter_windows, uniform_control
 
 from ecg.baseline.cache_utils import load_signal_cache
 from ecg.baseline.normalization import fit_train_rms, normalize_signal
@@ -77,7 +77,7 @@ class BeatDataset(Dataset):
 def collate_records(records):
     batch_size = len(records)
     maximum = max(1, max(len(row["beats"]) for row in records))
-    beats = torch.zeros(batch_size, maximum, 12, WINDOW)
+    beats = torch.zeros(batch_size, maximum, 12, records[0]['beats'].shape[-1])
     timing = torch.zeros(batch_size, maximum, 5)
     mask = torch.zeros(batch_size, maximum, dtype=torch.bool)
     for i, row in enumerate(records):

@@ -1,5 +1,7 @@
 # 연구 결과와 보고서 구성
 
+현재 후속: 사용자 요청에 따라 [근거별 조합 후보](CANDIDATES.md)와 [최종 평가 절차](EVALUATION_PROTOCOL.md)를 분리했다. Residual/EMA .99는 유망 후보로 보존한다. [확장 문맥 대조](../experiments/active/extended_context/README.md)를 구현해 자율 연구를 진행한다. 아래 완료 결과와 사전 primary 판정은 보존한다.
+
 2026-12-01 갱신. [기존 / affine / GELU readout 대조](../experiments/active/nonlinear_readout/RESULTS.md)를 완료했다. 내부 fold-8 seed-42 AUROC는 0.943004/0.943212/0.943496, AP는 0.854634/0.857617/0.856589였다. AP 개선 신호는 있지만 primary AUROC 및 GELU−affine 구간에 0이 포함돼 기존 JS/head를 유지한다. 다음 우선순위는 같은 1.2초 padded control 대 실제 확장 문맥의 추가 정보 대조다. EMA 0.99는 추후 조합 후보로 보존한다. 이번에는 EMA 조합·추가 seed·fold 9/10을 실행하지 않았다.
 
 ## 현재 근거가 있는 결론
