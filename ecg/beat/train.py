@@ -91,8 +91,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--seed", type=int, default=42)
     if family in ("pretrain","ssl"):
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
-    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth", "hz", "asl", "ssl", "noise", "sam", "curve", "confidence", "experts", "mix"):
-        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix') else (8,9), default=8)
+    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth", "hz", "asl", "ssl", "noise", "sam", "curve", "confidence", "experts", "mix", "pool"):
+        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool') else (8,9), default=8)
     if family=='ema':
         parser.add_argument('--decay-study',action='store_true',help='Fixed 0.9/0.99/0.999 shadows; internal fold 8 only')
     args = parser.parse_args()
@@ -104,6 +104,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         configure_precision()
     if family == 'mix':
         from experiments.active.representation_mixup.model import configure_precision
+        configure_precision()
+    if family == 'pool':
+        from experiments.active.pooling_shrinkage.model import configure_precision
         configure_precision()
     if family == 'confidence':
         from experiments.active.annotation_weighting.model import configure_precision
@@ -149,7 +152,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl', 'noise','sam','curve','confidence','experts','mix') else {}
+    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl', 'noise','sam','curve','confidence','experts','mix','pool') else {}
     loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired, **data_options)
@@ -358,6 +361,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         assert not torch.backends.cudnn.allow_tf32 and not torch.backends.cuda.matmul.allow_tf32
         settings.update(resolution=resolution_settings(args.model),validation_split='fold8',
                         resolution_cache=loaders['train'].dataset.resolution_cache)
+    if family=='pool':
+        from experiments.active.pooling_shrinkage.model import pooling_settings
+        settings.update(pooling=pooling_settings(args.model),validation_split='fold8')
     if family=='mix':
         from experiments.active.representation_mixup.model import mixup_settings
         settings.update(representation_mixup=mixup_settings(args.model,args.seed),validation_split='fold8')

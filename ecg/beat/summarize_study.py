@@ -110,6 +110,12 @@ def validate_run(run,name,study='consistency',seed=42):
         if (run['resolution']!=resolution_settings(name) or run.get('validation_split')!='fold8'
                 or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'):
             raise ValueError('Wrong resolution protocol or normalization')
+    elif study=='pool':
+        from experiments.active.pooling_shrinkage.model import pooling_settings
+        weight=1.
+        if (run['pooling']!=pooling_settings(name) or run.get('validation_split')!='fold8'
+                or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'):
+            raise ValueError('Wrong pooling shrinkage protocol')
     elif study=='mix':
         from experiments.active.representation_mixup.model import mixup_settings
         weight=1.
@@ -251,6 +257,8 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
         from experiments.active.annotation_weighting.model import MODEL_NAMES as names, KEYS as keys
     elif study=='mix':
         from experiments.active.representation_mixup.model import MODEL_NAMES as names, KEYS as keys
+    elif study=='pool':
+        from experiments.active.pooling_shrinkage.model import MODEL_NAMES as names, KEYS as keys
     elif study=='curve':
         from experiments.active.data_scaling.model import MODEL_NAMES as names, KEYS as keys
     elif study=='sam':
@@ -267,8 +275,8 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
             names,keys=DECAY_MODEL_NAMES,('control','ema','ema09','ema0999')
     stems={key:checkpoint_stem(name,study,seed) for key,name in zip(keys,names)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup','pool':'pooling'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=fold)
     ids=frames['control'].index
@@ -343,7 +351,7 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
         if study in ('pretrain','ssl'):
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
-        if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix'):
+        if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool'):
             rows[-1].update(split=f'fold{fold}',validation_bce=min(h['val_loss'] for h in run['history']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     contrasts=[(key,'control') for key in keys[1:]]

@@ -25,6 +25,8 @@
 | 현재 구현에서 손실 확인 | Binomial anti-alias | Identity보다 AUROC −.001967/worst −.001949, 두 구간 음수. TF32 정밀도 차이를 분리 검증한 뒤에도 방향 유지. Kernel grid 보류 |
 | 현재 구현에서 손실 확인 | ASL γ−4/γ+1/clip.05 | BCE+JS 대비 AUROC −.006740/worst −.005827, 두 구간 음수. HYP/STTC/NORM 손실과1.71배 학습시간. 계수 grid·조합 보류. 모든ASL이 무효라는 뜻은 아님 |
 | 현재 구현에서 손실 확인 | Same-beat VICReg 초기화 | AUROC −.004858/AP −.012080/worst −.004816, 세 구간 음수. 사전학습목적은 감소했지만 총1.87배 비용에서 진단이득 없음. 현재recipe grid 보류 |
+| 현재 구현에서 손실 확인 | 주석 확신도 가중 .5 | 원BCE 대비 AUROC −.002872/AP −.005890/worst −.002587, 구간 음수. Class-mean 대비 primary −.001425는 구간0 포함하나 HYP도 손실. 가중 grid·조합 중단 |
+| 현재 추가 가치 작음 | 원500 Hz의 추가 대역 | 같은250 Hz encoder의 high−low AUROC −.000131/AP −.000362, 구간0 포함. 대역 grid 중단. 두250 Hz 경로와 기존100 Hz의 차이는 전처리·구조가 얽힌 미확인 후속 신호 |
 
 근거: [연구 요약](RESEARCH_SUMMARY.md), [EMA](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md), [residual](../experiments/active/nonlinear_readout/RESULTS.md). 후보 채택을 위해 항상 AUROC 구간 하한 >0만 요구하는 이진 선별은 사용하지 않는다. 확정 주장에는 강한 근거가 필요하지만, 조합 탐색에는 효과 방향·구간·AP·안정성·비용이 합리적인 유망 후보도 포함한다.
 
@@ -34,4 +36,4 @@
 
 조합 단계 전환은 실험 횟수만으로 결정하지 않는다. 주요 미탐색 방향을 충분히 검토했는지, 후보의 효과 방향·재현·비용과 오류의 상보성이 어떤지, 최종 확인 예산이 남아 있는지를 함께 정리한 뒤 결정한다. 모든 후보에 통계적 유의성을 일괄 요구하지 않으며, 명백한 손실과 작지만 유망한 신호의 구분은 유지한다.
 
-확장 문맥, residual×EMA, anti-alias, 고정3-crop, [residual3-seed](../experiments/active/residual_ema/REPRO_RESULTS.md), [encoder 내부 대조](../experiments/active/encoder_depth/RESULTS.md)를 완료했다. 다음은 [선택 fold와 비교 fold를 분리한 checkpoint 기준 대조](NEXT_STUDY.md)다. 단독 개선량을 더해 조합 성능을 예상하지 않는다. Test를 본 뒤 recipe를 바꾸는 과정은 최종 평가로 부르지 않는다.
+기존 구조·EMA·residual·robustness 대조와 새로운 선택 정책·입력·loss·규제 실험의 상태는 [최신 계획](NEXT_STUDY.md)과 실험별 결과를 따른다. [환자 수 곡선](../experiments/active/data_scaling/RESULTS.md)은 더 많은 독립 정보의 가치를 보여 주는 병목 진단이며 배포 후보 모델은 아니다. 단독 개선량을 더해 조합 성능을 예상하지 않는다. Test를 본 뒤 recipe를 바꾸는 과정은 최종 평가로 부르지 않는다.

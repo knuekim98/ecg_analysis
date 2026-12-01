@@ -1,16 +1,12 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md)과 [근거별 후보](CANDIDATES.md)를 따른다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+# 5-superclass 성능 향상을 위한 연구 구상
 
-# 5-superclass 성능 향상을 위한 후보와 실험 순서
+2026-12-01 갱신. **독립 방향 탐색을 계속하며 추가 조합은 보류한다.** 원 class-attention+JS를 공통 기준으로 두고 residual/EMA/3-crop 등의 결과는 미래 후보로 보존한다. 최신 실행 순서는 [NEXT_STUDY](NEXT_STUDY.md), 근거별 후보는 [CANDIDATES](CANDIDATES.md), 최종 평가 경계는 [EVALUATION_PROTOCOL](EVALUATION_PROTOCOL.md)을 따른다. 새 기록은 실험별 README/RESULTS에 남긴다.
 
-추가 독립 후속: [SAM](../experiments/active/sharpness/RESULTS.md)은 작은 양의 성능 신호와 비용을 기록했다. [환자수](../experiments/active/data_scaling/README.md)는같은4,680update의중첩cohort대조다. [주석 감사](../experiments/reference/annotation_audit/RESULTS.md)에서low likelihood와오류의보정연관을확인해,다음은 [bounded annotation weighting](../experiments/active/annotation_weighting/README.md)을class-mean가중대조와비교한다. 사람미검토자료제거·라벨변경·추가조합을하지않는다.
+완료한 후속은 [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md), [ASL](../experiments/active/asymmetric_loss/RESULTS.md), [VICReg](../experiments/active/latent_pretraining/RESULTS.md), [신호 잡음](../experiments/active/signal_noise/RESULTS.md), [SAM](../experiments/active/sharpness/RESULTS.md), [환자 수 곡선](../experiments/active/data_scaling/RESULTS.md), [주석 감사](../experiments/reference/annotation_audit/RESULTS.md)다. ASL/VICReg의 현재 recipe 손실과 noise/SAM의 작은 신호를 구분한다. 50→100% 환자에서 AUROC +.009754의 이득이 남았으므로 독립 정보 활용 가능성도 계속 검토한다.
 
-최신 실험별 후속: [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md)와 [작은 잡음 증강](../experiments/active/signal_noise/RESULTS.md)은 유망 신호로 보존한다. [ASL](../experiments/active/asymmetric_loss/RESULTS.md)·[same-beat VICReg](../experiments/active/latent_pretraining/RESULTS.md)는 현재recipe의 손실로 중단한다. 다음은 [SAM](../experiments/active/sharpness/README.md), 준비 중인 [추가대역](../experiments/active/input_resolution/README.md), 학습데이터양 진단이다. 원class-attention+JS와 BCE 선택을 유지하며 각각 한 변화만 비교하고 실험별 기록을 남긴다.
+[주석 확신도 가중](../experiments/active/annotation_weighting/RESULTS.md)은 원BCE 대비 손실로 정리했고, [추가 대역](../experiments/active/input_resolution/RESULTS.md) 이득은 확인되지 않았다. 현재 [두 형태 판별기](../experiments/active/morphology_experts/README.md), [표현 보간](../experiments/active/representation_mixup/README.md), [단일 encoder pooling 축소](../experiments/active/pooling_shrinkage/README.md)를 순차 비교한다. 각 대조는 원 기준에서 시작한다. 환자 수 이득이 합성 데이터나 특정 pretraining 효과를 보장한다는 해석은 하지 않는다.
 
-**2026-12-01 후속 운영 원칙:** 아직 residual/EMA/3-crop 등의 추가 조합 검증으로 넘어가지 않는다. 기존 class-attention + JS를 공통 기준으로 삼아 미탐색 방향을 한 번에 하나씩 검증하고, 유망 요소를 다음 실험의 기본값으로 누적하지 않는다. 바로 다음 선택 기준 대조도 EMA 없이 online checkpoint만 사용한다. 주요 방향을 충분히 검토하고 후보의 재현·상보성·비용 근거가 모이면 조합 단계 전환을 별도로 결정한다. 기존 결과와 근거별 후보 지위는 보존한다.
-
-현재 후속: 2026-12-01 [자율 연구](SESSION_2026-12-01.md)에서 확장 문맥, residual×EMA, anti-alias, 고정3-crop, residual3-seed, encoder 깊이 대조를 완료했다. EMA 위 residual 이득과 encoder의 clean 이득은 작았으나 GELU의3-seed 방향 및 temporal/3-crop의 robustness 신호는 [후보](CANDIDATES.md)로 보존한다. 다음 우선순위는 [folds1–6 학습 / fold7 선택 / fold8 비교의 BCE·AUROC·AP checkpoint 선택 대조](NEXT_STUDY.md)다. 구조 미세 grid보다 선택 정책의 전이를 확인하고 이후500 Hz 추가 정보 감사를 고려한다. Test/CV는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.
-
-2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
+아래는 누적 구상과 단계별 당시 판단이다. 과거의 “다음/미실행” 표현은 현재 진행 상태가 아니며 해당 실험 RESULTS와 위 최신 계획을 우선한다. 최초 후보 목록의 모든 항목을 의무적으로 실행하거나 미세 grid로 늘리지 않는다.
 
 ## 단계별 당시 결정
 

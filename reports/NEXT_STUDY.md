@@ -9,13 +9,15 @@
 - [Gaussian .02 mV](../experiments/active/signal_noise/RESULTS.md): 작은 성능 신호, 잡음 특이 하락폭 개선은 없음. 단일 seed 후보로 보존.
 - [SAM .05](../experiments/active/sharpness/RESULTS.md): 작은 AUROC/AP 신호, 비용상 후순위. 단독 후보로 보존.
 - [주석 감사](../experiments/reference/annotation_audit/RESULTS.md): 낮은 명시 likelihood와 오류의 연관. 사람 미검토 자료의 일괄 제거를 지지하지 않음. 라벨 오류의 인과적 증명은 아님.
+- [25/50/100% 환자 수](../experiments/active/data_scaling/RESULTS.md): 100−50% AUROC +.009754 [.006777,.012770]. 독립 정보의 가치는 남아 있으나 외삽이나 외부 데이터 이득을 보장하지 않음.
+- [주석 확신도 가중](../experiments/active/annotation_weighting/RESULTS.md): 원BCE 대비 손실, class-mean 대비 primary도 불확실한 음수. 현 가중 recipe 중단.
+- [추가 입력 대역](../experiments/active/input_resolution/RESULTS.md): 같은250 Hz에서 high−low AUROC −.000131, 구간0 포함. 대역 grid 중단. 원100 Hz와의 점 차이는 입력 경로·구조가 함께 달라 미확인 후속 신호로 보존.
 
 ## 현재 실행 순서
 
-1. [25/50/100% 환자 수](../experiments/active/data_scaling/README.md): 같은 4,680 update의 중첩 cohort 학습 완료. Subset-only RMS 재검산, CPU 예측 재현 및 환자 paired 구간을 확인하여 보고한다. 학습 데이터 상한을 추정하거나 외부 데이터 이득을 보장하지 않는다.
-2. [주석 확신도 가중](../experiments/active/annotation_weighting/README.md): 원 BCE / class-mean / 개별 confidence의 3조건을 실행 중이다. Primary 개별−class-mean, 원 BCE 대비를 필수로 함께 본다. 라벨과 전체 validation cohort는 유지한다.
-3. [추가 입력 대역](../experiments/active/input_resolution/README.md): 공식 500 Hz에서 만든 low/high 캐시가 로컬과 byte-identical함을 검증했다. 같은 250 Hz 입력 크기·encoder에서 대역만 비교한다. 다음 GPU 작업이다.
-4. [Superclass별 두 판별기](../experiments/active/morphology_experts/README.md): 원 head / 두 score 평균 / 두 score max의 독립 대조를 준비했다. 단순 parameterization과 nonlinear expert 선택 효과를 구분하고 모드 붕괴를 분석한다.
+1. [Superclass별 두 판별기](../experiments/active/morphology_experts/README.md): 원 head / 두 score 평균 / 두 score max를 실행 중이다. 단순 parameterization과 nonlinear expert 선택 효과를 구분하고 모드 붕괴를 분석한다.
+2. [표현 보간](../experiments/active/representation_mixup/README.md): 원 BCE 대 고정 post-pooling mixup을 실행한다. 실제 파형 합성이나 새로운 독립 환자 정보라는 주장은 하지 않는다.
+3. [Pooling 축소](../experiments/active/pooling_shrinkage/README.md): 원 attention 대 attention/mean .5/.5의 단일 encoder 대조. Parameter 수·초기출력·RNG를 맞추고 학습된 weight 집중도도 확인한다. 별도 모델 ensemble이나 기존 후보 조합이 아니다.
 
 이후 기존 구상의 표현 공간 보간 규제와, 남은 후보의 재현성 확인 중 정보 가치가 큰 쪽을 선택한다. 연구 구상의 모든 항목을 의무적으로 실행하거나 현재 결과에 맞춰 큰 grid를 만들지 않는다. 외부 사전학습은 pretraining cohort와 PTB-XL 평가 환자 중복을 확인할 수 있을 때만 별도 설계한다.
 

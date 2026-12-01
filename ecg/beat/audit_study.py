@@ -55,6 +55,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         from experiments.active.latent_pretraining.model import LatentModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'mix':
         from experiments.active.representation_mixup.model import MixupModel as Model, MODEL_NAMES, KEYS as keys
+    elif study == 'pool':
+        from experiments.active.pooling_shrinkage.model import PoolingModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'confidence':
         from experiments.active.annotation_weighting.model import ConfidenceModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'curve':
@@ -80,8 +82,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts','mix','pool'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup','pool':'pooling'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)

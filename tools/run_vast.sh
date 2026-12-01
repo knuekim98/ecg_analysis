@@ -34,6 +34,7 @@ case "${2:-pretrain}" in
     confidence) study=annotation_weighting ;;
     experts) study=morphology_experts ;;
     mix) study=representation_mixup ;;
+    pool) study=pooling_shrinkage ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

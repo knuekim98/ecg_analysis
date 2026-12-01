@@ -1,16 +1,19 @@
 # 연구 결과와 보고서 구성
 
-최신 완료: [SAM](../experiments/active/sharpness/RESULTS.md)은ΔAUROC+.000666/AP+.003838로작은신호가있으나구간0포함,학습비용상후순위다. [주석 감사](../experiments/reference/annotation_audit/RESULTS.md)에서low likelihood의보정BCE차이는+.14599이고device보정에도유지됐다. 사람이검토하지않은자료가더어렵다는근거는없었다. Labeled folds1–8의100Hz완전중복은0건이다. 이를후속가중가설로연결하되라벨오류율·인과로해석하지않는다.
+2026-12-01 갱신. **현재는 원 class-attention+JS 위 독립 방향 탐색 단계다.** 추가 residual/EMA/3-crop 조합과 새 fold9/10 평가는 보류한다. 최신 실행 상태는 [NEXT_STUDY](NEXT_STUDY.md), 후보 구분은 [CANDIDATES](CANDIDATES.md)를 따른다. 결과는 아래 실험별 기록에 보존한다.
 
-최신 독립 탐색: [ASL](../experiments/active/asymmetric_loss/RESULTS.md)은ΔAUROC−.006740, [same-beat VICReg](../experiments/active/latent_pretraining/RESULTS.md)는−.004858이며 환자구간이 음수라 현재recipe를 중단했다. [Gaussian .02mV](../experiments/active/signal_noise/RESULTS.md)는+.000840/AP+.003357/worst+.001248의 작은 신호가 있으나 구간0 포함이며, 잡음 하락폭 감소는 없었다. 후보로 보존하고 다음 [SAM 대조](../experiments/active/sharpness/README.md)를 시행한다. 원500Hz 추가대역 캐시는 공식원본으로 준비 중이다. 모두fold8 내부개발이며 조합/새test 평가는 하지 않는다.
+| 최근 완료한 질문 | 관찰과 판단 | 상세 |
+| --- | --- | --- |
+| Checkpoint 선택3-seed | 별도fold7 선택/fold8 비교에서 AUROC selector 평균 ΔAUROC +.000748/AP +.001800, 모두3/3 양수이나 공동구간0 포함. BCE 정책 유지 | [결과](../experiments/active/checkpoint_selection/REPRO_RESULTS.md) |
+| ASL / latent VICReg | ΔAUROC −.006740/−.004858, 현재recipe 손실. 미세grid 중단 | [ASL](../experiments/active/asymmetric_loss/RESULTS.md), [VICReg](../experiments/active/latent_pretraining/RESULTS.md) |
+| 작은 신호 잡음 | ΔAUROC +.000840/AP +.003357, 단일seed 구간0 포함. 잡음 특이 하락폭 감소는 없음 | [결과](../experiments/active/signal_noise/RESULTS.md) |
+| SAM .05 | ΔAUROC +.000666/AP +.003838, 구간0 포함. 원1-pass 대비 약2배 시간으로 후순위 후보 | [결과](../experiments/active/sharpness/RESULTS.md) |
+| 25/50/100% 환자 수 | 같은 최대update에서 AUROC .921370/.931652/.941406. 100−50 +.009754 [.006777,.012770]. 데이터 이득은 남으나 외삽 금지 | [결과](../experiments/active/data_scaling/RESULTS.md) |
+| 주석·중복 감사 | 낮은 명시likelihood와 높은 BCE의 보정 연관. 미검토 자료 제거를 지지하지 않음. Labeled folds1–8의100Hz exact duplicate 0 | [결과](../experiments/reference/annotation_audit/RESULTS.md) |
+| 주석 확신도 가중 | 원BCE 대비 AUROC −.002872/AP −.005890, 구간 음수. 낮은확신도 HYP 등의 손실, 현recipe 중단 | [결과](../experiments/active/annotation_weighting/RESULTS.md) |
+| 추가 입력 대역 | 같은250 Hz에서 high−low AUROC −.000131/AP −.000362, 구간0 포함. 원100 Hz와의 점 차이를 대역 효과로 해석하지 않음 | [결과](../experiments/active/input_resolution/RESULTS.md) |
 
-최신 후속: [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md)를 완료했다. 별도fold7 선택/fold8 비교에서 AUROC 선택−BCE의 평균 AUROC는+.000748 [−.000765,+.002294], AP는+.001800 [−.001405,+.005081]이며 세 seed 모두 양수다. 보조 AP 선택은 AUROC+.001114 [−.000154,+.002818]다. 작지만 일관적인 후보로 보존하고 BCE 정책은 유지한다. [입력 대역](../experiments/active/input_resolution/README.md), [ASL](../experiments/active/asymmetric_loss/README.md), [latent 초기화](../experiments/active/latent_pretraining/README.md)는 원class-attention+JS 위 독립 대조다. 결과는 실험별로 기록하며 조합이나 대표 모델 변경을 하지 않는다.
-
-**현재 연구 단계:** 사용자의 후속 지시에 따라 추가 조합 검증은 보류한다. Residual/EMA/3-crop 등의 기존 근거는 보존하고, 다음 실험부터 기존 class-attention + JS 기준 위에서 독립 변경을 평가한다. [Checkpoint 선택 계획](NEXT_STUDY.md)에서도 EMA를 제거했다. 미탐색 방향과 상보적인 후보가 충분히 모였을 때 조합 단계로 전환한다.
-
-현재 후속: [자율 연구 기록](SESSION_2026-12-01.md)에 새 학습17회와 분석 결과를 정리했다. 확장 문맥/저역통과는 현재 구현에서 clean·robustness 손실이 확인됐다. [Residual3-seed](../experiments/active/residual_ema/REPRO_RESULTS.md)에서 GELU 단독은 작지만3/3 양의 방향, EMA 위 추가 효과는 거의0이었다. [Temporal encoder](../experiments/active/encoder_depth/RESULTS.md)도 작은 성능/robustness 신호가 있지만 구간은0을 포함한다. [고정3-crop](../experiments/active/crop_average/RESULTS.md)은 제한된 범위의 robustness 후보다. 이들을 [근거별 후보](CANDIDATES.md)로 보존하고, 다음은 [선택 fold와 비교 fold를 분리한 checkpoint 기준 대조](NEXT_STUDY.md)를 우선한다. [평가 절차](EVALUATION_PROTOCOL.md)와 [문헌 비교](LITERATURE_COMPARISON.md)의 공식 test 수치를 내부 fold8 점수와 직접 순위화하지 않는다. 아래 과거 결정은 해당 단계의 기록이다.
-
-2026-12-01 갱신. [기존 / affine / GELU readout 대조](../experiments/active/nonlinear_readout/RESULTS.md)를 완료했다. 내부 fold-8 seed-42 AUROC는 0.943004/0.943212/0.943496, AP는 0.854634/0.857617/0.856589였다. AP 개선 신호는 있지만 primary AUROC 및 GELU−affine 구간에 0이 포함돼 기존 JS/head를 유지한다. 다음 우선순위는 같은 1.2초 padded control 대 실제 확장 문맥의 추가 정보 대조다. EMA 0.99는 추후 조합 후보로 보존한다. 이번에는 EMA 조합·추가 seed·fold 9/10을 실행하지 않았다.
+이 표의 새 점수는 내부 development fold8이다. 아래의 기존 fold9 대표 수치와 문헌 test 수치를 직접 순위화하지 않는다. 각 bootstrap은 반복 탐색의 선택 편향을 제거하지 않으며, 단일seed와 재현 확인 결과를 구분한다. [평가 절차](EVALUATION_PROTOCOL.md), [문헌 비교](LITERATURE_COMPARISON.md)를 따른다.
 
 ## 현재 근거가 있는 결론
 
