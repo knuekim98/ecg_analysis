@@ -37,6 +37,18 @@ def main():
     table=HERE/'tables'
     boot=pd.concat(intervals,ignore_index=True) if intervals else pd.DataFrame(columns=['candidate','control','metric','delta','ci95_low','ci95_high','replicates'])
     boot.to_csv(table/'confirmation_bootstrap.csv',index=False)
+    base_reference=np.mean([saved[f'base_base_seed{s}'] for s in final['seeds']],axis=0)
+    paired_interval(y,base_reference,saved[final['selected']+'__clean'],patients).assign(
+        candidate=final['selected'],control='original_A_3seed').to_csv(table/'confirmation_vs_base.csv',index=False)
+    per_seed=pd.read_csv(table/'confirmation_seeds.csv');seed_summary=[]
+    ref=per_seed.loc[per_seed.name.eq('ema_reference')].set_index('seed')
+    for name,group in per_seed.groupby('name',sort=False):
+        group=group.set_index('seed').loc[ref.index]
+        for metric in ('macro_auroc','macro_ap'):
+            delta=group[metric]-ref[metric]
+            seed_summary.append(dict(name=name,metric=metric,mean=group[metric].mean(),sd=group[metric].std(),
+                mean_delta_vs_ema=delta.mean(),min_delta=delta.min(),max_delta=delta.max(),positive_seeds=int((delta>0).sum()),seeds=len(delta)))
+    pd.DataFrame(seed_summary).to_csv(table/'confirmation_seed_summary.csv',index=False)
     conditions=pd.read_csv(table/'confirmation_conditions.csv');robustness=conditions.pivot(index='name',columns='condition',values='macro_auroc')
     offsets=[c for c in robustness if c.startswith('offset')]
     robustness['worst_offset_auroc']=robustness[offsets].min(axis=1)

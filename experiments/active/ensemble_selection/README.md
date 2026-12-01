@@ -32,6 +32,35 @@ OOF에서EMA 대비평균fold AP −.001 또는평균class AUROC −.003보다�
 
 ## 최종 bundle 추론
 
+OOF에서 비교하는 모델은 다음 네 계열이다. 모든 모델은 같은 공식100 Hz 신호를 사용하며, grid의250 Hz는 추가 측정 정보가 아닌 보간이다. Grid는 커널과 stride도 함께 달라지므로 순수 해상도 효과라고 해석하지 않는다.
+
+| 계열 | 입력과 구조 | Parameter 수 | 고정 epoch |
+| --- | --- | ---: | ---: |
+| EMA | 0.8초 beat CNN → class-attention →5 outputs, 학습 중 EMA.99 | 215,461 | 23 |
+| grid | 100→250 Hz 보간 후 beat CNN, 앞쪽 커널/stride 조정 → class-attention | 235,685 | 19 |
+| detrend | 기록별 선형 추세 제거 후 기존 beat CNN → class-attention | 215,461 | 19 |
+| BiGRU | 전체10초 CNN → 양방향 GRU → 시간축 mean/max → MLP | 162,373 | 9 |
+
+원 A 참고는 EMA와 같은 궤적의18epoch online weights다. EMA는 추론 시 추가 네트워크가 아니며 저장된 평균 가중치를 사용한다. Beat 세 계열은 학습 시 두 crop의 BCE 평균+JS1, BiGRU는 BCE를 사용한다. 학습률은 beat.0003/BiGRU.001, weight decay.01, batch128이며 mixed precision과 TF32는 끈다.
+
+```mermaid
+flowchart LR
+    X["12-lead ECG: 100 Hz, mV"] --> P["계열별 고정 전처리"]
+    Q["500 Hz 좌표의 QRS"] --> P
+    P --> B["선택된 계열들: seed 42"]
+    P --> C["선택된 계열들: seed 43"]
+    P --> D["선택된 계열들: seed 44"]
+    B --> E["고정 combiner"]
+    C --> F["동일 combiner"]
+    D --> G["동일 combiner"]
+    E --> H["3-seed 확률 평균"]
+    F --> H
+    G --> H
+    H --> I["CD / HYP / MI / NORM / STTC"]
+```
+
+BiGRU 경로는 QRS를 사용하지 않는다. 위 그림의 계열 목록은 OOF 선택과fold9 확인 후 좁혀진다.
+
 최종 학습이 끝나면 `ensemble.json`, `final_recipe.json`, 각 계열/seed의 `.pt`, CPU/GPU 대조용 `inference_fixture.npz`를 하나의 bundle로 보존한다. 가중치와 원본 ECG는 Git에 넣지 않고 기존 checkpoint 전송 경로로 회수한다. 모델 선택/가중치/threshold는 JSON에 고정하고 코드와 보고서는 Git으로 관리한다.
 
 프로젝트 루트에서 Python으로 다음처럼 사용한다. `BUNDLE`은 최종 회수 폴더이며 실제 경로와 검증 결과는 최종 보고서에 기록한다.
