@@ -28,6 +28,7 @@ case "${2:-pretrain}" in
     hz) study=input_resolution ;;
     width) study=encoder_capacity ;;
     grid) study=sampling_grid ;;
+    global) study=global_architectures ;;
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;
     wander) study=baseline_wander ;;

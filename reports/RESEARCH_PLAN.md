@@ -1,6 +1,25 @@
 # 5-superclass 성능 향상을 위한 연구 구상
 
-2026-12-01 갱신. **독립 방향 탐색을 계속하며 추가 조합은 보류한다.** 원 class-attention+JS를 공통 기준으로 두고 residual/EMA/3-crop 등의 결과는 미래 후보로 보존한다. 최신 실행 순서는 [NEXT_STUDY](NEXT_STUDY.md), 근거별 후보는 [CANDIDATES](CANDIDATES.md), 최종 평가 경계는 [EVALUATION_PROTOCOL](EVALUATION_PROTOCOL.md)을 따른다. 새 기록은 실험별 README/RESULTS에 남긴다.
+2026-12-01 17:45 KST 갱신. **독립 방향성 연구를 완료하는 것을 현재 goal로 설정한다. 목표 마감은 2026-12-02 00:00 KST다.** 기존 A 내부 개선뿐 아니라 전체 ECG 기반 CNN–BiGRU와 시간–주파수 2D CNN으로 구조·입력 표현의 범위를 넓힌다. 각 방향의 단독 성능을 먼저 평가하며, 이번 단계에서는 새 앙상블·stacking·후보 조합을 학습하거나 평가하지 않는다. Residual/EMA/3-crop 등의 결과는 미래 후보로 보존한다. 최신 실행 순서는 [NEXT_STUDY](NEXT_STUDY.md), 근거별 후보는 [CANDIDATES](CANDIDATES.md), 최종 평가 경계는 [EVALUATION_PROTOCOL](EVALUATION_PROTOCOL.md)을 따른다. 새 기록은 실험별 README/RESULTS에 남긴다.
+
+## 이번 독립 탐색의 범위와 완료 기준
+
+앞서 남은 탐색이 적다고 판단한 범위는 A 중심의 기존 계획이었다. 최근 실험의 공통 기준은 R 정렬 0.8초 beat → 공유 1D CNN → class-attention pooling → 5-superclass다. Jitter/JS는 입력·학습 절차이며, residual/EMA 등 모든 변형이 기준 구조에 누적된 것은 아니다. 전체 ECG CNN, global/beat Transformer와 fusion, lead geometry, ST-MEM 전이학습은 이미 수행했지만 RNN 및 시간–주파수 2D CNN의 직접 학습 이력은 없다.
+
+| 순서 | 독립 질문 | 사전 지정 평가와 범위 |
+| --- | --- | --- |
+| 1 | 같은정보 250 Hz 신호는 단순 용량 증가로 설명되는가 | 준비된 100 Hz 원폭 대 parameter-matched 폭 대조. 기존 JS 기준, 다른 후보 미결합 |
+| 2 | Beat 분할 없이 기록 전체의 순서를 처리하면 다른 진단 표현을 얻는가 | 10초 원파형의 같은 CNN 앞단 + pooling 대 CNN + 양방향 GRU. Train-only 공통 RMS, 5 outputs. CNN 대조로 입력 경로 효과와 recurrent 기여를 구분 |
+| 3 | 시간–주파수 표현은 시간축 beat 표현과 다른 단독 성능/오류 특성을 갖는가 | 같은 공식100 Hz에서 고정 STFT → 작은 2D CNN. Lead는 채널, 시간·주파수는 공간축. 파워 표현의 위상/부호 손실을 명시하고 필요하면 복소 STFT 표현을 별도 단독 대조 |
+| 4 | 기존 조건부 방향에 실행 근거가 남아 있는가 | Beat 수에 따른 BN 기여/전압 보존 기저선 보정은 기존 오류 근거와 비용을 확인해 하나씩 결정. 실험하지 않으면 근거와 미확인 범위를 기록하며 완료로 가장하지 않음 |
+
+기존 mean/class-attention의 잔차 상관은 .9824–.9893이고 고정1:1 평균 이득은 작았다. 그러나 구조 차이는 상보성의 충분조건이 아니며, 같은 구조의 다른 seed도 후보가 될 수 있다. 이번에는 단독 예측·환자 ID·class별 오류를 보존하여 **후속 단계**에서 같은 구조 다중seed 대 이질적 앙상블, 그 다음 제한된 가중 평균/OOF stacking을 비교할 수 있게 한다. 지금 앙상블 점수로 독립 방향을 선택하지 않는다.
+
+새 구조는 한 학습률의 실패만으로 계열 전체를 폐기하지 않는다. 결과를 보기 전에 실험별 README에서 작은 동일 예산 LR 대조, 최대 epoch/patience, checkpoint 선택, 재현 확인 진입 조건을 고정한다. 전체 waveform 모델은 QRS-offset 스트레스를 적용할 대상이 없으므로 이를 0점 하락/robustness 승리로 기록하지 않는다. 공통 합성 신호 스트레스와 clean 5-class 지표를 따로 비교한다. 새로운 구조에 A의 JS/EMA/residual을 자동 이식하지 않는다.
+
+모든 신규 fit은 train folds1–7/development8, train-only 전처리와 환자 분리를 사용한다. Macro-AUROC primary, macro-AP·class별 AUROC/AP·validation-tuned Fmax·비용을 보조로 기록한다. 환자 paired bootstrap은 고정 seed의 표본 불확실성이며 학습 seed 및 반복 development 선택 편향을 제거하지 않는다. 신규 fold9/10 평가·최종 threshold·test 수치에 의한 선택은 하지 않는다.
+
+완료는 사전 지정 핵심 방향의 구현/검사/원격 학습/결과 회수/validation 분석과 후보 장부 갱신까지다. 유의한 이득·작은 유망 신호·현 recipe 손실·미확인을 구분하고 실패를 해당 계열 전체의 불가능성으로 일반화하지 않는다. 남은 시간에 따라 선택적 후속을 줄이고 결과 해석/파일 검증 시간을 먼저 확보한다. 미완료 학습이 있으면 그대로 명시하며 마감 도달만으로 연구 완료를 선언하지 않는다. 이후 별도 단계에서 후보 재현 → 제한된 조합/앙상블 → recipe 고정 → fold9/10 최종 평가와 보고로 넘어간다.
 
 완료한 후속은 [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md), [ASL](../experiments/active/asymmetric_loss/RESULTS.md), [VICReg](../experiments/active/latent_pretraining/RESULTS.md), [신호 잡음](../experiments/active/signal_noise/RESULTS.md), [SAM](../experiments/active/sharpness/RESULTS.md), [환자 수 곡선](../experiments/active/data_scaling/RESULTS.md), [주석 감사](../experiments/reference/annotation_audit/RESULTS.md)다. ASL/VICReg의 현재 recipe 손실과 noise/SAM의 작은 신호를 구분한다. 50→100% 환자에서 AUROC +.009754의 이득이 남았으므로 독립 정보 활용 가능성도 계속 검토한다.
 
