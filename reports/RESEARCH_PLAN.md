@@ -6,6 +6,8 @@
 
 [주석 확신도 가중](../experiments/active/annotation_weighting/RESULTS.md)은 원BCE 대비 손실, [추가 대역](../experiments/active/input_resolution/RESULTS.md)은 이득 미확인이다. [두 형태 판별기](../experiments/active/morphology_experts/RESULTS.md)의 작은신호와 [표현 보간](../experiments/active/representation_mixup/RESULTS.md)의 HYP손실을 구분해 보존했다. [Pooling 축소3-seed](../experiments/active/pooling_shrinkage/REPRO_RESULTS.md)는 전체이득이 재현되지 않아 우선도를 낮췄다. [외부동결 표현](../experiments/active/external_pretraining/RESULTS.md)의 기초효과는 컸지만 현A에 못미쳐 [마지막block 적응](../experiments/active/external_adaptation/README.md)을 실행 중이다. 다음 [표본격자](../experiments/active/sampling_grid/README.md)는 같은공식100 Hz 정보만 사용한다. 기존후보에 누적하지 않는다.
 
+최신 후속: [마지막block 적응](../experiments/active/external_adaptation/RESULTS.md)은 두조건 모두 epoch0가 선택돼 현recipe 이득이 없었다. [표본격자](../experiments/active/sampling_grid/README.md)를 실행하며, 이어서 기존 증강계획의 [느린 기저선](../experiments/active/baseline_wander/README.md)을 독립 대조한다.
+
 아래는 누적 구상과 단계별 당시 판단이다. 과거의 “다음/미실행” 표현은 현재 진행 상태가 아니며 해당 실험 RESULTS와 위 최신 계획을 우선한다. 최초 후보 목록의 모든 항목을 의무적으로 실행하거나 미세 grid로 늘리지 않는다.
 
 ## 단계별 당시 결정

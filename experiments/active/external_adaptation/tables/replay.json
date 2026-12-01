@@ -1,0 +1,27 @@
+{
+  "records": 2129,
+  "checks": [
+    {
+      "model": "head",
+      "max_head_probability_error": 3.2110995027700984e-06,
+      "full_encoder_replay": false,
+      "remote_cpu_encoder_records": [
+        12,
+        43,
+        53,
+        71
+      ]
+    },
+    {
+      "model": "last_block",
+      "max_head_probability_error": 8.075207283964048e-07,
+      "full_encoder_replay": false,
+      "remote_cpu_encoder_records": [
+        12,
+        43,
+        53,
+        71
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "protocol": "external_last_block_internal8_v1",
+  "split": "fold8",
+  "classes": [
+    "CD",
+    "HYP",
+    "MI",
+    "NORM",
+    "STTC"
+  ],
+  "settings": {
+    "seed": 42,
+    "epochs": 10,
+    "patience": 3,
+    "batch_size": 128,
+    "microbatch": 16,
+    "head_lr": 0.0001,
+    "encoder_lr": 1e-05,
+    "weight_decay": 0.01,
+    "clip": 1.0,
+    "min_delta": 1e-06
+  },
+  "source_commit": "a6838de465ced5169308616f1f84142f4e2005a4",
+  "reference": "/workspace/ecg_checkpoints/active/external_pretraining/20261201T064214Z",
+  "reference_run_sha256": "b0b06bcabc6239e82764f54d5cb6c5cdc92b7eac671851284b7550c33b874ec5",
+  "encoder_file_sha256": "6f63d370fd1a2ccf2fbddd681571adf985eeae3f652973f0071342a39b7793d6",
+  "transform": {
+    "fs": 250,
+    "crop_start": 125,
+    "crop_length": 2250,
+    "highpass_hz": 0.67,
+    "lowpass_hz": 40,
+    "filter_order": 5,
+    "filter": "sequential_sosfiltfilt",
+    "standardize": "record_all_leads",
+    "minimum_std": 1e-08,
+    "resampling": "existing_500_to_250_polyphase_kaiser5_line"
+  },
+  "train_records": 14955,
+  "val_records": 2129,
+  "train_patients": 12969,
+  "val_patients": 1854,
+  "checks": [
+    {
+      "model": "head",
+      "initial_probability_error": 3.3019801596034792e-06,
+      "frozen_state_sha256": "319f47178df63249001531de57ea8fb0fabdd1a8ad1cc8cf68087761c74b7803",
+      "cpu_records": [
+        12,
+        43,
+        53,
+        71
+      ],
+      "cpu_max_probability_error": 8.344650268554688e-07,
+      "checkpoint_sha256": "47c784e9177eb398376b8abda5d96d9935c9979b72c524370c13412236cb9b43",
+      "feature_sha256": "a06c75bed4f56cdda75c2e68439f5bae588203e97b24e100dfa3f4d6bdacf5e8"
+    },
+    {
+      "model": "last_block",
+      "initial_probability_error": 9.295935202158212e-07,
+      "frozen_state_sha256": "8ca0acaf6758455bb03aee8574e4fd576544a88ae36cf862afccbc17c5fa1640",
+      "cpu_records": [
+        12,
+        43,
+        53,
+        71
+      ],
+      "cpu_max_probability_error": 7.748603820800781e-07,
+      "checkpoint_sha256": "cf486f9aae2de33650f0f18b573f1bb1dc23c427cf2f7cdf7c427f7708be9bc1",
+      "feature_sha256": "ee1427d29e38fc4d66dbcbd12464184a1279e14bb4ee99afbec0bea7abf786cf"
+    }
+  ],
+  "torch_version": "2.14.1+cu130",
+  "precision": "float32_tf32_amp_off",
+  "deterministic_algorithms": true
+}

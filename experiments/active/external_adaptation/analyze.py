@@ -43,6 +43,8 @@ def analyze(folder):
         history=pd.DataFrame(saved['history'])
         axes[0].plot(history.epoch,history.val_bce,label=name);axes[1].plot(history.epoch,history.train_bce,label=name)
         checks.append(dict(model=name,max_head_probability_error=error,full_encoder_replay=False,remote_cpu_encoder_records=check['cpu_records']))
+    if (table.best_epoch==0).all():
+        axes[0].axhline(table.loc['head','validation_bce'],color='black',ls='--',label='Selected epoch 0')
     for ax,title in zip(axes,('Validation BCE','Training BCE')):ax.set_title(title);ax.set_xlabel('Epoch');ax.legend();ax.grid(alpha=.2)
     fig.tight_layout();out=ROOT/'outputs/active/external_adaptation'/folder.name;out.mkdir(parents=True,exist_ok=True)
     fig.savefig(out/'learning.png',dpi=160);plt.close(fig)

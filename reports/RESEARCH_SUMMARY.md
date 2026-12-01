@@ -4,6 +4,7 @@
 
 | 최근 완료한 질문 | 관찰과 판단 | 상세 |
 | --- | --- | --- |
+| 외부 마지막block 적응 | 두조건 모두 best epoch0, AUROC 약.907877로 적응이득 없음. 현LR/해제층 grid중단 | [결과](../experiments/active/external_adaptation/RESULTS.md) |
 | Checkpoint 선택3-seed | 별도fold7 선택/fold8 비교에서 AUROC selector 평균 ΔAUROC +.000748/AP +.001800, 모두3/3 양수이나 공동구간0 포함. BCE 정책 유지 | [결과](../experiments/active/checkpoint_selection/REPRO_RESULTS.md) |
 | ASL / latent VICReg | ΔAUROC −.006740/−.004858, 현재recipe 손실. 미세grid 중단 | [ASL](../experiments/active/asymmetric_loss/RESULTS.md), [VICReg](../experiments/active/latent_pretraining/RESULTS.md) |
 | 작은 신호 잡음 | ΔAUROC +.000840/AP +.003357, 단일seed 구간0 포함. 잡음 특이 하락폭 감소는 없음 | [결과](../experiments/active/signal_noise/RESULTS.md) |

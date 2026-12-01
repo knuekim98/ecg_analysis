@@ -29,6 +29,7 @@ case "${2:-pretrain}" in
     grid) study=sampling_grid ;;
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;
+    wander) study=baseline_wander ;;
     noise) study=signal_noise ;;
     noise-repro) study=signal_noise; run_script=repeat.py ;;
     sam) study=sharpness ;;

@@ -1,0 +1,8 @@
+contrast,metric,delta,ci95_low,ci95_high,replicates
+last_block minus head,macro_auroc,-5.214700766753566e-07,-2.5005012975531925e-06,0.0,500
+last_block minus head,macro_ap,-3.0718430377163486e-07,-2.019234154973515e-06,2.2305341880468592e-07,500
+last_block minus head,CD_auroc,0.0,0.0,0.0,500
+last_block minus head,HYP_auroc,-2.0050205714605696e-06,-1.1569963021251794e-05,0.0,500
+last_block minus head,MI_auroc,0.0,0.0,0.0,500
+last_block minus head,NORM_auroc,-1.1102230246251565e-16,-1.1102230246251565e-16,1.1102230246251565e-16,500
+last_block minus head,STTC_auroc,-6.023298116941689e-07,-3.6169050706885696e-06,0.0,500
