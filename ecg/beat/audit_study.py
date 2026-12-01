@@ -35,6 +35,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     elif study == 'balance':
         from experiments.active.class_balance.model import BalanceModel as Model, MODEL_NAMES
         keys = ('control', 'bounded')
+    elif study == 'experts':
+        from experiments.active.morphology_experts.model import ExpertModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'head':
         from experiments.active.nonlinear_readout.model import ReadoutModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'context':
@@ -76,8 +78,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
@@ -153,6 +155,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         print(json.dumps(replay,indent=2))
         return
     contrasts = [(k,'control') for k in keys[1:]]
+    if study=='experts':
+        from experiments.active.morphology_experts.model import CONTRASTS as contrasts
     if study=='curve':contrasts=[('control','half'),('half','quarter'),('control','quarter')]
     if study=='confidence':contrasts=[('confidence','classmean'),('confidence','control'),('classmean','control')]
     if study=='template': contrasts.append(('median','mean'))

@@ -13,6 +13,8 @@ from ecg.beat.cache import CLASSES,PEAK_FILE
 from ecg.beat.consistency import paired_loss
 from ecg.beat.preprocessing import collate_records
 from ecg.beat.summarize_study import validate_run
+from ecg.beat.analysis import load_exports
+from ecg.beat.evaluate import score_predictions
 from experiments.active.annotation_weighting.data import make_weights
 from experiments.active.annotation_weighting.model import ConfidenceModel,ConfidenceBCE,MODEL_NAMES,WEIGHTS
 from tests.test_beat_system import records
@@ -42,6 +44,29 @@ class ConfidenceChecks(unittest.TestCase):
         self.assertAlmostEqual(float(individual[0,0]),.5/info['normalizer'],places=6)
         frame.loc[0,'strat_fold']=8
         with self.assertRaises(ValueError):make_weights(frame,labels,statements,MODEL_NAMES[1])
+
+    def test_multiple_export_arms_keep_validation_record_ids(self):
+        frame,labels,statements=fixture()
+        frame=pd.concat([frame,frame.assign(strat_fold=8)],ignore_index=True)
+        frame.index.name='ecg_id';frame['patient_id']=range(len(frame))
+        labels=np.concatenate([labels,labels]);ids=frame.index[4:];probabilities=np.full((4,5),.4)
+        metrics=score_predictions(labels[4:],probabilities)
+        stems={}
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp);statements.to_csv(folder/'scp_statements.csv')
+            for name in MODEL_NAMES:
+                stem='confidence_'+name+'_qrs-v1_seed42';stems[name]=stem
+                directory=folder/(stem+'_validation');directory.mkdir()
+                _,settings=make_weights(frame.iloc[:4],labels[:4],statements,name)
+                run=dict(model_name=name,seed=42,classes=CLASSES,validation=metrics,family='confidence',
+                         confidence_weights=settings,normalization={},qrs_manifest={},qrs_cache_sha256='x',augmentation={})
+                (directory/'run.json').write_text(json.dumps(run))
+                pred=pd.DataFrame({'ecg_id':ids,'source':'qrs','n_beats':5})
+                for c,label in enumerate(CLASSES):pred['true_'+label]=labels[4:,c];pred['p_'+label]=probabilities[:,c]
+                pred.to_csv(directory/'validation_predictions.csv',index=False)
+            with patch('ecg.beat.analysis.read_metadata',return_value=(frame,frame,labels)):
+                _,_,_,frames,_=load_exports(folder,folder,stems,validation_fold=8)
+            self.assertEqual(len(frames),3)
 
     def test_weighted_loss_gradient_plain_logging_and_collation(self):
         rows=records()

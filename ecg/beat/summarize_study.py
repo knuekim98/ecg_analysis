@@ -58,6 +58,13 @@ def validate_run(run,name,study='consistency',seed=42):
                 or run.get('validation_split')!='fold8'
                 or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'):
             raise ValueError('Wrong combination-weighting protocol or normalization split')
+    elif study=='experts':
+        from experiments.active.morphology_experts.model import expert_settings, PARAMETERS
+        weight,parameters=1.,PARAMETERS[name]
+        if (run['morphology_experts']!=expert_settings(name) or run.get('validation_split')!='fold8'
+                or run['normalization'].get('fit_split')!='labeled_train_folds_1_to_7'
+                or len(run.get('shared_initial_state_sha256',''))!=64):
+            raise ValueError('Wrong morphology experts protocol')
     elif study=='head':
         from experiments.active.nonlinear_readout.model import readout_settings, PARAMETERS
         weight,parameters=1.,PARAMETERS[name]
@@ -211,6 +218,9 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
     elif study=='balance':
         from experiments.active.class_balance.model import MODEL_NAMES as BALANCE_NAMES
         names,keys=BALANCE_NAMES,('control','bounded')
+    elif study=='experts':
+        from experiments.active.morphology_experts.model import MODEL_NAMES as names, KEYS as keys
+        hash_field='shared_initial_state_sha256'
     elif study=='head':
         from experiments.active.nonlinear_readout.model import MODEL_NAMES as names, KEYS as keys
         hash_field='shared_initial_state_sha256'
@@ -249,8 +259,8 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
             names,keys=DECAY_MODEL_NAMES,('control','ema','ema09','ema0999')
     stems={key:checkpoint_stem(name,study,seed) for key,name in zip(keys,names)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     metadata,_,_,frames,runs=load_exports(folder,data_dir,stems,validation_fold=fold)
     ids=frames['control'].index
@@ -269,6 +279,8 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
         for field in fields:
             if run[field]!=runs['control'][field]:
                 raise ValueError(f'Unmatched {field}')
+        if study=='experts' and key=='max' and run['initial_state_sha256']!=runs['mean']['initial_state_sha256']:
+            raise ValueError('Mean/max experts must have identical full initialization')
         if study=='context' and key=='real' and run['initial_state_sha256']!=runs['control']['initial_state_sha256']:
             raise ValueError('Padded/real context models must have identical full initialization')
         if study=='combo':
@@ -323,11 +335,13 @@ def summarize(folder,data_dir,study='consistency',seed=42,decay_study=False):
         if study in ('pretrain','ssl'):
             rows[-1].update(pretraining_seconds=run['pretraining']['training_seconds'],
                 total_training_seconds=run['training_seconds']+run['pretraining']['training_seconds'])
-        if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence'):
+        if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence','experts'):
             rows[-1].update(split=f'fold{fold}',validation_bce=min(h['val_loss'] for h in run['history']))
     predictions={key:f[['p_'+c for c in CLASSES]].to_numpy() for key,f in frames.items()}
     contrasts=[(key,'control') for key in keys[1:]]
     if study=='confidence':contrasts=[('confidence','classmean'),('confidence','control'),('classmean','control')]
+    if study=='experts':
+        from experiments.active.morphology_experts.model import CONTRASTS as contrasts
     if study=='curve':contrasts=[('control','half'),('half','quarter'),('control','quarter')]
     if study=='template':
         contrasts.append(('median','mean'))
