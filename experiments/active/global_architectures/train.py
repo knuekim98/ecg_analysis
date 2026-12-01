@@ -83,7 +83,7 @@ def fit(name, lr, loaders, cohort, frame, output, device):
             optimizer.step()
             total += loss.item() * len(y)
             n += len(y)
-            progress.set_postfix(loss=f'{total/n:.4f}')
+            progress.set_postfix(loss=f'{total/n:.4f}', refresh=False)
         _, _, val_loss = predict(model, loaders['val'], device)
         history.append(dict(epoch=epoch, train_loss=total/n, val_loss=val_loss, lr=lr))
         if val_loss < best:

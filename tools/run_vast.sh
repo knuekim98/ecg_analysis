@@ -29,6 +29,7 @@ case "${2:-pretrain}" in
     width) study=encoder_capacity ;;
     grid) study=sampling_grid ;;
     global) study=global_architectures ;;
+    norm) study=normalization_context ;;
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;
     wander) study=baseline_wander ;;
