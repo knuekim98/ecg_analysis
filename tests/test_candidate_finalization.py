@@ -9,9 +9,34 @@ from experiments.active.global_architectures.train import state_hash
 from experiments.active.sampling_grid.data import GridDataset, ShiftedGrid, interpolate
 from experiments.active.input_resolution.data import windows250
 from experiments.active.candidate_finalization.specs import planned_fits, SEEDS, reference_path
+from experiments.active.candidate_finalization.analyze import paired_bootstrap, decision, METRICS
 
 
 class CandidateChecks(unittest.TestCase):
+    def test_bootstrap_compares_per_seed_scores_and_keeps_patient_pairing(self):
+        y=np.tile(np.array([[0,1,0,1,0],[1,0,1,0,1]],dtype=float),(10,1))
+        control=.2+.3*y
+        candidate=.1+.8*y
+        arrays=np.asarray([[control,candidate] for _ in SEEDS])
+        interval,changes=paired_bootstrap(y,arrays,np.repeat(np.arange(10),2),repetitions=8)
+        self.assertEqual(len(interval),2*len(METRICS))
+        np.testing.assert_allclose(changes.mean_delta,0,rtol=0,atol=0)
+        np.testing.assert_allclose(interval[['delta','ci95_low','ci95_high']],0,rtol=0,atol=0)
+        with self.assertRaises(ValueError):paired_bootstrap(y,arrays[:2],np.arange(len(y)),8)
+
+    def test_selection_preserves_small_signals_but_guards_repeated_class_harm(self):
+        changes=pd.DataFrame([dict(metric=m,mean_delta=.001,positive_seeds=3,negative_seeds=0) for m in METRICS])
+        self.assertTrue(decision(changes)['eligible'])
+        changes.loc[changes.metric.eq('STTC_auroc'),['mean_delta','positive_seeds','negative_seeds']]=[-.004,1,2]
+        self.assertEqual(decision(changes)['class_harm'],['STTC'])
+        self.assertFalse(decision(changes)['eligible'])
+        changes.loc[changes.metric.eq('STTC_auroc'),'negative_seeds']=1
+        self.assertTrue(decision(changes)['eligible'])
+        changes['mean_delta']=.0001
+        self.assertFalse(decision(changes,costly=True)['eligible'])
+        changes.loc[changes.metric.eq('macro_ap'),'mean_delta']=.0021
+        self.assertTrue(decision(changes,costly=True)['eligible'])
+
     def test_dropout_changes_no_initial_weights_or_eval_function(self):
         torch.set_num_threads(4)
         torch.manual_seed(43); a=make_model('bigru',.2).eval()
