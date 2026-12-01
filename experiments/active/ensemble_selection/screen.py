@@ -80,7 +80,7 @@ def main():
     selection['fixed_epochs']={a:int(previous.loc[previous.arm.eq(a),'best_epoch'].median()) for a in selected}
     selection['base_reference_epochs']=int(previous.loc[previous.arm.eq('base'),'best_epoch'].median())
     selection['epoch_policy']='previous_independent_3seed_median_best_epoch_fixed_before_OOF_and_fold9'
-    (HERE/'selection.json').write_text(json.dumps(selection,indent=2))
+    (HERE/'selection.json').write_bytes(json.dumps(selection,indent=2).encode('utf-8'))
     print(table.sort_values('macro_auroc',ascending=False).to_string(index=False))
     print('SELECTED',selected)
 

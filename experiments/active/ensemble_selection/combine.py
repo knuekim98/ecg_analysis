@@ -26,9 +26,10 @@ def fit(p,y,method,ridge=.01,c=.1):
     if method.startswith('convex'):
         def solve(x,target,prior):
             def objective(w):
-                q=np.clip(np.einsum('nmc,m->nc',x,w),1e-6,1-1e-6)
+                raw=np.einsum('nmc,m->nc',x,w);q=np.clip(raw,1e-6,1-1e-6)
                 loss=-(target*np.log(q)+(1-target)*np.log1p(-q)).mean()+ridge*np.square(w-prior).sum()
-                grad=np.einsum('nc,nmc->m',(q-target)/(q*(1-q)),x)/q.size+2*ridge*(w-prior)
+                derivative=np.where((raw>1e-6)&(raw<1-1e-6),(q-target)/(q*(1-q)),0.)
+                grad=np.einsum('nc,nmc->m',derivative,x)/q.size+2*ridge*(w-prior)
                 return loss,grad
             opt=minimize(objective,prior,method='SLSQP',jac=True,bounds=[(0,1)]*k,
                          constraints={'type':'eq','fun':lambda w:w.sum()-1,'jac':lambda w:np.ones(k)},

@@ -59,6 +59,14 @@ class EnsembleChecks(unittest.TestCase):
         p=np.zeros((2,3,5));p[1]=1
         np.testing.assert_array_equal(predict(p,{'method':'probability','models':3}),p.mean(1))
 
+    def test_convex_fit_handles_exact_zero_one_scores(self):
+        rng=np.random.default_rng(15);y=rng.integers(0,2,(100,5))
+        p=np.stack([y,1-y],axis=1).astype(float)
+        for method in ('convex_global','convex_class'):
+            state=fit(p,y,method)
+            self.assertTrue(np.isfinite(predict(p,state)).all())
+            self.assertTrue((np.asarray(state['weights'])[0]>.99).all())
+
     def test_confirmation_follows_frozen_order_and_class_guard(self):
         import pandas as pd
         from experiments.active.ensemble_selection.confirm import choose_confirmation

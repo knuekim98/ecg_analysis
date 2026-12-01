@@ -129,7 +129,7 @@ def main():
                meta_ecg_sha256=hashlib.sha256(np.r_[oof['ecg_id'],frame0.index.to_numpy()].astype('<i8').tobytes()).hexdigest(),
                inference=decision['inference'],test_used=False,
                confirmation_rule=decision['confirmation_rule'],confirmation_scores_apply_to='train1-8 weights and OOF1-8 combiner only')
-    (HERE/'FINAL_RECIPE.json').write_text(json.dumps(final,indent=2))
+    (HERE/'FINAL_RECIPE.json').write_bytes(json.dumps(final,indent=2).encode('utf-8'))
     print(table.to_string(index=False));print('FINAL RECIPE:',selected,'No test used.',flush=True)
 
 

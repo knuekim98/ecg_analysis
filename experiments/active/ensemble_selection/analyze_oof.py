@@ -136,7 +136,7 @@ def main():
     table.to_csv(tables/'oof_metrics.csv',index=False);pd.DataFrame(foldrows).to_csv(tables/'oof_by_fold.csv',index=False)
     (tables/'oof_audit.json').write_text(json.dumps(audits,indent=2))
     (tables/'oof_meta_states.json').write_text(json.dumps(states,indent=2))
-    (HERE/'OOF_DECISION.json').write_text(json.dumps(result,indent=2))
+    (HERE/'OOF_DECISION.json').write_bytes(json.dumps(result,indent=2).encode('utf-8'))
     print(table[['name','mean_fold_auroc','mean_fold_ap','macro_auroc','macro_ap','eligible']].sort_values('mean_fold_auroc',ascending=False).to_string(index=False))
     print('FROZEN before opening fold9:',selected,'secondary:',best,flush=True)
 
