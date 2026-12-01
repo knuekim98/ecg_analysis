@@ -18,6 +18,7 @@
 1. [Superclass별 두 판별기](../experiments/active/morphology_experts/README.md): 원 head / 두 score 평균 / 두 score max를 실행 중이다. 단순 parameterization과 nonlinear expert 선택 효과를 구분하고 모드 붕괴를 분석한다.
 2. [표현 보간](../experiments/active/representation_mixup/README.md): 원 BCE 대 고정 post-pooling mixup을 실행한다. 실제 파형 합성이나 새로운 독립 환자 정보라는 주장은 하지 않는다.
 3. [Pooling 축소](../experiments/active/pooling_shrinkage/README.md): 원 attention 대 attention/mean .5/.5의 단일 encoder 대조. Parameter 수·초기출력·RNG를 맞추고 학습된 weight 집중도도 확인한다. 별도 모델 ensemble이나 기존 후보 조합이 아니다.
+4. [외부 동결 표현](../experiments/active/external_pretraining/README.md): 공개 ST-MEM과 같은 구조의 random frozen 대조를 별도로 수행한다. 논문상 외부 cohort, 공개encoderSHA·설정을 확인했다. 실제 사전학습 record 목록은 없어 개별 중복 검증과는 구분한다. 동일한 중심9초/선형head에서 pretraining 표현의 기초 가치를 확인하며 기존 A에 결합하지 않는다.
 
 이후 기존 구상의 표현 공간 보간 규제와, 남은 후보의 재현성 확인 중 정보 가치가 큰 쪽을 선택한다. 연구 구상의 모든 항목을 의무적으로 실행하거나 현재 결과에 맞춰 큰 grid를 만들지 않는다. 외부 사전학습은 pretraining cohort와 PTB-XL 평가 환자 중복을 확인할 수 있을 때만 별도 설계한다.
 

@@ -35,6 +35,7 @@ case "${2:-pretrain}" in
     experts) study=morphology_experts ;;
     mix) study=representation_mixup ;;
     pool) study=pooling_shrinkage ;;
+    external) study=external_pretraining ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"
@@ -61,6 +62,7 @@ mkdir -p /workspace/ecg_runs
 git -C "$repo" worktree add --detach "/workspace/ecg_runs/$run_id" "$revision"
 cd "/workspace/ecg_runs/$run_id"
 python -m pip install wfdb pandas numpy scikit-learn tqdm matplotlib
+if [[ "$study" == external_pretraining ]]; then python -m pip install einops==0.8.1; fi
 python -c "import torch; assert torch.cuda.is_available(); print('GPU:', torch.cuda.get_device_name(0))"
 
 # A new input directory avoids replacing a cache used by another study.
