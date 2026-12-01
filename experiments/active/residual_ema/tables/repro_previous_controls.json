@@ -1,0 +1,22 @@
+{
+  "43_control": {
+    "weights_equal": true,
+    "old_best_epoch": 20,
+    "new_best_epoch": 20
+  },
+  "43_ema": {
+    "weights_equal": true,
+    "old_best_epoch": 21,
+    "new_best_epoch": 21
+  },
+  "44_control": {
+    "weights_equal": true,
+    "old_best_epoch": 18,
+    "new_best_epoch": 18
+  },
+  "44_ema": {
+    "weights_equal": true,
+    "old_best_epoch": 23,
+    "new_best_epoch": 23
+  }
+}

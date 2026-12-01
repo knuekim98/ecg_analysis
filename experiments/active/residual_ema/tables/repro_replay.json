@@ -1,0 +1,113 @@
+{
+  "42": {
+    "split": "fold8",
+    "records": 2129,
+    "patients": 1854,
+    "checks": [
+      {
+        "model": "control",
+        "checkpoint_sha256": "91261b40782712970d2e5c8cf42b8d7a1eabcd3d7c44fd42b2c71d8ff70fc6a1",
+        "max_probability_error": 1.0120114135592218e-06
+      },
+      {
+        "model": "ema",
+        "checkpoint_sha256": "daa36487d3c61cc3ef7677f37dff345145c29613c91879fce6d9fd5faea5ef58",
+        "max_probability_error": 7.732241821267749e-07
+      },
+      {
+        "model": "affine",
+        "checkpoint_sha256": "778f860e9343834d3b5e65acb4dacadad4b570bc7160d827a0c510d260eda521",
+        "max_probability_error": 6.834197997518388e-07
+      },
+      {
+        "model": "affine_ema",
+        "checkpoint_sha256": "8573599b157085014224e925df60037c0bc9a01123a25bc89030006e84f7eb20",
+        "max_probability_error": 1.485181961080606e-06
+      },
+      {
+        "model": "gelu",
+        "checkpoint_sha256": "ee6b862c822d25cfec6b5366e96d16d671aebb5ad1fcb7e807ce7d7db9a764a3",
+        "max_probability_error": 5.395310974654066e-07
+      },
+      {
+        "model": "gelu_ema",
+        "checkpoint_sha256": "d6cd150297b4a996416518c4fa935bfac0a4419d0fcf35280ec373c37e9debb2",
+        "max_probability_error": 6.002342987088127e-07
+      }
+    ]
+  },
+  "43": {
+    "split": "fold8",
+    "records": 2129,
+    "patients": 1854,
+    "checks": [
+      {
+        "model": "control",
+        "checkpoint_sha256": "170f6204ae72c18f7d6f347f591c3e859ce2a07abede7c3276b7c8239800aba2",
+        "max_probability_error": 9.58135681128347e-07
+      },
+      {
+        "model": "ema",
+        "checkpoint_sha256": "a7924a4685c78d8b4bc9fe7bebed3116242abf7be658aa6f3509bd1a3d99b7dd",
+        "max_probability_error": 6.556436157323375e-07
+      },
+      {
+        "model": "affine",
+        "checkpoint_sha256": "54593cf52d4d98bf39003abc441e09fea7d24909a2547316f070e1ceb1235f53",
+        "max_probability_error": 4.7508255007766564e-07
+      },
+      {
+        "model": "affine_ema",
+        "checkpoint_sha256": "835e945b2989a251440f672d5be2d6dfe3766139355da9fc4719663ce22c8185",
+        "max_probability_error": 7.721282195838342e-07
+      },
+      {
+        "model": "gelu",
+        "checkpoint_sha256": "a3c1e06674a74de552b24962a78330dace3051bb5abb772ada1b5a8261e5cf37",
+        "max_probability_error": 5.899765014305558e-07
+      },
+      {
+        "model": "gelu_ema",
+        "checkpoint_sha256": "ebbb5309fa0bf146b1f72f52057e9cda4ab99eb23b07a13bd97e6ccdd9b93ebf",
+        "max_probability_error": 6.563393402103657e-07
+      }
+    ]
+  },
+  "44": {
+    "split": "fold8",
+    "records": 2129,
+    "patients": 1854,
+    "checks": [
+      {
+        "model": "control",
+        "checkpoint_sha256": "26f840e6589b97c495aeea61e35d285316b150a0cd467d5cc1121b091347afd2",
+        "max_probability_error": 7.563079833516895e-07
+      },
+      {
+        "model": "ema",
+        "checkpoint_sha256": "bde9f1a1718c365c1c6c74a877f5ba29d23b07c3d0bd1454311aa829f7e88242",
+        "max_probability_error": 7.701299286066998e-07
+      },
+      {
+        "model": "affine",
+        "checkpoint_sha256": "7eb5188ace0d5e3133541b55f0bfd2cd0372b8055a6ef985894907a9e7709f72",
+        "max_probability_error": 6.516255950939076e-07
+      },
+      {
+        "model": "affine_ema",
+        "checkpoint_sha256": "d3501047a2f12b04ead915b8bfb88fe32aa456587d09535c34e56f850add71a4",
+        "max_probability_error": 5.335262298622467e-07
+      },
+      {
+        "model": "gelu",
+        "checkpoint_sha256": "9a116da8cef55e854cba3a1c828ff123c4aa2b8bf98dc31e5229d3a1da89fddc",
+        "max_probability_error": 7.339263916050776e-07
+      },
+      {
+        "model": "gelu_ema",
+        "checkpoint_sha256": "15e0aa8a5330530f729c3849b2d1b2736764454ef6841f77d5cb14c70c8d1b1d",
+        "max_probability_error": 5.524543762458478e-07
+      }
+    ]
+  }
+}

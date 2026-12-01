@@ -2,9 +2,13 @@
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
-현재 후속: 약 2시간 자율 연구 중이다(2026-12-01 10:34 KST 시작). [확장 문맥](../experiments/active/extended_context/RESULTS.md)의 real−padded AUROC −.003009와 worst offset −.002459는 음수 구간이어서 현재 구현을 후순위로 정했다. 원 0.8초에서 [residual × EMA .99](../experiments/active/residual_ema/README.md)의 3경로/6checkpoint 대조를 실행 중이다. 다음은 사전 설계한 [저역통과 대조](../experiments/active/anti_alias/README.md)이며, 저장 예측을 이용한 [고정 3-crop 평균](../experiments/active/crop_average/README.md)도 별도 검증한다. Test/CV 절차는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.
+현재 후속: 약 2시간 자율 연구 중이다(2026-12-01 10:34 KST 시작). [확장 문맥](../experiments/active/extended_context/RESULTS.md)과 [저역통과](../experiments/active/anti_alias/RESULTS.md)는 현재 구현에서 clean/최악 offset AUROC가 낮아져 후순위다. [Residual3-seed](../experiments/active/residual_ema/REPRO_RESULTS.md)는 GELU 단독의 작지만 일관적인 방향과 EMA 위 작은 추가 가치를 구별했다. Head grid보다 입력 길이·대역을 유지하는 [encoder 내부 시간축 대 채널축 residual 대조](../experiments/active/encoder_depth/README.md)를 우선 실행한다. 같은 추가 파라미터 수와 초기 함수를 맞추고 IEEE FP32 정책에서 control까지 새로 학습한다. [고정3-crop](../experiments/active/crop_average/RESULTS.md)은 제한된 이동 범위의 robustness 후보로 보존한다. Test/CV는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
+
+## 단계별 당시 결정
+
+아래는 각 실험 종료 시점의 결정 기록이다. “다음”, “미실행” 등의 표현은 당시 상태이며, 이후 완료 여부는 맨 위 최신 후속과 해당 실험의 RESULTS 문서를 따른다.
 
 최신 실행 후 결정: **원 head / affine residual / GELU residual**의 fold-8 seed-42 대조를 완료했다. [결과](../experiments/active/nonlinear_readout/RESULTS.md)에서 primary GELU−control AUROC +0.000492 [−0.000244,+0.001320], GELU−affine +0.000284 [−0.000242,+0.000889]로 사전 기준에 미달했다. 두 residual의 AP 개선 신호는 보존하지만 primary를 바꾸거나 width/activation grid로 확대하지 않는다. 같은 초기 출력·base state·후보 파라미터 수를 맞췄고 실제 학습도 모두 best 18/종료 23 epoch였다. 다음 우선순위는 기존 후보의 **1.2초 zero-padded control 대 실제 확장 문맥**이다. 같은 R 위치·encoder 크기·token ID를 유지하며 바깥 앞/뒤 200 ms의 추가 정보만 비교하도록 설계한다. [입력 감사](../experiments/reference/context_windows/FINDINGS.md)에서 일부 P/T 누락은 있었지만 오류와의 단순 관계는 없었으므로 성공을 가정하지 않는다. 이번에는 readout만 3회 실행했고 문맥 대조는 아직 미구현·미실행이다. EMA .99는 향후 조합 후보로 보존한다.
 

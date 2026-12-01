@@ -13,3 +13,5 @@
 python tools/start_vast.py --study combo-repro --reference-dir /workspace/ecg_checkpoints/active/residual_ema/20261201T020031Z
 python tools/start_vast.py --action fetch --sftp
 ```
+
+이번 실행의 source는 `3dca57d`다. 후속 encoder 실험이 공통 dispatch를 확장했으므로 이 동결 재현을 다시 실행할 때는 해당 commit의 worktree를 사용한다. 현재 main에서 source 일치 검사가 실패한다고 검사를 제거하지 않는다. 집계/보고는 bundle의 source commit에서 학습 파일 hash를 확인하도록 작성했다.

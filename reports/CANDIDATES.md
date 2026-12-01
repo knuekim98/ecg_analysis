@@ -6,7 +6,9 @@
 | --- | --- | --- |
 | 기준으로 채택 | 전압 보존 RMS, beat CNN + mean/class-attention, two-view JS | 기존 실험의 성능 또는 crop robustness 근거. 현재 JS를 모든 새 대조의 기준으로 유지 |
 | 유망한 조합 후보 | EMA .99 | 내부 3-seed AUROC/AP 이득과 fold-9 robustness 이득. Fold-9 clean AUROC/AP는 불확실. 다른 유망한 변경과 같은 학습 경로에서 재검증 |
-| 유망하나 반복 확인 중 | Affine / GELU residual head | 단독 AP +.002984/+.001956. EMA 위 추가 AUROC는 +.000049/+.000069로 매우 작고 불확실하며 단독 이득이 상당 부분 겹침. **둘 다 보존**, 단독/EMA 조합의 고정3-seed 확인 중 |
+| 작지만 일관적인 후보 | GELU residual 단독 | 3-seed 평균 AUROC +.000287/AP +.001244, AUROC·AP·worst가3/3 양수. 공동 구간은0 포함, 새 두 seed Fmax는 음수. HYP 신호를 보존하되 확정 우위로 채택하지 않음 |
+| 혼합된 신호, 후순위 | Affine residual 단독 | 3-seed 평균 AUROC +.000160/AP +.001424, 세 핵심 점수 방향은각2/3 양수. GELU보다 불일치가 크지만 HYP AP 개선 관찰을 보존 |
+| 현재 추가 가치 작음, 조합 후보 보존 | Residual + EMA .99 | 3-seed EMA 위 추가 AUROC affine +.000029/GELU +.000073, AP +.000033/+.000129. 구간은0 포함, 새 두 seed 평균 AP는 둘 다 음수. 다른 표현과의 조합 가능성은 유지하되 같은 head grid는 후순위 |
 | Robustness 후보 | 고정 3-crop probability average | Linear EMA clean ΔAUROC −.000038/ΔAP −.000611, 미확정. 중심±20 ms 포함 worst +.000844의 양의 구간. Forward3회 비용과 제한된 이동 범위를 명시하고 clean 개선과 구분 |
 | 작은 신호, 후순위 | Ranking loss .1, 정량 특징 MLP | Ranking 3-seed AP 방향은 일관적이나 AUROC·robustness 미확정. 정량 특징은 내부 개선 후 fold-9 차이 불확실. 즉시 grid하지 않되 보조 후보로 보존 |
 | 현재 구현의 추가 가치 작음 | 평균/중앙값 파형 보조 | AUROC 차이 거의 0, AP/robustness 불확실, 비용 증가. 모든 template 방법이 무효라는 뜻은 아님 |
@@ -20,4 +22,4 @@
 
 실험은 한 가설의 matched comparison으로 센다. Arm/seed 수와 실제 학습 횟수는 별도 기록한다. 무작위 grid보다 새로운 입력 정보 → 규제/학습법 → 유망 요소의 작은 factorial 조합 → 고정 recipe 재현의 순서를 따른다. 각 결과를 보고 다음 대조를 정하며 사전 설계와 사후 선택을 구별한다.
 
-확장 문맥, residual×EMA, anti-alias, 고정3-crop 대조를 완료했다. 현재는 residual 단독/조합을3-seed로 확인하고 있다. 이후 고정 recipe의 fold-9 확인과 새로운 표현 학습 후보 중 근거가 높은 쪽을 정한다. 단독 개선량을 더해 조합 성능을 예상하지 않는다. Test를 본 뒤 recipe를 바꾸는 과정은 최종 평가로 부르지 않는다.
+확장 문맥, residual×EMA, anti-alias, 고정3-crop 및 [residual3-seed](../experiments/active/residual_ema/REPRO_RESULTS.md)를 완료했다. EMA 위 추가 가치가 작아, 다음은 같은 입력에서 [encoder 내부 temporal 대 pointwise residual](../experiments/active/encoder_depth/README.md)을 점검한다. 단독 개선량을 더해 조합 성능을 예상하지 않는다. Test를 본 뒤 recipe를 바꾸는 과정은 최종 평가로 부르지 않는다.
