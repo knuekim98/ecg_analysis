@@ -32,6 +32,9 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     elif study == 'rank':
         from experiments.active.ranking_loss.model import RankingModel as Model, MODEL_NAMES
         keys = ('control', 'ranking')
+    elif study == 'balance':
+        from experiments.active.class_balance.model import BalanceModel as Model, MODEL_NAMES
+        keys = ('control', 'bounded')
     elif study == 'ema':
         from experiments.active.weight_averaging.model import AverageModel as Model, MODEL_NAMES
         keys = ('control', 'ema')
@@ -46,8 +49,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging'}[study]
+    if study in ('quant','rank','ema','balance'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)
@@ -124,7 +127,7 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--study',choices=('pretrain','template','quant','rank','ema'),required=True)
+    parser.add_argument('--study',choices=('pretrain','template','quant','rank','ema','balance'),required=True)
     parser.add_argument('--checkpoint-dir',type=Path,required=True)
     parser.add_argument('--seed',type=int,default=42)
     parser.add_argument('--output-dir',type=Path)

@@ -86,8 +86,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--seed", type=int, default=42)
     if family == "pretrain":
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
-    if family in ("quant", "rank", "ema"):
-        parser.add_argument("--validation-fold", type=int, choices=(8,9), default=8)
+    if family in ("quant", "rank", "ema", "balance"):
+        parser.add_argument("--validation-fold", type=int, choices=(8,) if family=='balance' else (8,9), default=8)
     if family=='ema':
         parser.add_argument('--decay-study',action='store_true',help='Fixed 0.9/0.99/0.999 shadows; internal fold 8 only')
     args = parser.parse_args()
@@ -108,7 +108,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema') else {}
+    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance') else {}
     loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired, **data_options)
@@ -137,6 +137,13 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     print(f"{args.model}: device={device}, parameters={parameters:,}, normalization={normalization}", flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=.01)
     criterion = nn.BCEWithLogitsLoss()
+    train_criterion = criterion
+    if family == 'balance':
+        from experiments.active.class_balance.model import fit_settings, CombinationBCE, MODEL_NAMES as BALANCE_NAMES
+        dataset = loaders['train'].dataset
+        balancing = fit_settings(dataset.labels, dataset.frame.index, args.model)
+        if args.model == BALANCE_NAMES[1]:
+            train_criterion = CombinationBCE(balancing).to(device)
     best_loss, best_state, best_epoch, stale = float("inf"), None, 0, 0
     history = []
     started = time.perf_counter()
@@ -166,7 +173,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
                 postfix["lr"] = f"{applied_lr:.2e}"
             progress.set_description(f"{args.model} {epoch}/{args.epochs} train", refresh=False)
             components = {}
-            train_loss = epoch_loss(model, loaders["train"], device, criterion, optimizer,
+            train_loss = epoch_loss(model, loaders["train"], device, train_criterion, optimizer,
                                     progress, postfix, "train", consistency_weight, components, **rank_options)
             progress.set_description(f"{args.model} {epoch}/{args.epochs} val", refresh=False)
             val_loss = epoch_loss(model, loaders["val"], device, criterion,
@@ -246,6 +253,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if family == 'rank':
         settings.update(ranking=ranking_settings(args.model, args.validation_fold),
                         validation_split=f'fold{args.validation_fold}')
+    if family == 'balance':
+        settings.update(balancing=balancing, validation_split='fold8')
     if averages:
         settings.update(averaging=averaging_settings(args.model,args.validation_fold,args.decay_study),validation_split=f'fold{args.validation_fold}',
                         online_final_state_sha256=trajectory_hash.hexdigest(),

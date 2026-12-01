@@ -1,6 +1,6 @@
-# 다음 주제: 5-superclass 조합별 학습 기여 균형
+# 5-superclass 조합별 학습 기여 균형
 
-2026-12-01. EMA의 추가 decay/epoch 탐색을 정리한 뒤 전환할 주제다. **분포·오류 점검과 대조 설계까지 준비했으며 새 모델은 아직 학습하지 않았다.** 원래 [연구 구상](../../../reports/RESEARCH_PLAN.md)의 동시 superclass 균형 후보를 작은 통제 실험으로 좁힌다. 추가 subclass target이나 진단 코드는 사용하지 않는다.
+2026-12-01. 사전 설계에 따라 **uniform JS 대 bounded-combination BCE + JS**를 구현했다. 원래 [연구 구상](../../../reports/RESEARCH_PLAN.md)의 동시 superclass 균형 후보를 작은 통제 실험으로 좁힌다. 추가 subclass target이나 진단 코드는 사용하지 않는다. EMA 0.99는 사용자 결정에 따라 추후 다른 방향과 조합할 후보로 보존하며, 이번 대조에는 추가하지 않는다.
 
 ## 먼저 확인한 사실
 
@@ -19,7 +19,7 @@ Fold 8의 STTC− stratum은 1,615건 중 HYP+ 122건, STTC+ stratum은 514건 �
 
 ## 다음 학습에서 분리할 한 가지
 
-가설은 일부 superclass 조합에 대한 학습 기여를 완만하게 늘리면 기존 JS의 5-class 표현이 개선될 수 있다는 것이다. 구조·입력·EMA·LR을 함께 바꾸지 않는다. **Online JS + 균일 record BCE 대 Online JS + 조합별 제한 가중 BCE**의 두 조건을 비교할 예정이다.
+가설은 일부 superclass 조합에 대한 학습 기여를 조절하면 기존 JS의 5-class 표현이 개선될 수 있다는 것이다. 구조·입력·EMA·LR을 함께 바꾸지 않는다. **Online JS + 균일 record BCE 대 Online JS + 조합별 제한 가중 BCE**의 두 조건을 비교한다.
 
 - 동일 encoder/attention/초기화/shuffle/two-view crop, AdamW LR 3e-4 / weight decay .01 / batch 128, JS weight 1, 최대 40 epoch / unweighted validation BCE patience 5를 유지한다. Record sampling 순서를 바꾸지 않고 BCE에만 가중한다. JS는 현재처럼 균일 가중한다.
 - 각 train subset의 5-label 전체 조합 빈도 `n_g`만 사용한다. `n_g≥30`에서는 `w_g=clip(c/sqrt(n_g),0.5,2)`로 두고, train record 평균 가중치가 1이 되도록 양의 상수 `c`를 정한다. `n_g<30`은 가중치 1로 고정해 극소수 조합을 과도하게 반복하지 않는다. 숫자는 첫 대조 전에 고정하며 grid를 돌리지 않는다.
@@ -30,7 +30,21 @@ Fold 8의 STTC− stratum은 1,615건 중 HYP+ 122건, STTC+ stratum은 514건 �
 ## 재현
 
 ```powershell
+python tools/start_vast.py --study balance
+python tools/start_vast.py --action status
+python tools/start_vast.py --action fetch --sftp
+python experiments/active/class_balance/analyze.py --checkpoint-dir checkpoints/active/class_balance/RUN_ID
+
+# 학습 전 분포 분석의 재현
 python experiments/active/class_balance/inspect_groups.py --checkpoint-dir checkpoints/active/weight_averaging/20261130T223142Z
 ```
 
-이 명령은 cache/weight를 바꾸지 않고 metadata와 이미 저장된 예측을 읽는다. 전체 labeled fold, labels, ECG ID, token·normalization·protocol, export 지표를 기존 검증 코드로 확인한다. 산출물은 `outputs/active/class_balance/`이며 보고용 표는 [조합 요약](tables/combinations.csv), [seed별 조합 오류](tables/combination_seeds.csv), [HYP/STTC 조건부 지표](tables/hyp_sttc_strata.csv)다. 아직 재가중 학습 코드를 구현하거나 GPU 실험을 시작하지 않았다.
+마지막 분포 분석 명령은 cache/weight를 바꾸지 않고 metadata와 기존 예측을 읽는다. 산출물은 `outputs/active/class_balance/`이며 사전 보고용 표는 [조합 요약](tables/combinations.csv), [seed별 조합 오류](tables/combination_seeds.csv), [HYP/STTC 조건부 지표](tables/hyp_sttc_strata.csv)다.
+
+## 구현과 학습 전 확인
+
+- `model.py`의 두 이름은 같은 215,461-parameter class-attention이다. 가중치는 loader를 추가 순회하지 않고 train dataset의 labels/ECG IDs에서 적합한다. Counts/계수/가중치/적합 기록 hash를 저장하고 평가 시 실제 folds 1–7 metadata와 다시 대조한다.
+- 각 view의 `mean_records(w × mean_5_labels(BCE))`를 평균하고 기존 비가중 JS를 더한다. Batch 가중치 합으로 나누지 않는다. `train_bce`는 bounded 조건에서는 **가중 BCE**이므로 두 조건의 train loss 절대값을 일반화 성능처럼 비교하지 않는다. Validation BCE는 양쪽 모두 비가중이며 각자의 최소값으로 checkpoint를 선택한다.
+- 가중치의 전체 record 평균은 1, 범위는 [0.5,2]다. 실제 train 14,955건/21조합에서 `c=39.858819332766345`, NORM 단독 0.500035, HYP 단독 2, HYP+STTC 1.657908이다. 30건 미만의 네 조합은 모두 1이다. 제한된 가중치라도 HYP 양성의 BCE 기여 비중은 12.38%→23.42%, NORM은 44.56%→25.25%로 상당히 바뀐다. 실제 유병률이 바뀌었다는 뜻이 아니며 확률·class별 tradeoff를 함께 확인한다.
+- `run.py`는 fold 8/seed 42의 새 두 조건을 학습하고 원래 crop·matched 0/±20/±40 ms·환자 paired bootstrap 500회를 평가한다. `analyze.py`는 내려받은 두 checkpoint를 CPU에서 재추론하고 robustness 구간·조합별 오류·가중 기여·사전 진행 기준을 기록한다. 모델·캐시·이전 결과를 덮어쓰지 않는다.
+- 138개 회귀 검증을 통과했다. 새 검증은 가중치 bounds/mean/rare-group, loss 식과 gradient, JS 불변, control 초기화·gradient 일치, 비가중 validation 선택, fold-9 실행 방지를 포함한다. 새 캐시나 외부 weight는 필요 없다.

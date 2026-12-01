@@ -7,7 +7,7 @@ GROUPS = {'a':'reference/beat_models', 'b':'archive/lead_geometry',
           'readout':'archive/coarse_readout', 'scale':'archive/temporal_scale',
           'lr':'archive/lr_schedule', 'template':'active/template_morphology',
           'quant':'active/quantitative_features', 'rank':'active/ranking_loss',
-          'ema':'active/weight_averaging'}
+          'ema':'active/weight_averaging', 'balance':'active/class_balance'}
 
 
 def experiment_dir(family):

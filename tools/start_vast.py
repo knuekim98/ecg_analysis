@@ -61,7 +61,7 @@ def main():
     parser.add_argument('--identity', type=Path, default=config.get('identity'), help='Local private key; never uploaded')
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
     parser.add_argument('--sftp',action='store_true',help='Fetch one archive using installed paramiko; retain SHA-256 checks')
-    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup'), default='pretrain')
+    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup','balance'), default='pretrain')
     parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant/rank/EMA: internal 8 or confirmation 9')
     parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
     parser.add_argument('--reference-dir', help='Existing remote seed42 bundle for rank-repro or ema-repro')
@@ -99,7 +99,7 @@ def main():
         if (job['host'],job['port']) != (args.host,args.port):
             raise ValueError('Receipt belongs to a different instance endpoint')
         remote = job['remote_dir']
-        if not re.fullmatch(r'/workspace/ecg_checkpoints/active/(masked_pretraining|template_morphology|quantitative_features|ranking_loss|weight_averaging)/[0-9]{8}T[0-9]{6}Z',remote):
+        if not re.fullmatch(r'/workspace/ecg_checkpoints/active/(masked_pretraining|template_morphology|quantitative_features|ranking_loss|weight_averaging|class_balance)/[0-9]{8}T[0-9]{6}Z',remote):
             raise ValueError('Invalid result directory in receipt')
         if args.action == 'status':
             command = f"if test -f {remote}/exit_code.txt; then cat {remote}/exit_code.txt; else echo RUNNING; fi; "
@@ -181,7 +181,7 @@ def main():
     if result.stderr: print(result.stderr,flush=True)
     result.check_returncode()
     remote = next(line.removeprefix('ECG_RUN_DIR=') for line in result.stdout.splitlines() if line.startswith('ECG_RUN_DIR='))
-    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=None if args.study=='ema-followup' else args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro') else 9),indent=2))
+    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=None if args.study=='ema-followup' else args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro','balance') else 9),indent=2))
     print('Remote launch finished. Follow the log and result path printed above.', flush=True)
 
 

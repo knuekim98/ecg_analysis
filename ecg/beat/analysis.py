@@ -70,6 +70,11 @@ def load_exports(folder, data_dir, stems, validation_fold=9):
         scores = score_predictions(labels[keep], p)
         if any(not np.isclose(scores[k], run["validation"][k], atol=1e-7, rtol=0) for k in scores):
             raise ValueError(f"Export/metric mismatch: {name}")
+        if run.get('family') == 'balance':
+            from experiments.active.class_balance.model import fit_settings
+            train = frame.strat_fold.lt(8).to_numpy()
+            if validation_fold != 8 or run['balancing'] != fit_settings(labels[train], frame.index[train], run['model_name']):
+                raise ValueError('Combination weights were not fit on the expected training records')
         runs[name], frames[name] = run, pred
     reference = next(iter(runs))
     for name in runs:

@@ -28,6 +28,8 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
         from experiments.active.quantitative_features.model import MODEL_NAMES as names
     elif study=='rank':
         from experiments.active.ranking_loss.model import MODEL_NAMES as names
+    elif study=='balance':
+        from experiments.active.class_balance.model import MODEL_NAMES as names
     elif study=='ema':
         from experiments.active.weight_averaging.model import MODEL_NAMES as names
         if decay_study:
@@ -39,7 +41,7 @@ def training_commands(data_dir, cache_dir, output_dir, num_workers=0, study='con
             for name in names]
     if study=='pretrain':
         commands[1].extend(['--encoder-checkpoint',str(Path(output_dir)/PRETRAIN_FILE)])
-    if study in ('quant', 'rank', 'ema'):
+    if study in ('quant', 'rank', 'ema', 'balance'):
         for command in commands:
             command.extend(['--validation-fold',str(validation_fold)])
             if decay_study:
@@ -64,6 +66,9 @@ def main(study='consistency'):
     elif study=='rank':
         from experiments.active.ranking_loss.model import MODEL_NAMES as names
         protocol='ranking_internal8_v1'
+    elif study=='balance':
+        from experiments.active.class_balance.model import MODEL_NAMES as names, PROTOCOL
+        protocol=PROTOCOL
     elif study=='ema':
         from experiments.active.weight_averaging.model import MODEL_NAMES as names
         protocol='same_trajectory_ema_internal8_v1'
@@ -72,8 +77,8 @@ def main(study='consistency'):
     parser.add_argument('--cache-dir',type=Path,default=ROOT/'data/cache')
     parser.add_argument('--output-dir',type=Path,default=checkpoint_dir(study))
     parser.add_argument('--num-workers',type=int,default=0,help='Use 2 on the GPU server or Colab')
-    if study in ('quant', 'rank', 'ema'):
-        parser.add_argument('--validation-fold',type=int,choices=(8,9),default=8)
+    if study in ('quant', 'rank', 'ema', 'balance'):
+        parser.add_argument('--validation-fold',type=int,choices=(8,) if study=='balance' else (8,9),default=8)
     if study in ('rank','ema'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     if study=='ema':
@@ -103,7 +108,7 @@ def main(study='consistency'):
         device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu',
         threads=4,workers=args.num_workers,data_dir=str(args.data_dir),cache_dir=str(args.cache_dir),
         qrs_sha256=hashlib.sha256((args.cache_dir/PEAK_FILE).read_bytes()).hexdigest())
-    if study in ('rank','ema'):
+    if study in ('rank','ema','balance'):
         environment['seed']=seed
     args.output_dir.mkdir(parents=True,exist_ok=True)
     env_path=args.output_dir/'environment.json'

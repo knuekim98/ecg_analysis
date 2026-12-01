@@ -16,6 +16,7 @@ case "${2:-pretrain}" in
     ema) study=weight_averaging ;;
     ema-repro) study=weight_averaging; run_script=repeat.py ;;
     ema-followup) study=weight_averaging; run_script=followup.py ;;
+    balance) study=class_balance ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

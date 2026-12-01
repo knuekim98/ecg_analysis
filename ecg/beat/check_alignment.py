@@ -81,16 +81,22 @@ def main(model_class=ApproachAModel, supported_names=("beat-mean", "beat-mean-ji
     if hashlib.sha256((args.cache_dir / PEAK_FILE).read_bytes()).hexdigest() != state["qrs_cache_sha256"]:
         raise ValueError("Use the training QRS cache")
     extra = {'feature_settings':state['quantitative'], 'validation_fold':state['quantitative']['validation_fold']} if family=='quant' else {}
-    if family in ('rank','ema'):
+    if family in ('rank','ema','balance'):
         from ecg.beat.summarize_study import validate_run
         validate_run(state, state['model_name'], family, state['seed'])
-        extra['validation_fold'] = state['ranking' if family=='rank' else 'averaging']['validation_fold']
+        field = {'rank':'ranking','ema':'averaging','balance':'balancing'}[family]
+        extra['validation_fold'] = state[field]['validation_fold']
     loaders, classes, manifest = (loader_builder or build_dataloaders)(args.data_dir, args.cache_dir, batch_size=64,
         local_cache_dir=args.local_cache_dir, seed=state["seed"], normalization=state["normalization"], **extra)
     if classes != state["classes"] or manifest != state["qrs_manifest"]:
         raise ValueError("Checkpoint data configuration differs")
     if family == 'quant' and loaders['train'].dataset.settings != state['quantitative']:
         raise ValueError('Quantitative features or fitting split differ')
+    if family == 'balance':
+        from experiments.active.class_balance.model import fit_settings
+        dataset = loaders['train'].dataset
+        if state['balancing'] != fit_settings(dataset.labels, dataset.frame.index, state['model_name']):
+            raise ValueError('Training combination fit differs')
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model_class(state["model_name"]).to(device).eval()
     model.load_state_dict(state["model"])

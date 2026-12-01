@@ -2,6 +2,8 @@
 
 최신 후속 완료: [fold-9 확인 및 decay 결과](FOLLOWUP_RESULTS.md). 내부에서는 0.99가 세 seed 모두 AUROC/AP가 가장 높았지만, 고정 0.99의 fold-9 AUROC 차이 구간은 0을 포함했다. JS를 유지하고 EMA 탐색은 정리한다. 다음은 [5-superclass 조합 균형](../class_balance/README.md)의 분포·오류 분석과 대조 설계다. 아래는 최초 설계와 단계별 결정을 보존한다.
 
+사용자 후속 결정: **EMA 0.99는 부분적 성능·robustness 이득을 근거로 향후 다른 방향과 조합할 후보로 보존한다.** 단독 decay 탐색을 마친 것이 조합 가능성까지 배제한다는 뜻은 아니다. 현재 class-balance 대조에는 EMA를 넣지 않아 학습 기여 변화의 효과를 분리한다.
+
 이전 후속 완료: [EMA 0.99 고정 3-seed 결과](REPRO_RESULTS.md). 모든 seed에서 AUROC·AP·최악 offset 점수가 상승했고 사전 기준을 통과해 고정 설정의 fold-9 확인으로 진행했다.
 
 실행 완료: [결과](RESULTS.md). EMA−online AUROC +0.001531/AP +0.004820의 환자 구간이 모두 0보다 높았다. Seed 42 내부 대조의 후속 확인 기준을 통과했으며, 다음 우선순위는 같은 설정의 추가 seed다. 아래는 실행 전에 고정한 설계다.
