@@ -2,7 +2,7 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md), [자율 연구 기록](reports/SESSION_2026-12-01.md), [근거별 후보](reports/CANDIDATES.md)를 읽는다. Residual3-seed에서 GELU 단독은 작지만 일관적인 방향, EMA 위 추가 효과는 거의0이었다. 확장 문맥·anti-alias는 현재 구현에서 손실, 고정3-crop은 제한된 범위의 robustness 후보로 보존한다. 다음 encoder 깊이 대조를 진행하며 [최종 평가](reports/EVALUATION_PROTOCOL.md)와 [문헌 비교 조건](reports/LITERATURE_COMPARISON.md)을 구별한다. Test는 보류한다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md), [자율 연구 기록](reports/SESSION_2026-12-01.md), [근거별 후보](reports/CANDIDATES.md)를 읽는다. 새 학습17회를 완료했다. GELU residual은 작은3-seed 신호, EMA 위 추가 효과는 거의0이었다. Temporal encoder/고정3-crop의 robustness 신호는 보존하고, 확장 문맥·anti-alias의 현재 구현은 후순위다. 다음은 [checkpoint 선택 기준 대조](reports/NEXT_STUDY.md)다. [최종 평가](reports/EVALUATION_PROTOCOL.md)와 [문헌 비교 조건](reports/LITERATURE_COMPARISON.md)을 구별하며 test는 보류한다.**
 
 ## 파일을 찾는 기준
 

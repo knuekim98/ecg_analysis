@@ -10,6 +10,8 @@
 | 혼합된 신호, 후순위 | Affine residual 단독 | 3-seed 평균 AUROC +.000160/AP +.001424, 세 핵심 점수 방향은각2/3 양수. GELU보다 불일치가 크지만 HYP AP 개선 관찰을 보존 |
 | 현재 추가 가치 작음, 조합 후보 보존 | Residual + EMA .99 | 3-seed EMA 위 추가 AUROC affine +.000029/GELU +.000073, AP +.000033/+.000129. 구간은0 포함, 새 두 seed 평균 AP는 둘 다 음수. 다른 표현과의 조합 가능성은 유지하되 같은 head grid는 후순위 |
 | Robustness 후보 | 고정 3-crop probability average | Linear EMA clean ΔAUROC −.000038/ΔAP −.000611, 미확정. 중심±20 ms 포함 worst +.000844의 양의 구간. Forward3회 비용과 제한된 이동 범위를 명시하고 clean 개선과 구분 |
+| 작은 신호, 단일 seed | Temporal encoder residual | Control 대비 AUROC +.000098/AP +.000958/worst +.000853, 모두 구간0 포함. 같은 parameter 수의 pointwise 대비 AUROC +.000226도 미확정. 조합 후보는 보존하되 폭/kernel grid는 보류 |
+| 현재 추가 가치 작음 | Pointwise encoder residual | Control 대비 AUROC −.000127/AP +.000649/worst +.000100, 구간0 포함. 추가24,576개 parameter에 비해 작은·혼합된 신호 |
 | 작은 신호, 후순위 | Ranking loss .1, 정량 특징 MLP | Ranking 3-seed AP 방향은 일관적이나 AUROC·robustness 미확정. 정량 특징은 내부 개선 후 fold-9 차이 불확실. 즉시 grid하지 않되 보조 후보로 보존 |
 | 현재 구현의 추가 가치 작음 | 평균/중앙값 파형 보조 | AUROC 차이 거의 0, AP/robustness 불확실, 비용 증가. 모든 template 방법이 무효라는 뜻은 아님 |
 | 현재 구현에서 손실 확인 | Temporal multi-scale, coarse readout, masked waveform 초기화, 조합 가중 BCE | 특정 class 또는 전체/offset 성능 손실, 이득 대비 비용·tradeoff 불리. 구조/목적을 바꾸는 새 근거 없이 그대로 조합하지 않음 |
@@ -22,4 +24,4 @@
 
 실험은 한 가설의 matched comparison으로 센다. Arm/seed 수와 실제 학습 횟수는 별도 기록한다. 무작위 grid보다 새로운 입력 정보 → 규제/학습법 → 유망 요소의 작은 factorial 조합 → 고정 recipe 재현의 순서를 따른다. 각 결과를 보고 다음 대조를 정하며 사전 설계와 사후 선택을 구별한다.
 
-확장 문맥, residual×EMA, anti-alias, 고정3-crop 및 [residual3-seed](../experiments/active/residual_ema/REPRO_RESULTS.md)를 완료했다. EMA 위 추가 가치가 작아, 다음은 같은 입력에서 [encoder 내부 temporal 대 pointwise residual](../experiments/active/encoder_depth/README.md)을 점검한다. 단독 개선량을 더해 조합 성능을 예상하지 않는다. Test를 본 뒤 recipe를 바꾸는 과정은 최종 평가로 부르지 않는다.
+확장 문맥, residual×EMA, anti-alias, 고정3-crop, [residual3-seed](../experiments/active/residual_ema/REPRO_RESULTS.md), [encoder 내부 대조](../experiments/active/encoder_depth/RESULTS.md)를 완료했다. 다음은 [선택 fold와 비교 fold를 분리한 checkpoint 기준 대조](NEXT_STUDY.md)다. 단독 개선량을 더해 조합 성능을 예상하지 않는다. Test를 본 뒤 recipe를 바꾸는 과정은 최종 평가로 부르지 않는다.

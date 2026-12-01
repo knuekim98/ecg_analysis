@@ -1,0 +1,6 @@
+study,new_training_paths,training_seconds
+extended_context,3,657.1270377151668
+residual_ema,3,676.1439201091416
+anti_alias,2,316.2399636460468
+encoder_depth,3,545.7107661250047
+residual_ema_repro,6,1308.9793188963085

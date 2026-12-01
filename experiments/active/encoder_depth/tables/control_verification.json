@@ -1,0 +1,21 @@
+{
+  "old_tf32_control_weights_equal": false,
+  "branches": {
+    "control": {},
+    "pointwise": {
+      "local.encoder.features.8.1.layers.0.weight": 8.780519485473633,
+      "local.encoder.features.8.1.layers.2.weight": 2.5674238204956055
+    },
+    "temporal": {
+      "local.encoder.features.8.1.layers.0.weight": 5.565305233001709,
+      "local.encoder.features.8.1.layers.2.weight": 2.4665496349334717
+    }
+  },
+  "shared_initial_state_sha256": "bc99afa539c3d43a2a59bdb81d436cf8c351dca95f79c845b73cee080f358022",
+  "precision": {
+    "dtype": "float32",
+    "amp": false,
+    "cudnn_allow_tf32": false,
+    "matmul_allow_tf32": false
+  }
+}

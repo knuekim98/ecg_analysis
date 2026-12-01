@@ -2,7 +2,7 @@
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
-현재 후속: 약 2시간 자율 연구 중이다(2026-12-01 10:34 KST 시작). [확장 문맥](../experiments/active/extended_context/RESULTS.md)과 [저역통과](../experiments/active/anti_alias/RESULTS.md)는 현재 구현에서 clean/최악 offset AUROC가 낮아져 후순위다. [Residual3-seed](../experiments/active/residual_ema/REPRO_RESULTS.md)는 GELU 단독의 작지만 일관적인 방향과 EMA 위 작은 추가 가치를 구별했다. Head grid보다 입력 길이·대역을 유지하는 [encoder 내부 시간축 대 채널축 residual 대조](../experiments/active/encoder_depth/README.md)를 우선 실행한다. 같은 추가 파라미터 수와 초기 함수를 맞추고 IEEE FP32 정책에서 control까지 새로 학습한다. [고정3-crop](../experiments/active/crop_average/RESULTS.md)은 제한된 이동 범위의 robustness 후보로 보존한다. Test/CV는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.
+현재 후속: 2026-12-01 [자율 연구](SESSION_2026-12-01.md)에서 확장 문맥, residual×EMA, anti-alias, 고정3-crop, residual3-seed, encoder 깊이 대조를 완료했다. EMA 위 residual 이득과 encoder의 clean 이득은 작았으나 GELU의3-seed 방향 및 temporal/3-crop의 robustness 신호는 [후보](CANDIDATES.md)로 보존한다. 다음 우선순위는 [folds1–6 학습 / fold7 선택 / fold8 비교의 BCE·AUROC·AP checkpoint 선택 대조](NEXT_STUDY.md)다. 구조 미세 grid보다 선택 정책의 전이를 확인하고 이후500 Hz 추가 정보 감사를 고려한다. Test/CV는 [평가 계획](EVALUATION_PROTOCOL.md)을 따른다.
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
 

@@ -1,5 +1,7 @@
 # Residual head × EMA .99 factorial
 
+완료 결과: [seed42 factorial](RESULTS.md), [고정3-seed 후속](REPRO_RESULTS.md). 아래는 실행 전 고정한 설계다.
+
 2026-12-01 사전 설계. 사용자 요청에 따라 단독 primary 기준 미달과 조합 후보 지위를 구별한다. [EMA .99](../weight_averaging/FOLLOWUP_RESULTS.md)와 [affine/GELU residual](../nonlinear_readout/RESULTS.md)의 양의 신호가 조합에서도 유지되는지 확인한다. 확장 문맥과 별개로 원래 0.8초 입력을 사용한다.
 
 - 기존 linear / affine residual / GELU residual의 **3개 학습 경로**, 각 경로의 online / EMA .99 **6개 checkpoint**. EMA는 첫 optimizer update 뒤 복사, 이후 매 step weight와 부동 BN buffer 평균, 정수 buffer 최신 복사다. BN recalibration과 inference ensemble은 없다.
