@@ -1,9 +1,14 @@
 # 연구 결과와 보고서 구성
 
-2026-12-01 갱신. **현재는 원 class-attention+JS 위 독립 방향 탐색 단계다.** 추가 residual/EMA/3-crop 조합과 새 fold9/10 평가는 보류한다. 최신 실행 상태는 [NEXT_STUDY](NEXT_STUDY.md), 후보 구분은 [CANDIDATES](CANDIDATES.md)를 따른다. 결과는 아래 실험별 기록에 보존한다.
+2026-12-01 갱신. **A 내부 대조에서 전체 ECG CNN–BiGRU와 시간–주파수 2D CNN까지 독립 평가를 확장했다.** 이번 단계에서 원격 GPU 신규 학습18회(용량2, 전체 구조8, BN/추세4, BiGRU 추가seed4)를 수행했다. 신규 residual/EMA/3-crop 조합·ensemble·stacking과 fold9/10 평가는 없다. 완료 범위와 후속 우선순위는 [NEXT_STUDY](NEXT_STUDY.md), 후보 구분은 [CANDIDATES](CANDIDATES.md)를 따른다.
 
 | 최근 완료한 질문 | 관찰과 판단 | 상세 |
 | --- | --- | --- |
+| 전체 ECG CNN–BiGRU | Seed42 .939568 대 같은 앞단 CNN .935335. 고정3-seed 평균 .939181 대 .936478, AUROC3/3 양수. AP2/3 양수이며 기존 A보다 세 seed 모두 낮음. 이질적 단독 후보로 보존 | [초기8fit](../experiments/active/global_architectures/RESULTS.md), [3-seed](../experiments/active/recurrent_replication/RESULTS.md) |
+| STFT 2D CNN | Power .894716 / complex .900609. 두 LR 모두 조기 과적합, 전체 CNN보다 뚜렷하게 낮음. Complex 상대 개선과 단독 실패를 구분하고 현재recipe 후순위 | [결과](../experiments/active/global_architectures/RESULTS.md) |
+| Record-balanced BN | Uniform 산술 대조 대비 AUROC −.000023/AP −.000222, 작은 변화이며 구간0 포함. 원 A 대조 재현 확인, 현 방식 추가 가치 작음 | [결과](../experiments/active/normalization_context/RESULTS.md) |
+| 선형 추세 제거 | AUROC .944570/AP .859150. 원 A 대비 AUROC +.001570 구간0 포함, AP +.004513/worst +.002161의 환자 구간 양수. MI 개선과 STTC 손실이 함께 있는 단일seed 후보 | [결과](../experiments/active/normalization_context/RESULTS.md) |
+| 100 Hz 용량 대조 | AUROC −.002302, worst −.002567의 구간 음수. 특정 폭 증가가250 Hz 보간 신호를 재현하지 못함. 순수 격자 효과로 단정하지 않음 | [결과](../experiments/active/encoder_capacity/RESULTS.md) |
 | 느린 기저선 증강 | AUROC +.001524/AP +.002329, 구간0포함. 다섯class AUROC양의 점 신호·합성기저선 하락폭 감소방향, 재현 후보 | [결과](../experiments/active/baseline_wander/RESULTS.md) |
 | 같은정보100→250 Hz 경로 | AUROC +.001592/AP +.005949/worst +.002394, AP 환자구간만양수. 정보량 증가 없는 작은신호, 용량·비용은 별개 | [결과](../experiments/active/sampling_grid/RESULTS.md) |
 | 외부 마지막block 적응 | 두조건 모두 best epoch0, AUROC 약.907877로 적응이득 없음. 현LR/해제층 grid중단 | [결과](../experiments/active/external_adaptation/RESULTS.md) |
@@ -21,6 +26,8 @@
 | 외부 ST-MEM 동결 표현 | Random .780505→pretrained .907877로 표현효과 확인, 현A 대체수준 미달. Head-only/마지막block 적응으로 분기 | [결과](../experiments/active/external_pretraining/RESULTS.md) |
 
 이 표의 새 점수는 내부 development fold8이다. 아래의 기존 fold9 대표 수치와 문헌 test 수치를 직접 순위화하지 않는다. 각 bootstrap은 반복 탐색의 선택 편향을 제거하지 않으며, 단일seed와 재현 확인 결과를 구분한다. [평가 절차](EVALUATION_PROTOCOL.md), [문헌 비교](LITERATURE_COMPARISON.md)를 따른다.
+
+이번 추가 결과만으로 원 A+JS를 교체하지 않는다. BiGRU−CNN의 환자+seed 공동 구간은 AUROC [−.000321,.005915], AP [−.002361,.012344]로0을 포함한다. A 대비 AUROC −.003794의 공동 구간 [−.006335,−.001276]은 음수다. STFT의 낮은 오류 상관에는 더 큰 오류 자체가 섞여 있어 앙상블 이득의 근거로 삼지 않는다. 추세 제거는 평균 점수만 보면 유망하지만 STTC 손실의 재현 여부가 채택 판단에 중요하다. 더 많은 미세grid보다 후보별 근거를 고정하고 후속 재현·결합 평가를 별도 설계할 시점으로 판단한다.
 
 ## 현재 근거가 있는 결론
 

@@ -1,5 +1,7 @@
 # 전체ECG CNN–BiGRU의 고정3-seed 확인
 
+실행 완료: [결과와 CPU 검증](RESULTS.md). 아래는 새 seeds43/44를 학습하기 전에 고정한 설계다.
+
 2026-12-01. 초기8fit의CPU재추론과환자paired분석후결정한후속이다. Seed42에서선택된LR.001의BiGRU−같은앞단CNN AUROC+.004233 [.001020,.007578], AP+.006327 [−.001166,.013871]. A_JS대비AUROC−.003433 [−.006521,−.000261]이므로A대체를주장하지않는다. 구조적으로다르다는이유만으로앙상블유망성을확정하지않는다.
 
 **구조·LR.001·WD.01·patience8·max40·단일viewBCE·모든전처리/precision을고정하고seeds43/44의CNN/BiGRU 4fit만추가**한다. Seed42는원bundle에서SHA검증후재사용하며새학습으로세지않는다. Seeds43/44에서새LR선택을하지않는다. 모든결과를보고하고좋은seed만남기지않는다. NativeA/EMA/residual/augmentation/3-crop을새구조에결합하지않는다. 신규fold9/10도없다.

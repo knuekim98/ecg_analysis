@@ -2,11 +2,11 @@
 
 2026-12-01 갱신. 사용자의 연구 방향에 따라 **통계적으로 확정되지 않았다는 이유만으로 효과 없음으로 분류하지 않는다.** 개별 실험의 사전 primary 판정은 보존하고, 종합 모델의 후보 여부는 별도로 관리한다. 구간이 0을 포함하는 것과 동등성 입증은 다르다. 다음 분류는 순위·비용·robustness·seed 일관성을 함께 보는 연구 우선순위이며 새 유의성 검정이 아니다.
 
-**현재 단계는 독립 방향 탐색이다.** 사용자의 후속 지시에 따라 residual/EMA/3-crop 등의 추가 조합 검증은 보류한다. 아래 “조합 후보”는 미래 후보의 보존을 뜻하며 즉시 실행하거나 새 대조군에 기본 적용한다는 뜻이 아니다. 이미 완료한 조합 결과는 그대로 보존한다.
+**독립 방향의 단독 평가를 기준으로 분류한다.** 전체 ECG CNN–BiGRU와 STFT 2D CNN, 기록별 BN과 추세 제거까지 범위를 넓혔다. 아래 “조합 후보”는 미래 후보의 보존을 뜻하며 즉시 실행하거나 새 대조군에 기본 적용한다는 뜻이 아니다. 이미 완료한 과거 조합 결과는 보존하지만 이번 단계의 새 조합·앙상블·fold9/10 평가는 없다.
 
 | 구분 | 후보 | 현재 근거 / 다음 사용 |
 | --- | --- | --- |
-| 기준으로 채택 | 전압 보존 RMS, beat CNN + mean/class-attention, two-view JS | 기존 실험의 성능 또는 crop robustness 근거. 현재 JS를 모든 새 대조의 기준으로 유지 |
+| 기준으로 채택 | 전압 보존 RMS, beat CNN + mean/class-attention, two-view JS | 기존 실험의 성능 또는 crop robustness 근거. A 내부 대조의 기준을 유지. 새 전체 파형 모델은 별도 CNN/BCE 대조로 평가 |
 | 작지만 일관적인 선택 후보 | Online AUROC checkpoint 선택 | 별도fold7 선택/fold8 비교3-seed AUROC +.000748/AP +.001800/worst +.000828, 세 지표3/3 양수이나 환자·seed 구간0 포함. Fmax/일부class 손실. BCE 기본정책 유지 |
 | 보조 선택 후보 | Online AP checkpoint 선택 | 같은3-seed 평균 AUROC +.001114/AP +.001945/worst +.001295,2개개선/1개동일checkpoint. 공동구간0 포함. Primary AUROC selector와 구분하고 사후 승자 채택하지 않음 |
 | 유망한 미래 조합 후보 | EMA .99 | 내부 3-seed AUROC/AP 이득과 fold-9 robustness 이득. Fold-9 clean AUROC/AP는 불확실. 근거를 보존하고 조합 재검증은 이후 단계로 보류 |
@@ -17,7 +17,7 @@
 | 작은 신호, 단일 seed | Temporal encoder residual | Control 대비 AUROC +.000098/AP +.000958/worst +.000853, 모두 구간0 포함. 같은 parameter 수의 pointwise 대비 AUROC +.000226도 미확정. 조합 후보는 보존하되 폭/kernel grid는 보류 |
 | 작은 신호, 단일 seed | 기록 단위 Gaussian .02mV | Matched control 대비 AUROC +.000840/AP +.003357/worst +.001248, 구간0 포함. MI 신호와 STTC tradeoff. 고정잡음에서 절대점수는 높지만 하락폭 감소는 없어 잡음 특이 robustness로 채택하지 않음 |
 | 작은 신호, 낮은추론비용의 재현 후보 | 느린 기저선 peak.02mV | AUROC +.001524/AP +.002329/worst +.001129, 구간0 포함. 다섯class AUROC 점 변화 양수. 합성.05mV의고정점 AUROC/AP구간양수, 하락폭 차이−.000518은0포함. 실제잡음/QRS robustness로 일반화하지 않음 |
-| 작은 신호, 단일 seed·비용 주의 | 같은정보100→250 Hz 입력 경로 | AUROC +.001592/AP +.005949/worst +.002394, AP 환자구간만 양수. 추가고주파 정보 없이 신호가 남지만 parameter9.4%증가·학습3.34배. HYP약점도 남아 용량 설명을 후속 독립 대조로 계획 |
+| 작은 신호, 단일 seed·비용 주의 | 같은정보100→250 Hz 입력 경로 | AUROC +.001592/AP +.005949/worst +.002394, AP 환자구간만 양수. Parameter9.4%증가·학습3.34배. 같은 예산의100 Hz 폭확대로 신호가 재현되지 않았으나 순수 격자 효과의 증명은 아님. HYP 약점과 재현 불확실성 보존 |
 | 전체 이득 재현 안 됨, class tradeoff 보존 | 고정 .5 mean/attention pooling | 3-seed AUROC +.000005/AP +.000974, 공동구간0 포함·각1/3 양수. 새두seed평균은두지표음수. MI AP3/3개선/STTC AP3/3손실은남아 있으나 전체개선 후보 우선도 하향. 비율grid·조합 보류 |
 | 표현 효과 확인, 대체 후보 미달 | 외부 ST-MEM 동결 probe | 같은 random frozen 대비 AUROC +.127373/AP +.223920의 양의구간. 절대 AUROC .907877/AP .774102로 현A보다낮고 큰85Mencoder. 마지막block 적응도 epoch0선택으로 현recipe 이득없음. 기초표현 효과는 보존 |
 | 작은 신호, 비용상 후순위 | SAM .05 + AdamW | AUROC +.000666/AP +.003838/worst +.000362, 모두 구간0 포함. HYP/MI 양의 방향과 STTC tradeoff. 두 gradient pass 및늦은종료로이전1-pass대비약2배시간. 조합·radius grid보류 |
@@ -34,6 +34,10 @@
 | Class tradeoff 불리, 후순위 | Post-pooling mixup .4 | AUROC −.000749/AP +.000499/worst +.000060은 구간0 포함. HYP −.006967의 구간 음수, 약1.31배 학습시간. Fmax상승만으로 채택하지 않고 grid·조합 보류 |
 | 현재 추가 가치 작음 | 원500 Hz의 추가 대역 | 같은250 Hz encoder의 high−low AUROC −.000131/AP −.000362, 구간0 포함. 대역 grid 중단. 두250 Hz 경로와 기존100 Hz의 차이는 전처리·구조가 얽힌 미확인 후속 신호 |
 | 현재폭의 이득없음·robustness 손실 | 원100 Hz parameter-matched 폭확대 | AUROC−.002302/AP−.002119 구간0포함, 다섯class AUROC점음수. Worst−.002567의구간음수. 같은parameter예산의보간250Hz보다낮지만순수격자효과의증명은아님. Widthgrid중단 |
+| 개선 방향 반복·미확정, 별도 계열 보존 | 전체 ECG CNN–BiGRU | CNN 대비3-seed AUROC3/3 양수·평균 +.002703, AP2/3·+.004994. 두 공동 구간0 포함. A 대비 AUROC −.003794/AP −.008645의 공동 구간은 음수로 대체 후보 미달. [재현 결과](../experiments/active/recurrent_replication/RESULTS.md)를 따르며 구조 차이만으로 앙상블 이득을 주장하지 않음 |
+| 현재 구현에서 뚜렷한 손실 | STFT power / complex 2D CNN | BCE로 선택한 단독 AUROC .894716/.900609, 전체 CNN .935335보다 낮고 차이 구간 음수. 복소 표현의 상대 개선은 있으나 두 LR 모두 조기 과적합. 현 FFT/창/폭 grid 중단, 모든 시간–주파수 모델의 실패로 일반화하지 않음 |
+| 현재 추가 가치 작음 | Record-balanced BatchNorm | Uniform-moment 대조 대비 AUROC −.000023/AP −.000222, 구간0 포함. Native 대조 재현 확인. Beat 수에 따른 통계 구성 차이를 보정했지만 개선 근거 없음; 동등성 입증과 구분 |
+| AP·offset 신호, class tradeoff 주의 | 기록별 선형 추세 제거 | 단일seed AUROC +.001570 구간0 포함, AP +.004513/worst +.002161의 환자 구간 양수. MI AUROC +.006734와 STTC −.004211의 상반된 구간. 오염 하락폭 감소는 미확인. 기본 전처리로 교체하지 않고 STTC 손실의 재현 여부를 우선 확인할 후보 |
 
 근거: [연구 요약](RESEARCH_SUMMARY.md), [EMA](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md), [residual](../experiments/active/nonlinear_readout/RESULTS.md). 후보 채택을 위해 항상 AUROC 구간 하한 >0만 요구하는 이진 선별은 사용하지 않는다. 확정 주장에는 강한 근거가 필요하지만, 조합 탐색에는 효과 방향·구간·AP·안정성·비용이 합리적인 유망 후보도 포함한다.
 

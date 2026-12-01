@@ -1,10 +1,10 @@
 # 5-superclass 성능 향상을 위한 연구 구상
 
-2026-12-01 17:45 KST 갱신. **독립 방향성 연구를 완료하는 것을 현재 goal로 설정한다. 목표 마감은 2026-12-02 00:00 KST다.** 기존 A 내부 개선뿐 아니라 전체 ECG 기반 CNN–BiGRU와 시간–주파수 2D CNN으로 구조·입력 표현의 범위를 넓힌다. 각 방향의 단독 성능을 먼저 평가하며, 이번 단계에서는 새 앙상블·stacking·후보 조합을 학습하거나 평가하지 않는다. Residual/EMA/3-crop 등의 결과는 미래 후보로 보존한다. 최신 실행 순서는 [NEXT_STUDY](NEXT_STUDY.md), 근거별 후보는 [CANDIDATES](CANDIDATES.md), 최종 평가 경계는 [EVALUATION_PROTOCOL](EVALUATION_PROTOCOL.md)을 따른다. 새 기록은 실험별 README/RESULTS에 남긴다.
+2026-12-01 갱신. **17:45 KST에 시작한 독립 방향성 연구의 핵심 범위를 마감(2026-12-02 00:00 KST) 전에 완료했다.** 기존 A 내부 개선뿐 아니라 전체 ECG 기반 CNN–BiGRU와 시간–주파수 2D CNN으로 범위를 넓혀 원격 학습18회·결과 회수·validation 분석·CPU 재추론 검증을 마쳤다. 새 앙상블·stacking·후보 조합과 fold9/10 평가는 수행하지 않았다. Residual/EMA/3-crop 등의 결과는 미래 후보로 보존한다. 결과와 후속 우선순위는 [NEXT_STUDY](NEXT_STUDY.md), 근거별 후보는 [CANDIDATES](CANDIDATES.md), 최종 평가 경계는 [EVALUATION_PROTOCOL](EVALUATION_PROTOCOL.md)을 따른다.
 
 ## 이번 독립 탐색의 범위와 완료 기준
 
-앞서 남은 탐색이 적다고 판단한 범위는 A 중심의 기존 계획이었다. 최근 실험의 공통 기준은 R 정렬 0.8초 beat → 공유 1D CNN → class-attention pooling → 5-superclass다. Jitter/JS는 입력·학습 절차이며, residual/EMA 등 모든 변형이 기준 구조에 누적된 것은 아니다. 전체 ECG CNN, global/beat Transformer와 fusion, lead geometry, ST-MEM 전이학습은 이미 수행했지만 RNN 및 시간–주파수 2D CNN의 직접 학습 이력은 없다.
+앞서 남은 탐색이 적다고 판단한 범위는 A 중심의 기존 계획이었다. A의 공통 기준은 R 정렬 0.8초 beat → 공유 1D CNN → class-attention pooling → 5-superclass다. Jitter/JS는 입력·학습 절차이며 residual/EMA 등 모든 변형이 누적된 구조가 아니다. 이전에는 전체 ECG CNN, global/beat Transformer와 fusion, lead geometry, ST-MEM 전이학습까지 수행했고, 이번에 직접 학습한 RNN과 시간–주파수 2D CNN을 추가했다. 아래 표는 결과 전에 고정한 핵심 질문이다.
 
 | 순서 | 독립 질문 | 사전 지정 평가와 범위 |
 | --- | --- | --- |
@@ -21,11 +21,26 @@
 
 완료는 사전 지정 핵심 방향의 구현/검사/원격 학습/결과 회수/validation 분석과 후보 장부 갱신까지다. 유의한 이득·작은 유망 신호·현 recipe 손실·미확인을 구분하고 실패를 해당 계열 전체의 불가능성으로 일반화하지 않는다. 남은 시간에 따라 선택적 후속을 줄이고 결과 해석/파일 검증 시간을 먼저 확보한다. 미완료 학습이 있으면 그대로 명시하며 마감 도달만으로 연구 완료를 선언하지 않는다. 이후 별도 단계에서 후보 재현 → 제한된 조합/앙상블 → recipe 고정 → fold9/10 최종 평가와 보고로 넘어간다.
 
+## 이번 단계의 결과와 종료 범위
+
+| 완료 질문 | 학습 횟수 | 판단과 근거 |
+| --- | ---: | --- |
+| 100 Hz 용량 설명 | 2 | [폭 대조](../experiments/active/encoder_capacity/RESULTS.md): AUROC −.002302, worst −.002567. 특정 폭 확대가250 Hz 보간 신호를 재현하지 못함. 순수 격자 효과의 증명은 아님 |
+| 전체 시퀀스·시간–주파수 구조 | 8 | [네 구조×두 LR](../experiments/active/global_architectures/RESULTS.md): BiGRU−CNN seed42 AUROC +.004233의 양의 환자 구간. STFT power/complex는 현재 recipe의 뚜렷한 손실 |
+| 기록별 BN·선형 추세 | 4 | [서로 결합하지 않은 대조](../experiments/active/normalization_context/RESULTS.md): BN 추가 가치 작음. Detrend는 AP·offset 신호와 STTC 손실이 함께 남는 단일seed 후보 |
+| BiGRU 신호의 고정 재현 | 4 | [LR .001 고정 seeds43/44](../experiments/active/recurrent_replication/RESULTS.md): CNN 대비 AUROC3/3 양수, AP2/3 양수이나 공동 구간0 포함. A 대비 AUROC/AP 공동 구간은 음수. Seed42 재사용은 새 학습으로 세지 않음 |
+
+총18 fits이며 가설 수와 seed/arm 수를 혼동하지 않는다. 기존 raw mV/QRS cache를 재사용했고 STFT는 batch에서 계산했다. 결과 회수 시 SHA 검증, 전체 validation CPU 재추론, 환자/label/RMS/초기화 검사를 수행했다. 단독 예측을 보존했으며 확률 평균·stacking이나 새 test 점수는 계산하지 않았다.
+
+**종료 범위는 이번에 합의한 핵심 독립 질문의 평가다. 모든 가능한 모델이나 모든 후보의 확증을 끝냈다는 뜻은 아니다.** 기존 계획의 선택 정책, loss, 표본 구성, 문맥·readout·lead 구조, 증강, 사전학습, 입력 대역/격자에 더해 새 시퀀스/2D 계열과 조건부 정규화 질문까지 검토했다. 현재 성능 신호 없이 LSTM/GRU 층수, STFT 창/CWT, BN 종류, filter cutoff 등의 미세 grid를 늘리지 않는다. 다른 표현을 시험할 구체적 근거가 생기면 별도 연구로 설계한다.
+
+다음 준비의 우선순위는 (1) 후보와 class 손실을 고정해 보고용 목록을 좁히기, (2) 선형 추세 제거의 STTC 손실이나 기존 기저선 증강·250 Hz 경로처럼 채택 판단을 바꿀 불확실성에 한해 고정 seed 재현, (3) 이후 별도로 결정된 단계에서 단순 평균 앙상블과 제한된 후보 조합을 비교하기다. 새 구조를 선택할 때는 단독 성능과 실제 오류 상보성을 함께 보며, 구조가 다르다는 이유만으로 STFT 모델을 포함하지 않는다. 이 후속 단계들은 이번 실행에 포함하지 않는다.
+
 완료한 후속은 [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md), [ASL](../experiments/active/asymmetric_loss/RESULTS.md), [VICReg](../experiments/active/latent_pretraining/RESULTS.md), [신호 잡음](../experiments/active/signal_noise/RESULTS.md), [SAM](../experiments/active/sharpness/RESULTS.md), [환자 수 곡선](../experiments/active/data_scaling/RESULTS.md), [주석 감사](../experiments/reference/annotation_audit/RESULTS.md)다. ASL/VICReg의 현재 recipe 손실과 noise/SAM의 작은 신호를 구분한다. 50→100% 환자에서 AUROC +.009754의 이득이 남았으므로 독립 정보 활용 가능성도 계속 검토한다.
 
 [주석 확신도 가중](../experiments/active/annotation_weighting/RESULTS.md)은 원BCE 대비 손실, [추가 대역](../experiments/active/input_resolution/RESULTS.md)은 이득 미확인이다. [두 형태 판별기](../experiments/active/morphology_experts/RESULTS.md)의 작은신호와 [표현 보간](../experiments/active/representation_mixup/RESULTS.md)의 HYP손실을 구분해 보존했다. [Pooling 축소3-seed](../experiments/active/pooling_shrinkage/REPRO_RESULTS.md)는 전체이득이 재현되지 않아 우선도를 낮췄다. [외부동결 표현](../experiments/active/external_pretraining/RESULTS.md)의 기초효과는 컸지만 현A에 못미쳤고 [마지막block 적응](../experiments/active/external_adaptation/RESULTS.md)도 현재recipe의 이득은 없었다. [표본격자](../experiments/active/sampling_grid/README.md)는 같은공식100 Hz 정보만 사용한다. 기존후보에 누적하지 않는다.
 
-최신 후속: [마지막block 적응](../experiments/active/external_adaptation/RESULTS.md)은 두조건 모두 epoch0가 선택돼 현recipe 이득이 없었다. [표본격자 결과](../experiments/active/sampling_grid/RESULTS.md)는 같은100 Hz 정보만으로 AUROC/AP/worst의 작은 양의 신호를 보였다. [느린 기저선 결과](../experiments/active/baseline_wander/RESULTS.md)도 작은 진단 성능·합성기저선 하락폭 감소방향을 보여 재현 후보로 보존했다. 다음은 parameter 증가 설명을 점검하는 [100 Hz 용량 대조](../experiments/active/encoder_capacity/README.md)다. 구현·검사했고 아직 학습하지 않았다. 기존후보와 결합하지 않는다.
+앞선 후속: [마지막block 적응](../experiments/active/external_adaptation/RESULTS.md)은 두조건 모두 epoch0가 선택돼 현recipe 이득이 없었다. [표본격자 결과](../experiments/active/sampling_grid/RESULTS.md)와 [느린 기저선 결과](../experiments/active/baseline_wander/RESULTS.md)의 작은 신호는 후보로 보존했다. 그 뒤 수행한 [100 Hz 용량 대조](../experiments/active/encoder_capacity/RESULTS.md)는 이득이 없었으며, 현재 완료 상태는 위 표와 연결된 결과를 따른다.
 
 아래는 누적 구상과 단계별 당시 판단이다. 과거의 “다음/미실행” 표현은 현재 진행 상태가 아니며 해당 실험 RESULTS와 위 최신 계획을 우선한다. 최초 후보 목록의 모든 항목을 의무적으로 실행하거나 미세 grid로 늘리지 않는다.
 

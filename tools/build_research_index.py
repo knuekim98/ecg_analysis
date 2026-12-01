@@ -52,6 +52,15 @@ def build_index():
                 with (alignment / 'comparison.csv').open(encoding='utf-8', newline='') as f:
                     matched = [r for r in csv.DictReader(f) if r['condition'] == 'matched_tokens']
                 row['worst_offset_auroc'] = min(float(r['macro_auroc']) for r in matched)
+            elif run.get('family') == 'normalization_context':
+                if run['checkpoint_sha256'] != row['sha256']:
+                    raise ValueError(f'Normalization run refers to different weights: {path}')
+                if (path.parent / 'alignment.csv').exists():
+                    with (path.parent / 'alignment.csv').open(encoding='utf-8', newline='') as f:
+                        matched = [r for r in csv.DictReader(f) if r['model'] == run['model_name']]
+                    if {int(r['offset_ms']) for r in matched} != {-40, -20, 0, 20, 40}:
+                        raise ValueError(f'Incomplete offset audit: {path}')
+                    row['worst_offset_auroc'] = min(float(r['macro_auroc']) for r in matched)
         elif path.parent.parent.name=='external_adaptation' and (path.parent/'run.json').exists():
             run=read_json(path.parent/'run.json')
             check=next(r for r in run['checks'] if r['model']==path.stem)
@@ -90,6 +99,7 @@ def build_index():
              'Metrics use the indicated validation fold and seed. Fold 8 is internal development; do not rank it against fold 9. Fmax is sample-centric and validation-tuned. Reused seed42 bundles have the same weight hashes and do not represent new training.',
              'Blank metrics mean no comparable evidence was indexed. Archive controls remain useful evidence.', '',
              'External ST-MEM heads/adapted blocks require the pinned original encoder; their NPZ/PT files are not standalone full encoders. Their centered nine-second evaluation has no QRS-offset metric.', '',
+             'Full-record CNN/BiGRU and STFT models do not use QRS tokens. Their blank offset score means not applicable, not zero degradation or a robustness win.', '',
              '| Checkpoint | Split | Seed | AUROC | AP | Fmax | Worst offset AUROC | Evidence |',
              '| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |']
     for row in rows:

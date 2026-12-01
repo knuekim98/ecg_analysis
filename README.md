@@ -2,17 +2,21 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md), [근거별 후보](reports/CANDIDATES.md)를 읽는다. 현재는 [checkpoint 선택 기준](experiments/active/checkpoint_selection/RESULTS.md)의 seed 확인과 [입력 추가 대역](experiments/active/input_resolution/README.md)을 독립적으로 점검한다. 과거 residual/EMA/3-crop 후보는 보존하되 추가 조합은 보류한다. [최종 평가](reports/EVALUATION_PROTOCOL.md)와 [문헌 비교 조건](reports/LITERATURE_COMPARISON.md)을 구별하며 test는 보류한다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md), [근거별 후보](reports/CANDIDATES.md)를 읽는다. A 내부의 독립 대조에 더해 [전체 ECG CNN–BiGRU / STFT 2D CNN](experiments/active/global_architectures/RESULTS.md), [BiGRU 3-seed](experiments/active/recurrent_replication/RESULTS.md), [기록별 BN / 추세 제거](experiments/active/normalization_context/RESULTS.md)를 평가했다. 과거 residual/EMA/3-crop 후보를 보존하며 새 조합·앙상블과 test 평가는 보류한다. [최종 평가](reports/EVALUATION_PROTOCOL.md)와 [문헌 비교 조건](reports/LITERATURE_COMPARISON.md)을 구별한다.**
 
 ## 파일을 찾는 기준
 
-현재는 **독립 방향 탐색 단계**다. Residual/EMA/3-crop 등의 추가 조합 검증은 보류하며, checkpoint 선택 대조도 EMA 없이 원 class-attention + JS에서 수행한다. 자세한 운영 원칙은 [연구 계획](reports/RESEARCH_PLAN.md)을 따른다.
+이번 단계는 **독립 방향의 단독 평가**다. A 내부 대조는 원 class-attention + JS를 기준으로 하고, 전체 파형의 새 구조는 별도 single-view BCE 대조를 사용한다. 후보를 자동 누적하지 않는다. 완료 범위와 보류 방향은 [연구 계획](reports/RESEARCH_PLAN.md)을 따른다.
 
 ```text
 ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
+  active/global_architectures/ 전체10초 CNN/BiGRU 및 STFT power/complex 2D CNN
+  active/recurrent_replication/ 고정 LR의 CNN/BiGRU 3-seed 단독 평가
+  active/normalization_context/ 기록별 BN 기여 / 선형 추세 제거의 독립 대조
+  active/encoder_capacity/     원100 Hz parameter-matched 폭 대조
   active/checkpoint_selection/ 선택fold7 / 평가fold8의 BCE·AUROC·AP 비교
   active/input_resolution/    같은250 Hz 입력에서 원500 Hz 추가 대역 비교
   active/encoder_depth/       같은 용량의 temporal/pointwise residual 대조

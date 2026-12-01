@@ -1,0 +1,31 @@
+{
+  "checks": [
+    {
+      "model": "native",
+      "checkpoint_sha256": "b03332c13fb187850088bfe2d0d270f9f51f46be34e0662644b0cd39f48923ba",
+      "cpu_max_probability_error": 5.994757079630375e-07
+    },
+    {
+      "model": "uniform",
+      "checkpoint_sha256": "e38c39938843bbab2ab2e8eea65682b31dfb8cd33c5175f27dd87940e106e898",
+      "cpu_max_probability_error": 6.140869140414118e-07
+    },
+    {
+      "model": "record",
+      "checkpoint_sha256": "0f07a2ba65552492a687d9e8a2be93f5f114a5d7dc0122c84d422a9bdb8f4560",
+      "cpu_max_probability_error": 5.385490416953687e-07
+    },
+    {
+      "model": "detrend",
+      "checkpoint_sha256": "25086f249ca9304ac2d6c21308ed6bdb8974c184edba69f866889137a0783160",
+      "cpu_max_probability_error": 1.8702293396177794e-06
+    }
+  ],
+  "anchor": {
+    "history_equal": true,
+    "tensors_equal": true,
+    "prediction_max_error": 0.0
+  },
+  "protocol": "normalization_context_internal8_v1",
+  "ensemble_computed": false
+}

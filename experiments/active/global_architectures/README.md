@@ -1,5 +1,7 @@
 # 전체 ECG의 이질적 구조: 사전 지정 독립 탐색
 
+실행 완료: [8회 학습 결과와 CPU 검증](RESULTS.md). 아래는 결과를 보기 전에 고정한 설계이며, 이후 결정한 [고정 3-seed 재현](../recurrent_replication/README.md)은 별도 기록한다.
+
 2026-12-01. **학습 결과를 보기 전에 고정한 설계.** A의 개선 후보를 결합하지 않고 새로운 계열을 단독 평가한다. 목표는 5-superclass이며 앙상블/stacking, 신규 fold9/10 평가는 하지 않는다. 기존 raw mV packed cache를 그대로 사용하고 STFT는 GPU batch에서 계산하므로 새 대형 디스크 캐시가 필요 없다.
 
 ## 네 구조와 질문

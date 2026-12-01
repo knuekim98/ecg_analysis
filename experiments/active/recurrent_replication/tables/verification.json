@@ -1,0 +1,90 @@
+{
+  "protocol": "full_record_recurrent_3seed_v1",
+  "checks": [
+    {
+      "seed": 42,
+      "model": "cnn",
+      "checkpoint_sha256": "edcd531dd5a0eb522d503d127b1747d6578b8e1140ded9159252ab9aab49a70e",
+      "cpu_max_probability_error": 6.554064178598829e-07
+    },
+    {
+      "seed": 42,
+      "model": "bigru",
+      "checkpoint_sha256": "95f11f17ab8814d8efa0c9f1224d20e3b1f1f75f078727f779038628ef2a0138",
+      "cpu_max_probability_error": 3.3076301574341826e-06
+    },
+    {
+      "seed": 43,
+      "model": "cnn",
+      "checkpoint_sha256": "97e2a3a8d83644ff7c6e81d876dc14bab4597cf4f18bb89dc35d4170004e47f4",
+      "cpu_max_probability_error": 9.53552703852889e-07
+    },
+    {
+      "seed": 43,
+      "model": "bigru",
+      "checkpoint_sha256": "14a4d3cd4f40e19fc82d6c5c8afd70b202c30ec79845c2a7d2467e1e27cfc971",
+      "cpu_max_probability_error": 2.656587600735616e-06
+    },
+    {
+      "seed": 44,
+      "model": "cnn",
+      "checkpoint_sha256": "0da028a4a7eb2ccef29407247e3dc18b0e45ecc6bdd12455b824f2384a54c3f0",
+      "cpu_max_probability_error": 7.181793212351906e-07
+    },
+    {
+      "seed": 44,
+      "model": "bigru",
+      "checkpoint_sha256": "de4eff5b1f7fd0f13a10cde2ccc9445e3f89a3ba0472713954961bf8cc5c7320",
+      "cpu_max_probability_error": 3.2628784180088743e-06
+    }
+  ],
+  "cohort": {
+    "normalization": {
+      "method": "train_rms_v1",
+      "scale_mv": 0.23306421996713667,
+      "fit_split": "labeled_train_folds_1_to_7"
+    },
+    "raw_manifest": {
+      "schema": "raw_mv_v1",
+      "units": "mV",
+      "leads": [
+        "I",
+        "II",
+        "III",
+        "AVR",
+        "AVL",
+        "AVF",
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "sampling_rate": 100,
+      "dtype": "float32",
+      "shape": [
+        21799,
+        12,
+        1000
+      ],
+      "record_order_sha256": "eaa678d93a8bd8bfad593ab8842a76373a542865d85f4525c66456fa54cce8f0"
+    },
+    "train_records_sha256": "6ad4e34665b37fb39109ca48298817f95ffd94b5cdd01a4853b3ea160cea3724",
+    "validation_records_sha256": "c08e51ce1f189194efe56ab22c1c306c518976d19abb409449e263d0b8bec42e",
+    "n_train": 14955,
+    "n_validation": 2129,
+    "train_folds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation_fold": 8
+  },
+  "independent_new_fits": 4,
+  "ensembling": false
+}
