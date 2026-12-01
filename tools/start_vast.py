@@ -19,7 +19,8 @@ FILES = (
 
 
 def download_sftp(remote, destination, host, port, user, identity=None):
-    """Optional single-archive transfer for Windows SSH stream stalls; host keys remain pinned."""
+    """Transfer one archive, resuming only after checking the saved prefix; host keys stay pinned."""
+    import hashlib
     import paramiko
     from tqdm.auto import tqdm
     client=paramiko.SSHClient()
@@ -36,15 +37,30 @@ def download_sftp(remote, destination, host, port, user, identity=None):
         with client.open_sftp() as sftp:
             sftp.get_channel().settimeout(60)
             total=sftp.stat(packed).st_size
-            with tqdm(total=total,unit='B',unit_scale=True,desc='Downloading results',mininterval=1) as progress:
+            offset=destination.stat().st_size if destination.exists() else 0
+            if offset>total:
+                offset=0
+            if offset:
+                stdin,stdout,stderr=client.exec_command(f'head -c {offset} {shlex.quote(packed)} | sha256sum',timeout=60)
+                stdin.close()
+                remote_prefix=stdout.read().decode().split()
+                if stdout.channel.recv_exit_status()!=0:
+                    raise RuntimeError(stderr.read().decode('utf-8',errors='replace'))
+                if not remote_prefix or remote_prefix[0]!=hashlib.sha256(destination.read_bytes()).hexdigest():
+                    offset=0
+                else:
+                    print(f'Resuming verified prefix: {offset}/{total} bytes',flush=True)
+            with tqdm(total=total,initial=offset,unit='B',unit_scale=True,desc='Downloading results',mininterval=1) as progress:
                 # readv works with old Paramiko too. Bound each prefetch batch to
                 # 32 protocol-sized requests instead of queueing the entire file.
-                with sftp.open(packed,'rb') as source, destination.open('wb') as target:
-                    for start in range(0,total,32*32768):
+                with sftp.open(packed,'rb') as source, destination.open('ab' if offset else 'wb') as target:
+                    for start in range(offset,total,32*32768):
                         blocks=[(i,min(32768,total-i)) for i in range(start,min(start+32*32768,total),32768)]
                         for chunk in source.readv(blocks):
                             target.write(chunk)
                             progress.update(len(chunk))
+            if destination.stat().st_size!=total:
+                raise IOError('Archive transfer ended before the complete file was received')
     finally:
         client.close()
 

@@ -8,12 +8,33 @@ import tarfile
 import tempfile
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 from tools import start_vast
 
 
 class VastLauncherChecks(unittest.TestCase):
+    def test_sftp_resumes_only_matching_archive_prefix(self):
+        payload=b'complete verified archive bytes'
+        for prefix in (payload[:7],b'corrupt'):
+            with tempfile.TemporaryDirectory() as tmp:
+                destination=Path(tmp)/'results.tar.gz';destination.write_bytes(prefix)
+                client,sftp,source=MagicMock(),MagicMock(),MagicMock()
+                client.open_sftp.return_value.__enter__.return_value=sftp
+                sftp.stat.return_value.st_size=len(payload)
+                sftp.open.return_value.__enter__.return_value=source
+                source.readv.side_effect=lambda blocks:(payload[start:start+size] for start,size in blocks)
+                def command(text,**kwargs):
+                    value=(hashlib.sha256(payload[:int(text.split()[2])]).hexdigest()+'  -\n').encode() if text.startswith('head ') else b''
+                    stdout=io.BytesIO(value);stdout.channel=MagicMock()
+                    stdout.channel.recv_exit_status.return_value=0
+                    return io.BytesIO(),stdout,io.BytesIO()
+                client.exec_command.side_effect=command
+                with patch('paramiko.SSHClient',return_value=client):
+                    start_vast.download_sftp('/workspace/results/run',destination,'example.org',2222,'root')
+                self.assertEqual(destination.read_bytes(),payload)
+                self.assertEqual(source.readv.call_args.args[0][0][0],7 if prefix==payload[:7] else 0)
+
     def test_recurrent_dispatch_requires_fixed_global_reference(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'tools').mkdir()
