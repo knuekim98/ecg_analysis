@@ -1,6 +1,6 @@
 # 다음 독립 질문: 100 Hz에서 용량을 맞추면
 
-2026-12-01, **계획만 고정했고 학습하지 않았다.** 같은정보250 Hz 경로는 AUROC/AP/최악offset의 양의 점 신호가 있으나 parameter가9.4% 많다. 다음은 원100 Hz의 격자와 물리적 receptive field를 유지한 채 channel 폭만 바꾸는 단일 용량 대조다. 일반적인 width grid나 여러 후보 조합이 아니다.
+2026-12-01, 계획 고정 후 [실행 코드](../encoder_capacity/README.md)를 준비했으며 **학습하지 않았다.** 같은정보250 Hz 경로는 AUROC/AP/최악offset의 양의 점 신호가 있으나 parameter가9.4% 많다. 다음은 원100 Hz의 격자와 물리적 receptive field를 유지한 채 channel 폭만 바꾸는 단일 용량 대조다. 일반적인 width grid나 여러 후보 조합이 아니다.
 
 | 조건 | CNN channel | Kernels / strides | Parameters |
 | --- | --- | --- | ---: |

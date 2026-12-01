@@ -51,6 +51,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     elif study == 'hz':
         from experiments.active.input_resolution.model import ResolutionModel as Model, MODEL_NAMES, KEYS as keys
         from experiments.active.input_resolution.data import build_resolution_loaders
+    elif study == 'width':
+        from experiments.active.encoder_capacity.model import CapacityModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'grid':
         from experiments.active.sampling_grid.model import GridModel as Model, MODEL_NAMES, KEYS as keys
         from experiments.active.sampling_grid.data import build_grid_loaders
@@ -87,8 +89,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','wander','sam','curve','confidence','experts','mix','pool','grid'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','wander':'baseline_wander','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup','pool':'pooling','grid':'sampling_grid'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','wander','sam','curve','confidence','experts','mix','pool','grid','width'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','wander':'baseline_wander','sam':'sharpness','curve':'data_scaling','confidence':'confidence_weights','experts':'morphology_experts','mix':'representation_mixup','pool':'pooling','grid':'sampling_grid','width':'encoder_capacity'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)

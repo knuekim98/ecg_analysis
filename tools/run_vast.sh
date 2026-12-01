@@ -26,6 +26,7 @@ case "${2:-pretrain}" in
     select) study=checkpoint_selection ;;
     select-repro) study=checkpoint_selection; run_script=repeat_selection.py ;;
     hz) study=input_resolution ;;
+    width) study=encoder_capacity ;;
     grid) study=sampling_grid ;;
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;

@@ -24,7 +24,7 @@
 ## 현재 실행 순서
 
 1. [느린 기저선 증강](../experiments/active/baseline_wander/README.md): 원100 Hz에서 peak.02mV/.1–.5Hz 기록 단위 사인 변동 대 matched zero-control을 실행 중이다. 두view는 같은 perturbation을 공유하며 파생사지유도 관계를 유지한다. 깨끗한validation 선택, 새QRS/cache 없음. 기존 Gaussian이나 다른 개선후보와 결합하지 않는다.
-2. [100 Hz 용량 대조 계획](../experiments/active/sampling_grid/CAPACITY_PLAN.md): 원receptive field/격자를 유지한48/88/64channel의235,485parameter 조건을 계획했다. 완료250 Hz의235,685개와 근접한 예산으로 용량 설명을 검토한다. 아직 미구현·미학습이며 width grid가 아니다.
+2. [100 Hz 용량 대조](../experiments/active/encoder_capacity/README.md): 원receptive field/격자를 유지한48/88/64channel의235,485parameter 조건을 구현했다. 완료250 Hz의235,685개와 근접한 예산으로 용량 설명을 검토한다. 아직 미학습이며 width grid가 아니다. `python tools/start_vast.py --study width`로 다음 실행이 가능하다.
 
 이후 위 독립 실험 결과와 비용을 보고 남은 미탐색 방향을 결정한다. Gaussian .02의 3-seed는 구현만 준비했고 보류했다. 연구 구상의 모든 항목을 의무적으로 실행하거나 현재 결과에 맞춰 큰 grid를 만들지 않는다. 외부 source의 공개 cohort 확인과 개별 환자 중복 검증을 혼동하지 않는다.
 
