@@ -29,4 +29,6 @@ python experiments/active/input_resolution/analyze.py --checkpoint-dir checkpoin
 
 추가 캐시 두 배열은 각각약2.05 GB이며 학습 코드가 원본 WFDB를 다시 읽지 않는다. manifest의 record 순서·transform·SHA-256을 검증하고 전송한다.
 
+느린 로컬 업로드의 대안은 `remote_source.py`다. [공식 공개 S3 미러](https://physionet.org/content/ptb-xl/1.0.3/)에서 labeled folds1–8의 필요한500Hz `.hea/.dat`만 다운로드하고 공식SHA를 대조한다. 별도build directory에서 캐시를 만든 뒤, 로컬에서 생성한 `--expected-manifest`의 전체배열SHA와 동일할 때만 `--cache-dir`에 승격한다. 기존파일을 덮어쓰지 않으며 새 네트워크 서비스/포트가 필요 없다. 원500Hz 두 기록의 변환이 NumPy/SciPy 환경 차이에도 bit-identical한 것을 먼저 확인했고 전체배열 일치는 최종승격 시 다시 검사한다.
+
 근거: [PhysioNet PTB-XL1.0.3](https://physionet.org/content/ptb-xl/1.0.3/)는 원500 Hz/다운샘플100 Hz를 제공한다. [원 benchmark Appendix II/Table VI](https://arxiv.org/pdf/2004.13701)는500 Hz의 일관된 우위를 보이지 않았다. [SciPy resample_poly](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample_poly.html)는 FIR 기반 polyphase 변환과 padding 동작의 구현 근거다. 이번 beat-level 대조의 성능은 새 실험으로 판단한다.

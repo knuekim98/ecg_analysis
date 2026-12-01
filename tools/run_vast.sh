@@ -29,6 +29,7 @@ case "${2:-pretrain}" in
     asl) study=asymmetric_loss ;;
     ssl) study=latent_pretraining ;;
     noise) study=signal_noise ;;
+    sam) study=sharpness ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

@@ -56,6 +56,16 @@ def main():
     pd.concat(deltas).to_csv(output/'paired_deltas.csv',index=False)
     (output/'verification.json').write_text(json.dumps(dict(split='fold8',seed=1701,records=len(y),
         patients=len(np.unique(patients)),frozen_qrs=True,checks=checks),indent=2))
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    table=pd.DataFrame(rows)
+    fig,axes=plt.subplots(1,2,figsize=(9,3.2))
+    for ax,metric in zip(axes,('macro_auroc','macro_ap')):
+        for key,group in table.groupby('model'):
+            ax.plot(group.std_mv,group[metric],marker='o',label=key)
+        ax.set(xlabel='Added Gaussian std (mV)',ylabel=metric);ax.grid(alpha=.2);ax.legend()
+    fig.tight_layout();fig.savefig(output/'noise_stress.png',dpi=160);plt.close(fig)
     print(pd.DataFrame(rows).to_string(index=False))
 
 

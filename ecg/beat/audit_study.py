@@ -51,6 +51,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
         from experiments.active.input_resolution.data import build_resolution_loaders
     elif study == 'ssl':
         from experiments.active.latent_pretraining.model import LatentModel as Model, MODEL_NAMES, KEYS as keys
+    elif study == 'sam':
+        from experiments.active.sharpness.model import SharpnessModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'noise':
         from experiments.active.signal_noise.model import NoiseModel as Model, MODEL_NAMES, KEYS as keys
     elif study == 'asl':
@@ -69,8 +71,8 @@ def audit(folder, study, seed=42, destination=None, decay_study=False, replay_on
     data, cache = ROOT/'data/ptb-xl/1.0.3', ROOT/'data/cache'
     stems = {k: checkpoint_stem(n, study, seed) for k, n in zip(keys, MODEL_NAMES)}
     fold=9
-    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise'):
-        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise'}[study]
+    if study in ('quant','rank','ema','balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam'):
+        field={'quant':'quantitative','rank':'ranking','ema':'averaging','balance':'balancing','head':'head_readout','context':'context','combo':'averaging','alias':'anti_alias','depth':'encoder_depth','hz':'resolution','asl':'asymmetric_loss','ssl':'latent','noise':'signal_noise','sam':'sharpness'}[study]
         fold=json.loads((folder/(stems['control']+'_validation')/'run.json').read_text())[field]['validation_fold']
     split=f'fold{fold}'
     metadata, _, _, frames, runs = load_exports(folder, data, stems, validation_fold=fold)

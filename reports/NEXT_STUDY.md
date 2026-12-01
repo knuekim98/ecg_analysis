@@ -1,6 +1,6 @@
 # 다음 우선순위: 독립 입력·학습 목적 탐색
 
-2026-12-01 진행 갱신. [선택 기준3-seed 결과](../experiments/active/checkpoint_selection/REPRO_RESULTS.md)는 작지만 일관적인 신호로 보존하며 BCE 기본 정책을 유지한다. [원500 Hz의 추가 대역 대조](../experiments/active/input_resolution/README.md)는 로컬 캐시 생성·감사 후 전송 중이다. [ASL 단독 대조](../experiments/active/asymmetric_loss/README.md)는 학습을 마쳤고 CPU 재현 분석을 진행한다. 다음 독립 목적은 [동일 beat VICReg 사전학습](../experiments/active/latent_pretraining/README.md)이다. 아래는 선택 기준 실험의 사전 계획이며 실행 상태와 판단은 각 실험의 RESULTS 문서를 따른다. Residual/EMA/3-crop 조합은 보류한다.
+2026-12-01 진행 갱신. [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md)는 작은 일관적 후보, [잡음 증강](../experiments/active/signal_noise/RESULTS.md)은 단일seed의 작은 양의 후보로 보존한다. [ASL](../experiments/active/asymmetric_loss/RESULTS.md)·[VICReg 초기화](../experiments/active/latent_pretraining/RESULTS.md)는 현재recipe에서 손실이 확인돼 grid를 중단했다. 다음은 [SAM 단독 대조](../experiments/active/sharpness/README.md)다. [추가 대역](../experiments/active/input_resolution/README.md)은 공식원본을 서버에서 직접 받아 로컬과 byte-identical한 캐시를 재생성 중이다. 이후에는 학습데이터양 곡선 등 아직 점검하지 않은 방향을 우선한다. 아래는 선택 기준의 과거 사전 계획이며 결과와 판단은 실험별 문서를 따른다. Residual/EMA/3-crop 등 추가 조합은 보류한다.
 
 ## 질문과 분할
 

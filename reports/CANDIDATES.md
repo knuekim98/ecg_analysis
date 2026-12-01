@@ -15,6 +15,7 @@
 | 현재 추가 가치 작음, 조합 후보 보존 | Residual + EMA .99 | 3-seed EMA 위 추가 AUROC affine +.000029/GELU +.000073, AP +.000033/+.000129. 구간은0 포함, 새 두 seed 평균 AP는 둘 다 음수. 다른 표현과의 조합 가능성은 유지하되 같은 head grid는 후순위 |
 | Robustness 후보 | 고정 3-crop probability average | Linear EMA clean ΔAUROC −.000038/ΔAP −.000611, 미확정. 중심±20 ms 포함 worst +.000844의 양의 구간. Forward3회 비용과 제한된 이동 범위를 명시하고 clean 개선과 구분 |
 | 작은 신호, 단일 seed | Temporal encoder residual | Control 대비 AUROC +.000098/AP +.000958/worst +.000853, 모두 구간0 포함. 같은 parameter 수의 pointwise 대비 AUROC +.000226도 미확정. 조합 후보는 보존하되 폭/kernel grid는 보류 |
+| 작은 신호, 단일 seed | 기록 단위 Gaussian .02mV | Matched control 대비 AUROC +.000840/AP +.003357/worst +.001248, 구간0 포함. MI 신호와 STTC tradeoff. 고정잡음에서 절대점수는 높지만 하락폭 감소는 없어 잡음 특이 robustness로 채택하지 않음 |
 | 현재 추가 가치 작음 | Pointwise encoder residual | Control 대비 AUROC −.000127/AP +.000649/worst +.000100, 구간0 포함. 추가24,576개 parameter에 비해 작은·혼합된 신호 |
 | 작은 신호, 후순위 | Ranking loss .1, 정량 특징 MLP | Ranking 3-seed AP 방향은 일관적이나 AUROC·robustness 미확정. 정량 특징은 내부 개선 후 fold-9 차이 불확실. 즉시 grid하지 않되 보조 후보로 보존 |
 | 현재 구현의 추가 가치 작음 | 평균/중앙값 파형 보조 | AUROC 차이 거의 0, AP/robustness 불확실, 비용 증가. 모든 template 방법이 무효라는 뜻은 아님 |
@@ -22,6 +23,7 @@
 | 현재 구현에서 손실 확인 | 실제 1.2초 확장 문맥 | 같은 용량 padded보다 AUROC −.003009, 최악 offset −.002459이고 두 구간 모두 음수. 원래 0.8초보다도 낮음. 길이 grid 보류. Padded−anchor의 작은 양의 신호는 미확정 |
 | 현재 구현에서 손실 확인 | Binomial anti-alias | Identity보다 AUROC −.001967/worst −.001949, 두 구간 음수. TF32 정밀도 차이를 분리 검증한 뒤에도 방향 유지. Kernel grid 보류 |
 | 현재 구현에서 손실 확인 | ASL γ−4/γ+1/clip.05 | BCE+JS 대비 AUROC −.006740/worst −.005827, 두 구간 음수. HYP/STTC/NORM 손실과1.71배 학습시간. 계수 grid·조합 보류. 모든ASL이 무효라는 뜻은 아님 |
+| 현재 구현에서 손실 확인 | Same-beat VICReg 초기화 | AUROC −.004858/AP −.012080/worst −.004816, 세 구간 음수. 사전학습목적은 감소했지만 총1.87배 비용에서 진단이득 없음. 현재recipe grid 보류 |
 
 근거: [연구 요약](RESEARCH_SUMMARY.md), [EMA](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md), [residual](../experiments/active/nonlinear_readout/RESULTS.md). 후보 채택을 위해 항상 AUROC 구간 하한 >0만 요구하는 이진 선별은 사용하지 않는다. 확정 주장에는 강한 근거가 필요하지만, 조합 탐색에는 효과 방향·구간·AP·안정성·비용이 합리적인 유망 후보도 포함한다.
 

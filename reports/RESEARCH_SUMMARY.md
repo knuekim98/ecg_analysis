@@ -1,5 +1,7 @@
 # 연구 결과와 보고서 구성
 
+최신 독립 탐색: [ASL](../experiments/active/asymmetric_loss/RESULTS.md)은ΔAUROC−.006740, [same-beat VICReg](../experiments/active/latent_pretraining/RESULTS.md)는−.004858이며 환자구간이 음수라 현재recipe를 중단했다. [Gaussian .02mV](../experiments/active/signal_noise/RESULTS.md)는+.000840/AP+.003357/worst+.001248의 작은 신호가 있으나 구간0 포함이며, 잡음 하락폭 감소는 없었다. 후보로 보존하고 다음 [SAM 대조](../experiments/active/sharpness/README.md)를 시행한다. 원500Hz 추가대역 캐시는 공식원본으로 준비 중이다. 모두fold8 내부개발이며 조합/새test 평가는 하지 않는다.
+
 최신 후속: [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md)를 완료했다. 별도fold7 선택/fold8 비교에서 AUROC 선택−BCE의 평균 AUROC는+.000748 [−.000765,+.002294], AP는+.001800 [−.001405,+.005081]이며 세 seed 모두 양수다. 보조 AP 선택은 AUROC+.001114 [−.000154,+.002818]다. 작지만 일관적인 후보로 보존하고 BCE 정책은 유지한다. [입력 대역](../experiments/active/input_resolution/README.md), [ASL](../experiments/active/asymmetric_loss/README.md), [latent 초기화](../experiments/active/latent_pretraining/README.md)는 원class-attention+JS 위 독립 대조다. 결과는 실험별로 기록하며 조합이나 대표 모델 변경을 하지 않는다.
 
 **현재 연구 단계:** 사용자의 후속 지시에 따라 추가 조합 검증은 보류한다. Residual/EMA/3-crop 등의 기존 근거는 보존하고, 다음 실험부터 기존 class-attention + JS 기준 위에서 독립 변경을 평가한다. [Checkpoint 선택 계획](NEXT_STUDY.md)에서도 EMA를 제거했다. 미탐색 방향과 상보적인 후보가 충분히 모였을 때 조합 단계로 전환한다.

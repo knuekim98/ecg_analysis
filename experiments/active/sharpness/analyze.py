@@ -1,0 +1,8 @@
+from pathlib import Path
+import sys
+import argparse
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+from ecg.beat.audit_study import audit
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('--checkpoint-dir',type=Path,required=True)
+    audit(parser.parse_args().checkpoint_dir.resolve(),'sam')
