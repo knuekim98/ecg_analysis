@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
+from sklearn.metrics import roc_auc_score
 from experiments.active.global_architectures.model import make_model, arm_name
 from experiments.active.global_architectures.train import state_hash
 from experiments.active.sampling_grid.data import GridDataset, ShiftedGrid, interpolate
@@ -23,6 +24,13 @@ class CandidateChecks(unittest.TestCase):
         np.testing.assert_allclose(changes.mean_delta,0,rtol=0,atol=0)
         np.testing.assert_allclose(interval[['delta','ci95_low','ci95_high']],0,rtol=0,atol=0)
         with self.assertRaises(ValueError):paired_bootstrap(y,arrays[:2],np.arange(len(y)),8)
+        # A score averaged over seeds is different from an ensemble's score.
+        varied=np.random.default_rng(43).uniform(size=(3,2,*y.shape))
+        _,scores=paired_bootstrap(y,varied,np.repeat(np.arange(10),2),repetitions=8)
+        expected=np.mean([roc_auc_score(y,p[1])-roc_auc_score(y,p[0]) for p in varied])
+        ensemble_delta=roc_auc_score(y,varied[:,1].mean(0))-roc_auc_score(y,varied[:,0].mean(0))
+        self.assertAlmostEqual(scores.set_index('metric').loc['macro_auroc','mean_delta'],expected)
+        self.assertGreater(abs(expected-ensemble_delta),.001)
 
     def test_selection_preserves_small_signals_but_guards_repeated_class_harm(self):
         changes=pd.DataFrame([dict(metric=m,mean_delta=.001,positive_seeds=3,negative_seeds=0) for m in METRICS])

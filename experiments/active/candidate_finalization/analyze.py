@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import platform
 import subprocess
 from pathlib import Path
 import sys
@@ -9,6 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 import numpy as np
 import pandas as pd
 import torch
+import sklearn
+import scipy
 from sklearn.metrics import roc_auc_score, average_precision_score
 from tqdm.auto import tqdm
 from ecg.beat.cache import ROOT, CLASSES
@@ -138,6 +141,9 @@ def main():
         rows.append(dict(arm=arm,seed=seed,reused=entry['reused'],best_epoch=state['best_epoch'],epochs=len(losses),
                          training_seconds=state['training_seconds'],parameters=info['parameters'],
                          **dict(zip(METRICS[2:],vector(y,saved)[2:])),**score_predictions(y,saved)))
+    initial_states={arm:len({states[arm,seed]['initial_state_sha256'] for seed in SEEDS}) for arm in ARMS}
+    if any(count!=3 for count in initial_states.values()):
+        raise ValueError('A candidate reused an initialization across seed labels')
     baseline=[]
     for seed in SEEDS:
         base=states['base',seed]
@@ -155,9 +161,17 @@ def main():
             raise ValueError('Residual shared initialization differs')
         if states['bigru',seed]['initial_state_sha256']!=states['bigru_dropout',seed]['initial_state_sha256']:
             raise ValueError('Dropout comparison changed initial tensors')
-        baseline.append(dict(seed=seed,weights_equal=equal,reference_sha256=pinned[BASE_REFERENCE.format(seed=seed)]))
+        baseline.append(dict(seed=seed,weights_equal=equal,reference_sha256=pinned[BASE_REFERENCE.format(seed=seed)],
+                             original_standalone_training_seconds=original['training_seconds']))
     table=pd.DataFrame(rows)
     condition_table=pd.DataFrame(conditions)
+    robustness=condition_table.pivot(index=['arm','seed'],columns='condition',values='macro_auroc')
+    offsets=[f'offset{offset:+d}ms' for offset in (-40,-20,0,20,40)]
+    robustness['worst_offset_auroc']=robustness[offsets].min(axis=1)
+    robustness['matched_offset_drop']=robustness['offset+0ms']-robustness['worst_offset_auroc']
+    for stress in ('gaussian_0.02mv','wander_0.05mv'):
+        robustness[stress+'_drop']=robustness['clean']-robustness[stress]
+    robustness=robustness.reset_index()
     overlap=[]
     for seed in SEEDS:
         reference=arrays['base',seed]
@@ -184,18 +198,27 @@ def main():
                for arm in ('ema','gelu','detrend','wander','noise','grid','bigru_dropout')}
     selected_gru='bigru_dropout' if decisions['bigru_dropout']['eligible'] else 'bigru'
     selected=['base',selected_gru]+[a for a in ('ema','gelu','detrend','wander','noise','grid') if decisions[a]['eligible']]
+    new_trajectories=table.loc[~table.reused & table.arm.ne('base')]
+    assert len(new_trajectories)==21
+    analysis_environment=dict(python=platform.python_version(),torch=str(torch.__version__),
+        numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__,cpu_threads=4)
     frozen=dict(protocol=PROTOCOL,source_commit=record['git_commit'],analysis_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                 execution_environment={k:record[k] for k in ('torch','device','workers','precision')},
+                analysis_environment=analysis_environment,
+                new_training=dict(trajectories=21,shared_seconds=float(new_trajectories.training_seconds.sum()),
+                    reused_checkpoints=9,total_audited_checkpoints=33,ema_online_counted_once=True),
                 evidence_bundle=str(folder.relative_to(ROOT)),ensembles_evaluated=False,test_evaluated=False,
                 selected=selected,selected_recurrent_version=selected_gru,decisions=decisions,
                 candidates={arm:dict(role='reference' if arm=='base' else 'standalone' if arm==selected_gru else 'component',
                                     recipe=recipe(states[arm,42]),evidence=[e for e in entries if e['arm']==arm]) for arm in selected},
                 excluded_from_first_combination=[a for a in ('ema','gelu','detrend','wander','noise','grid') if a not in selected])
     for name,data in (('per_seed.csv',table),('model_summary.csv',summary),('conditions.csv',condition_table),
+                       ('robustness.csv',robustness),
                        ('recurrent_error_overlap.csv',pd.DataFrame(overlap)),
                        ('mean_deltas.csv',changes),('bootstrap.csv',bootstrap)):
         data.to_csv(out/name,index=name=='model_summary.csv')
-    (out/'verification.json').write_text(json.dumps(dict(protocol=PROTOCOL,checks=checks,baseline_reproduction=baseline),indent=2),encoding='utf-8')
+    (out/'verification.json').write_text(json.dumps(dict(protocol=PROTOCOL,analysis_environment=analysis_environment,
+        checks=checks,distinct_initializations=initial_states,baseline_reproduction=baseline),indent=2),encoding='utf-8')
     (out/'FROZEN_CANDIDATES.json').write_text(json.dumps(frozen,indent=2),encoding='utf-8')
     tables=Path(__file__).parent/'tables';tables.mkdir(exist_ok=True)
     for path in out.iterdir():
