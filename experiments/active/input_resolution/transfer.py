@@ -14,38 +14,33 @@ from experiments.active.input_resolution.prepare import FILES,MANIFEST,validate_
 
 
 def upload_resumable(source,partial,host,user,port,key,ssh):
-    """Resume only an exact verified prefix, then verify the complete file before promotion."""
-    import paramiko
+    """Append over binary SSH only after checking the exact remote prefix."""
     from tqdm.auto import tqdm
     for attempt in range(5):
-        client=paramiko.SSHClient();client.load_system_host_keys()
         try:
-            client.connect(host,port=port,username=user,key_filename=str(key),allow_agent=False,
-                           look_for_keys=False,compress=True,timeout=20,banner_timeout=20,auth_timeout=20)
-            client.get_transport().set_keepalive(15)
-            with client.open_sftp() as sftp:
-                sftp.get_channel().settimeout(60)
-                try:offset=sftp.stat(partial).st_size
-                except FileNotFoundError:offset=0
-                if offset>source.stat().st_size:raise ValueError('Partial cache is larger than source')
-                if offset:
-                    remote_digest=subprocess.check_output([*ssh,f'head -c {offset} '+shlex.quote(partial)+' | sha256sum'],text=True).split()[0]
-                    h=hashlib.sha256();remaining=offset
-                    with source.open('rb') as f:
-                        while remaining:
-                            block=f.read(min(1024*1024,remaining));h.update(block);remaining-=len(block)
-                    if h.hexdigest()!=remote_digest:raise ValueError('Partial cache prefix differs; refusing to overwrite')
-                with source.open('rb') as inp,sftp.open(partial,'r+b' if offset else 'wb') as out:
-                    inp.seek(offset);out.seek(offset);out.set_pipelined(True)
-                    with tqdm(total=source.stat().st_size,initial=offset,unit='B',unit_scale=True,
-                              desc=source.name,mininterval=10) as progress:
-                        while block:=inp.read(1024*1024):out.write(block);progress.update(len(block))
-                return
-        except (OSError,EOFError,paramiko.SSHException):
+            command='if test -f '+shlex.quote(partial)+'; then stat -c %s '+shlex.quote(partial)+'; else echo 0; fi'
+            offset=int(subprocess.check_output([*ssh,command],text=True).strip())
+            if offset>source.stat().st_size:raise ValueError('Partial cache is larger than source')
+            if offset:
+                remote_digest=subprocess.check_output([*ssh,f'head -c {offset} '+shlex.quote(partial)+' | sha256sum'],text=True).split()[0]
+                h=hashlib.sha256();remaining=offset
+                with source.open('rb') as f:
+                    while remaining:
+                        block=f.read(min(1024*1024,remaining));h.update(block);remaining-=len(block)
+                if h.hexdigest()!=remote_digest:raise ValueError('Partial cache prefix differs; refusing to overwrite')
+            with source.open('rb') as inp,subprocess.Popen([*ssh,'cat >> '+shlex.quote(partial)],stdin=subprocess.PIPE) as process:
+                inp.seek(offset)
+                with tqdm(total=source.stat().st_size,initial=offset,unit='B',unit_scale=True,
+                          desc=source.name,mininterval=10) as progress:
+                    while block:=inp.read(1024*1024):
+                        process.stdin.write(block);progress.update(len(block))
+                process.stdin.close()
+                if process.wait():raise subprocess.CalledProcessError(process.returncode,process.args)
+            return
+        except (OSError,subprocess.CalledProcessError):
             if attempt==4:raise
             print('Connection interrupted; checking prefix before retry',attempt+1,flush=True)
             time.sleep(3)
-        finally:client.close()
 
 
 def main():

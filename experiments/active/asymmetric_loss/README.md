@@ -1,5 +1,7 @@
 # BCE 대 asymmetric supervised loss
 
+실행과 CPU 재현 분석 완료. [결과](RESULTS.md)의 clean/offset 성능 손실로 현재 설정을 채택하지 않았다. 아래 사전 설계를 보존한다.
+
 2026-12-01 학습 전 고정. [기존 연구 구상](../../../reports/RESEARCH_PLAN.md)의 미탐색 loss 방향이다. 앞선 조합별 가중BCE는 모든 class에 같은 record 가중치를 적용했다. 이번에는 예측별로 쉬운 음성을 낮추는 ASL을 시험한다. 기존 가중치·ranking·EMA·residual·고해상도·새 checkpoint 선택은 결합하지 않는다.
 
 - 원0.8초/100 Hz/12-lead class-attention + two-view JS1, 동일215,461 parameters와 초기화.

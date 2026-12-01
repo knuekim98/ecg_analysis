@@ -26,23 +26,20 @@ class ResolutionChecks(unittest.TestCase):
             def set_pipelined(self,value):pass
         content=b'abcdef'*100
         for mismatch in (False,True):
-            output=Buffer(content[:120]);client=MagicMock();sftp=MagicMock()
-            client.open_sftp.return_value.__enter__.return_value=sftp
-            sftp.stat.return_value.st_size=120
-            sftp.open.return_value=output
-            module=SimpleNamespace(SSHClient=MagicMock(return_value=client),SSHException=type('SSHError',(Exception,),{}))
+            output=Buffer();process=MagicMock();process.stdin=output;process.wait.return_value=0
+            process.__enter__.return_value=process
             digest=hashlib.sha256(b'wrong' if mismatch else content[:120]).hexdigest()
             with tempfile.TemporaryDirectory() as tmp:
                 source=Path(tmp)/'cache.npy';source.write_bytes(content)
-                with patch.dict('sys.modules',paramiko=module),patch.object(transfer.subprocess,'check_output',return_value=digest+'  -'):
+                with patch.object(transfer.subprocess,'Popen',return_value=process) as start,patch.object(transfer.subprocess,'check_output',side_effect=['120',digest+'  -']):
                     if mismatch:
                         with self.assertRaisesRegex(ValueError,'prefix differs'):
                             transfer.upload_resumable(source,'/cache.uploading','host','root',22,Path('key'),['ssh'])
-                        sftp.open.assert_not_called()
+                        start.assert_not_called()
                     else:
                         transfer.upload_resumable(source,'/cache.uploading','host','root',22,Path('key'),['ssh'])
-                        self.assertEqual(output.getvalue(),content)
-                        sftp.open.assert_called_once_with('/cache.uploading','r+b')
+                        self.assertEqual(output.getvalue(),content[120:])
+                        self.assertEqual(start.call_args.args[0][-1],'cat >> /cache.uploading')
 
     def test_transfer_refuses_existing_different_cache(self):
         with tempfile.TemporaryDirectory() as tmp:

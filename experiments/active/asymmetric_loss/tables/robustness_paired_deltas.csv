@@ -1,0 +1,4 @@
+contrast,metric,delta,ci95_low,ci95_high,replicates
+asymmetric minus control,worst_offset_auroc,-0.0058266868623002566,-0.009948245124335611,-0.0018359878777396952,500
+asymmetric minus control,mean_nonzero_offset_auroc,-0.006100504205118096,-0.010161604192312748,-0.0020320289366155195,500
+asymmetric minus control,matched_zero_to_worst_drop,-0.0010355227016528579,-0.002867439763408483,0.001107495075708689,500

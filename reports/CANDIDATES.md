@@ -21,6 +21,7 @@
 | 현재 구현에서 손실 확인 | Temporal multi-scale, coarse readout, masked waveform 초기화, 조합 가중 BCE | 특정 class 또는 전체/offset 성능 손실, 이득 대비 비용·tradeoff 불리. 구조/목적을 바꾸는 새 근거 없이 그대로 조합하지 않음 |
 | 현재 구현에서 손실 확인 | 실제 1.2초 확장 문맥 | 같은 용량 padded보다 AUROC −.003009, 최악 offset −.002459이고 두 구간 모두 음수. 원래 0.8초보다도 낮음. 길이 grid 보류. Padded−anchor의 작은 양의 신호는 미확정 |
 | 현재 구현에서 손실 확인 | Binomial anti-alias | Identity보다 AUROC −.001967/worst −.001949, 두 구간 음수. TF32 정밀도 차이를 분리 검증한 뒤에도 방향 유지. Kernel grid 보류 |
+| 현재 구현에서 손실 확인 | ASL γ−4/γ+1/clip.05 | BCE+JS 대비 AUROC −.006740/worst −.005827, 두 구간 음수. HYP/STTC/NORM 손실과1.71배 학습시간. 계수 grid·조합 보류. 모든ASL이 무효라는 뜻은 아님 |
 
 근거: [연구 요약](RESEARCH_SUMMARY.md), [EMA](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md), [residual](../experiments/active/nonlinear_readout/RESULTS.md). 후보 채택을 위해 항상 AUROC 구간 하한 >0만 요구하는 이진 선별은 사용하지 않는다. 확정 주장에는 강한 근거가 필요하지만, 조합 탐색에는 효과 방향·구간·AP·안정성·비용이 합리적인 유망 후보도 포함한다.
 

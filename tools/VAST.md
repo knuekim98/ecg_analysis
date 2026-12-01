@@ -20,11 +20,14 @@
 python tools/start_vast.py --study template  # control / mean / median 새 실험 시작
 python tools/start_vast.py --action status   # 마지막 실행의 종료 코드와 최근 tqdm/로그
 python tools/start_vast.py --action fetch    # 완료된 마지막 실행을 로컬로 받고 SHA-256 검증
+python tools/start_vast.py --action fetch --run-dir /workspace/ecg_checkpoints/active/STUDY/RUN_ID
 ```
 
 `--study pretrain`은 기존 사전학습 대조를 새로 실행한다. `run`은 실제 유료 학습을 시작하므로 상태 확인에는 `--action status`를 쓴다. 서버의 기존 데이터 캐시를 재사용해 데이터 압축·업로드를 생략한다. 서버 코드의 미저장 노트북 수정은 보존하고, 각 실험은 `/workspace/ecg_runs/<UTC 실행시각>`의 별도 Git worktree에서 실행한다. 커밋과 push가 먼저 필요하다.
 
 실행 기록은 `outputs/_transfer/vast_last_run.json`에 저장한다. `status`/`fetch`는 이 기록의 마지막 작업을 대상으로 하며 연결 대상이 다르면 중단한다. `fetch`는 종료 코드 파일이 생긴 작업만 **한 개의 gzip tar 묶음으로 SSH 전송**하고, 모든 파일 목록과 SHA-256을 원격 원본과 대조한 뒤 `checkpoints/active/<실험>/<UTC 실행시각>/`로 옮긴다. 이미 있는 결과는 덮어쓰지 않는다. 실패한 작업도 로그 진단을 위해 받을 수 있으므로 종료 코드 `0`을 확인한다.
+
+이전 작업을 회수하면서 다음 작업을 학습할 때는 `--run-dir`로 승인된 인스턴스의 실제 결과 경로를 지정한다. 이 옵션은 status/fetch에만 적용한다. Native SSH archive 전송을 기본으로 사용한다. `--sftp`는 대체 경로이며 연결 환경에 따라 더 느리거나 중단될 수 있다. 어느 경로든 SHA 검증은 동일하다.
 
 새 인스턴스로 바꾸면 host/port/key를 갱신하고 `data_dir` 항목을 제거하여 최초 데이터 전송을 다시 한다. 같은 서버의 새 실험에도 캐시는 그대로 재사용한다. 이 도구는 인스턴스를 중지·삭제하지 않는다.
 
