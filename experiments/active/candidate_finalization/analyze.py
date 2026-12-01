@@ -209,7 +209,7 @@ def main():
                             patients=int(frame0.patient_id.nunique()),classes=CLASSES),
                 new_training=dict(trajectories=21,shared_seconds=float(new_trajectories.training_seconds.sum()),
                     reused_checkpoints=9,total_audited_checkpoints=33,ema_online_counted_once=True),
-                evidence_bundle=str(folder.relative_to(ROOT)),ensembles_evaluated=False,test_evaluated=False,
+                evidence_bundle=folder.relative_to(ROOT).as_posix(),ensembles_evaluated=False,test_evaluated=False,
                 selected=selected,selected_recurrent_version=selected_gru,decisions=decisions,
                 rejected_recurrent_version='bigru' if selected_gru=='bigru_dropout' else 'bigru_dropout',
                 auxiliary_policy=dict(name='fixed_three_crop',role='reserve_for_robustness_comparison',
