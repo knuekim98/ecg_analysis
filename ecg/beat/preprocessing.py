@@ -102,8 +102,8 @@ def build_dataloaders(data_dir=ROOT / "data/ptb-xl/1.0.3", cache_dir=ROOT / "dat
                       local_cache_dir=None, batch_size=128, seed=42, num_workers=0,
                       uniform=False, normalization=None, train_jitter=0, paired_train=False,
                       validation_fold=9):
-    if validation_fold not in (8,9):
-        raise ValueError("Use fold 8 for internal development or fold 9 for validation")
+    if validation_fold not in (7,8,9):
+        raise ValueError("Use fold 7 for checkpoint selection, 8 for development or 9 for validation")
     seed_everything(seed)
     metadata, frame, labels = read_metadata(data_dir)
     peaks = load_peak_cache(cache_dir / PEAK_FILE, metadata, frame)
