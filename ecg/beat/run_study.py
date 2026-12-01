@@ -99,7 +99,7 @@ def main(study='consistency'):
     parser.add_argument('--num-workers',type=int,default=0,help='Use 2 on the GPU server or Colab')
     if study in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias'):
         parser.add_argument('--validation-fold',type=int,choices=(8,) if study in ('balance','head','context','combo','alias') else (8,9),default=8)
-    if study in ('rank','ema'):
+    if study in ('rank','ema','combo'):
         parser.add_argument('--seed',type=int,choices=(42,43,44),default=42)
     if study=='ema':
         parser.add_argument('--decay-study',action='store_true')
@@ -183,7 +183,7 @@ def main(study='consistency'):
         subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'check.py'),
             '--checkpoint',str(checkpoint),'--data-dir',str(args.data_dir),'--cache-dir',str(args.cache_dir),
             '--output-dir',str(args.output_dir/(stem+'_alignment'))],check=True,cwd=ROOT)
-    seed_args=['--seed',str(seed)] if study in ('rank','ema') else []
+    seed_args=['--seed',str(seed)] if study in ('rank','ema','combo') else []
     if decay_study:
         seed_args.append('--decay-study')
     subprocess.run([sys.executable,'-u',str(experiment_dir(study)/'summarize.py'),

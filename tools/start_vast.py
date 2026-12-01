@@ -61,15 +61,15 @@ def main():
     parser.add_argument('--identity', type=Path, default=config.get('identity'), help='Local private key; never uploaded')
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
     parser.add_argument('--sftp',action='store_true',help='Fetch one archive using installed paramiko; retain SHA-256 checks')
-    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup','balance','head','context','combo','alias'), default='pretrain')
+    parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup','balance','head','context','combo','combo-repro','alias'), default='pretrain')
     parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant/rank/EMA: internal 8 or confirmation 9')
     parser.add_argument('--remote-data-dir', default=config.get('data_dir'), help='Reuse packed data already on this instance')
-    parser.add_argument('--reference-dir', help='Existing remote seed42 bundle for rank-repro or ema-repro')
+    parser.add_argument('--reference-dir', help='Existing remote seed42 bundle for a reproduction study')
     args = parser.parse_args()
     if args.sftp and args.action!='fetch':
         parser.error('--sftp is only for --action fetch')
-    if args.action=='run' and args.study in ('rank-repro','ema-repro'):
-        group='ranking_loss' if args.study=='rank-repro' else 'weight_averaging'
+    if args.action=='run' and args.study in ('rank-repro','ema-repro','combo-repro'):
+        group={'rank-repro':'ranking_loss','ema-repro':'weight_averaging','combo-repro':'residual_ema'}[args.study]
         if not args.reference_dir or not re.fullmatch('/workspace/ecg_checkpoints/active/'+group+r'/[0-9]{8}T[0-9]{6}Z',args.reference_dir):
             parser.error(f'{args.study} requires an existing remote {group} --reference-dir')
     elif args.reference_dir:
@@ -181,7 +181,7 @@ def main():
     if result.stderr: print(result.stderr,flush=True)
     result.check_returncode()
     remote = next(line.removeprefix('ECG_RUN_DIR=') for line in result.stdout.splitlines() if line.startswith('ECG_RUN_DIR='))
-    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=None if args.study=='ema-followup' else args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro','balance','head','context','combo','alias') else 9),indent=2))
+    receipt.write_text(json.dumps(dict(remote_dir=remote,host=args.host,port=args.port,study=args.study,revision=revision,validation_fold=None if args.study=='ema-followup' else args.validation_fold if args.study in ('quant','rank','rank-repro','ema','ema-repro','balance','head','context','combo','combo-repro','alias') else 9),indent=2))
     print('Remote launch finished. Follow the log and result path printed above.', flush=True)
 
 

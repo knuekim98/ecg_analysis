@@ -20,6 +20,7 @@ case "${2:-pretrain}" in
     head) study=nonlinear_readout ;;
     context) study=extended_context ;;
     combo) study=residual_ema ;;
+    combo-repro) study=residual_ema; run_script=repeat.py ;;
     alias) study=anti_alias ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac

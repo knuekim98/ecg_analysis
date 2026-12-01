@@ -75,7 +75,7 @@ class FactorialChecks(unittest.TestCase):
                         stem=checkpoint_stem(member,'combo');(root/(stem+'.pt')).touch()
                         dest=root/(stem+'_validation');dest.mkdir()
                         (dest/'run.json').write_text(json.dumps(dict(num_workers=0,torch_version=str(torch.__version__),device='cpu')))
-            with patch('sys.argv',['run','--cache-dir',tmp,'--output-dir',tmp]), \
+            with patch('sys.argv',['run','--cache-dir',tmp,'--output-dir',tmp,'--seed','42']), \
                  patch.object(run_study.subprocess,'check_output',return_value='a'*40), \
                  patch.object(run_study.subprocess,'run',side_effect=execute) as call, \
                  patch.object(run_study,'validate_run'),patch.object(torch.cuda,'is_available',return_value=False):
@@ -84,6 +84,13 @@ class FactorialChecks(unittest.TestCase):
             self.assertEqual(sum('--model' in c for c in commands),3)
             self.assertEqual(sum('--checkpoint' in c for c in commands),6)
             self.assertEqual(len(commands),10)
+            self.assertEqual(commands[-1][-2:],['--seed','42'])
+
+    def test_followup_seed_is_used_by_all_training_commands(self):
+        for seed in (43,44):
+            commands=run_study.training_commands('d','c','o',2,'combo',seed=seed)
+            self.assertEqual(len(commands),6)
+            self.assertTrue(all(c[c.index('--seed')+1]==str(seed) for c in commands))
 
     def test_interaction_uses_joint_patient_samples(self):
         rng=np.random.default_rng(4);y=rng.integers(0,2,size=(60,5));p=rng.uniform(.01,.99,size=(60,5))
