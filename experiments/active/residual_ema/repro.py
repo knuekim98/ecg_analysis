@@ -15,7 +15,7 @@ from ecg.beat.summarize_study import checkpoint_stem, validate_run
 from experiments.active.residual_ema.model import MODEL_NAMES, KEYS
 from experiments.active.residual_ema.repeat import PROTOCOL
 
-CONTRASTS=(('affine_ema','ema'),('gelu_ema','ema'),('gelu_ema','affine_ema'))
+CONTRASTS=(('affine','control'),('gelu','control'),('affine_ema','ema'),('gelu_ema','ema'))
 
 
 def summarize(folder,data):

@@ -45,11 +45,11 @@ class FactorialReproductionChecks(unittest.TestCase):
             with patch.object(repro,'load_exports',side_effect=load),patch.object(repro,'validate_run'), \
                  patch.object(repro,'seed_patient_bootstrap',side_effect=bootstrap) as boot:
                 repro.summarize(root,root)
-                self.assertEqual(boot.call_count,3)
+                self.assertEqual(boot.call_count,4)
                 cost=json.loads((root/'cost.json').read_text())
                 self.assertEqual(cost['new_training_seconds'],3*(43+44))
                 self.assertEqual(len(pd.read_csv(root/'per_seed.csv')),18)
-                self.assertEqual(len(pd.read_csv(root/'delta_per_seed.csv')),9)
+                self.assertEqual(len(pd.read_csv(root/'delta_per_seed.csv')),12)
                 inputs[44][-1]['gelu_ema']['online_final_state_sha256']='different'
                 with self.assertRaises(ValueError):repro.summarize(root,root)
 
