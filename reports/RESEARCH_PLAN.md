@@ -1,8 +1,10 @@
-> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험은 [5-class 조합 가중 BCE 결과](../experiments/active/class_balance/RESULTS.md)다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
+> 누적 연구 구상과 결정 기록. 최신 상태는 [연구 요약](RESEARCH_SUMMARY.md), 최신 실험 설계는 [post-pooling 비선형 readout](../experiments/active/nonlinear_readout/README.md)이다. 아래 초기 후보는 모두 현재 진행 중인 실험을 뜻하지 않는다.
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
 2026-12-01 갱신. 아래 후보 목록은 최초 구상이며 실제 실행 상태는 최신 후속 기록을 따른다.
+
+현재 실행 계획: **원 head / affine residual / GELU residual**의 fold-8 seed-42 세 조건을 비교한다. 이전 가중 BCE의 분포 tradeoff를 반복하지 않고 uniform BCE + JS를 유지한다. Encoder/attention/기존 head의 초기값과 최초 출력, RNG를 맞추고 후보 두 개의 파라미터 수도 일치시킨다. Primary는 GELU−control이며 GELU−affine은 추가 비선형성의 보조 대조다. [사전 기준](../experiments/active/nonlinear_readout/README.md)을 고정하고 기존 Vast에서 실행한다. 앞서 중단한 입력 보조 경로 grid를 재개하는 것이 아니라 pooling 이후 진단 readout의 추가 표현력을 한 번 검증한다. EMA .99는 향후 조합 후보로 보존하며 이번에는 추가하지 않는다.
 
 최신 실행 후 결정: **5-superclass 조합별 제한 가중 BCE 대조를 완료했다.** [결과](../experiments/active/class_balance/RESULTS.md)는 fold-8 seed-42 ΔAUROC −0.001880 [−0.004260,0.000464], ΔAP +0.000599 [−0.005270,0.007053]였다. HYP 단독 record BCE와 조건부 AP는 좋아졌지만 STTC AUROC와 최악 offset 차이 구간이 음수여서 사전 기준에 미달했다. Uniform JS를 유지하고 이 가중 방식의 coefficient sweep·추가 seed·fold-9 확인으로 확대하지 않는다. HYP는 STTC strata 내부/어려운 cross-stratum 쌍이 좋아진 대신 큰 반대 방향 cross-stratum 쌍의 순위가 낮아진 tradeoff를 기록했다. 향후 가설은 support 증가 자체와 전체 진단 순위 개선을 구분해야 한다. 사용자가 요청한 **EMA .99의 추후 조합 후보 지위는 유지**하며 이번 가중 설정에 바로 결합하지 않았다. Fold 10은 계속 보류한다.
 

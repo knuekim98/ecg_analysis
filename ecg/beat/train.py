@@ -86,8 +86,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--seed", type=int, default=42)
     if family == "pretrain":
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
-    if family in ("quant", "rank", "ema", "balance"):
-        parser.add_argument("--validation-fold", type=int, choices=(8,) if family=='balance' else (8,9), default=8)
+    if family in ("quant", "rank", "ema", "balance", "head"):
+        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head') else (8,9), default=8)
     if family=='ema':
         parser.add_argument('--decay-study',action='store_true',help='Fixed 0.9/0.99/0.999 shadows; internal fold 8 only')
     args = parser.parse_args()
@@ -108,7 +108,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance') else {}
+    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head') else {}
     loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired, **data_options)
@@ -125,11 +125,13 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         shared_exclude = PROJECTION_PREFIX
     elif family == "pretrain":
         shared_exclude = ENCODER_PREFIX
+    elif family == 'head':
+        shared_exclude = 'residual.'
     if args.lr_study or paired:
         for key, value in model.state_dict().items():
             initial_hash.update(key.encode())
             initial_hash.update(value.detach().cpu().numpy().tobytes())
-            if family in ("readout", "pretrain") and not key.startswith(shared_exclude):
+            if family in ("readout", "pretrain", "head") and not key.startswith(shared_exclude):
                 shared_hash.update(key.encode())
                 shared_hash.update(value.detach().cpu().numpy().tobytes())
     parameters = sum(p.numel() for p in model.parameters())
@@ -255,6 +257,10 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
                         validation_split=f'fold{args.validation_fold}')
     if family == 'balance':
         settings.update(balancing=balancing, validation_split='fold8')
+    if family == 'head':
+        from experiments.active.nonlinear_readout.model import readout_settings
+        settings.update(head_readout=readout_settings(args.model), validation_split='fold8',
+                        shared_initial_state_sha256=shared_hash.hexdigest())
     if averages:
         settings.update(averaging=averaging_settings(args.model,args.validation_fold,args.decay_study),validation_split=f'fold{args.validation_fold}',
                         online_final_state_sha256=trajectory_hash.hexdigest(),
