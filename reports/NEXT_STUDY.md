@@ -1,5 +1,7 @@
 # 다음 우선순위: 독립 입력·학습 목적 탐색
 
+진행 갱신: [SAM 결과](../experiments/active/sharpness/RESULTS.md)는 작은 성능 신호·비용상 후순위로 보존했다. [25/50/100% 환자수 대조](../experiments/active/data_scaling/README.md)를 실행 중이며 다음 GPU 대조는 준비 완료 순서에 따라 추가대역 또는 [주석 확신도 가중](../experiments/active/annotation_weighting/README.md)이다. 후자는 [주석 감사](../experiments/reference/annotation_audit/RESULTS.md)에서 얻은 가설이며, 단순한class별기여변화와구분하는3조건을고정했다. 어떤후보도다음대조에자동누적하지않는다.
+
 2026-12-01 진행 갱신. [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md)는 작은 일관적 후보, [잡음 증강](../experiments/active/signal_noise/RESULTS.md)은 단일seed의 작은 양의 후보로 보존한다. [ASL](../experiments/active/asymmetric_loss/RESULTS.md)·[VICReg 초기화](../experiments/active/latent_pretraining/RESULTS.md)는 현재recipe에서 손실이 확인돼 grid를 중단했다. 다음은 [SAM 단독 대조](../experiments/active/sharpness/README.md)다. [추가 대역](../experiments/active/input_resolution/README.md)은 공식원본을 서버에서 직접 받아 로컬과 byte-identical한 캐시를 재생성 중이다. 이후에는 학습데이터양 곡선 등 아직 점검하지 않은 방향을 우선한다. 아래는 선택 기준의 과거 사전 계획이며 결과와 판단은 실험별 문서를 따른다. Residual/EMA/3-crop 등 추가 조합은 보류한다.
 
 ## 질문과 분할

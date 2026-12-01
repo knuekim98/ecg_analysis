@@ -1,0 +1,6 @@
+{
+  "control_max_tensor_difference": 0.0,
+  "initial_hash_equal": true,
+  "first_pass_history_equal": true,
+  "best_epoch": 18
+}

@@ -2,6 +2,8 @@
 
 # 5-superclass 성능 향상을 위한 후보와 실험 순서
 
+추가 독립 후속: [SAM](../experiments/active/sharpness/RESULTS.md)은 작은 양의 성능 신호와 비용을 기록했다. [환자수](../experiments/active/data_scaling/README.md)는같은4,680update의중첩cohort대조다. [주석 감사](../experiments/reference/annotation_audit/RESULTS.md)에서low likelihood와오류의보정연관을확인해,다음은 [bounded annotation weighting](../experiments/active/annotation_weighting/README.md)을class-mean가중대조와비교한다. 사람미검토자료제거·라벨변경·추가조합을하지않는다.
+
 최신 실험별 후속: [선택 기준3-seed](../experiments/active/checkpoint_selection/REPRO_RESULTS.md)와 [작은 잡음 증강](../experiments/active/signal_noise/RESULTS.md)은 유망 신호로 보존한다. [ASL](../experiments/active/asymmetric_loss/RESULTS.md)·[same-beat VICReg](../experiments/active/latent_pretraining/RESULTS.md)는 현재recipe의 손실로 중단한다. 다음은 [SAM](../experiments/active/sharpness/README.md), 준비 중인 [추가대역](../experiments/active/input_resolution/README.md), 학습데이터양 진단이다. 원class-attention+JS와 BCE 선택을 유지하며 각각 한 변화만 비교하고 실험별 기록을 남긴다.
 
 **2026-12-01 후속 운영 원칙:** 아직 residual/EMA/3-crop 등의 추가 조합 검증으로 넘어가지 않는다. 기존 class-attention + JS를 공통 기준으로 삼아 미탐색 방향을 한 번에 하나씩 검증하고, 유망 요소를 다음 실험의 기본값으로 누적하지 않는다. 바로 다음 선택 기준 대조도 EMA 없이 online checkpoint만 사용한다. 주요 방향을 충분히 검토하고 후보의 재현·상보성·비용 근거가 모이면 조합 단계 전환을 별도로 결정한다. 기존 결과와 근거별 후보 지위는 보존한다.

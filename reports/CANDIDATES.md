@@ -16,6 +16,7 @@
 | Robustness 후보 | 고정 3-crop probability average | Linear EMA clean ΔAUROC −.000038/ΔAP −.000611, 미확정. 중심±20 ms 포함 worst +.000844의 양의 구간. Forward3회 비용과 제한된 이동 범위를 명시하고 clean 개선과 구분 |
 | 작은 신호, 단일 seed | Temporal encoder residual | Control 대비 AUROC +.000098/AP +.000958/worst +.000853, 모두 구간0 포함. 같은 parameter 수의 pointwise 대비 AUROC +.000226도 미확정. 조합 후보는 보존하되 폭/kernel grid는 보류 |
 | 작은 신호, 단일 seed | 기록 단위 Gaussian .02mV | Matched control 대비 AUROC +.000840/AP +.003357/worst +.001248, 구간0 포함. MI 신호와 STTC tradeoff. 고정잡음에서 절대점수는 높지만 하락폭 감소는 없어 잡음 특이 robustness로 채택하지 않음 |
+| 작은 신호, 비용상 후순위 | SAM .05 + AdamW | AUROC +.000666/AP +.003838/worst +.000362, 모두 구간0 포함. HYP/MI 양의 방향과 STTC tradeoff. 두 gradient pass 및늦은종료로이전1-pass대비약2배시간. 조합·radius grid보류 |
 | 현재 추가 가치 작음 | Pointwise encoder residual | Control 대비 AUROC −.000127/AP +.000649/worst +.000100, 구간0 포함. 추가24,576개 parameter에 비해 작은·혼합된 신호 |
 | 작은 신호, 후순위 | Ranking loss .1, 정량 특징 MLP | Ranking 3-seed AP 방향은 일관적이나 AUROC·robustness 미확정. 정량 특징은 내부 개선 후 fold-9 차이 불확실. 즉시 grid하지 않되 보조 후보로 보존 |
 | 현재 구현의 추가 가치 작음 | 평균/중앙값 파형 보조 | AUROC 차이 거의 0, AP/robustness 불확실, 비용 증가. 모든 template 방법이 무효라는 뜻은 아님 |

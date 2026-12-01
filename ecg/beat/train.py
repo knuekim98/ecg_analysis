@@ -41,7 +41,7 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
                 loss, bce, js = paired_loss(model, batch, criterion, consistency_weight, ranking_weight, extra)
                 bce_total += bce.item() * len(batch["labels"])
                 js_total += js.item() * len(batch["labels"])
-                if supervised_kind=='asl':plain_bce_total+=extra['plain_bce'].item()*len(batch['labels'])
+                if supervised_kind in ('asl','confidence'):plain_bce_total+=extra['plain_bce'].item()*len(batch['labels'])
                 if ranking_weight is not None:
                     rank_total += extra['rank'].item() * len(batch['labels'])
             if not torch.isfinite(loss):
@@ -65,7 +65,7 @@ def epoch_loss(model, loader, device, criterion, optimizer=None, progress=None,
                 progress.update(1)
     if components is not None and consistency_weight is not None:
         components.update(train_bce=bce_total/count, train_js=js_total/count)
-        if supervised_kind=='asl':
+        if supervised_kind in ('asl','confidence'):
             components.update(train_supervised=bce_total/count,train_bce=plain_bce_total/count)
         if ranking_weight is not None:
             components['train_rank'] = rank_total/count
@@ -91,13 +91,16 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     parser.add_argument("--seed", type=int, default=42)
     if family in ("pretrain","ssl"):
         parser.add_argument("--encoder-checkpoint", type=Path, default=None)
-    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth", "hz", "asl", "ssl", "noise", "sam", "curve"):
-        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve') else (8,9), default=8)
+    if family in ("quant", "rank", "ema", "balance", "head", "context", "combo", "alias", "depth", "hz", "asl", "ssl", "noise", "sam", "curve", "confidence"):
+        parser.add_argument("--validation-fold", type=int, choices=(8,) if family in ('balance','head','context','combo','alias','depth','hz','asl','ssl','noise','sam','curve','confidence') else (8,9), default=8)
     if family=='ema':
         parser.add_argument('--decay-study',action='store_true',help='Fixed 0.9/0.99/0.999 shadows; internal fold 8 only')
     args = parser.parse_args()
     if family == 'ssl':
         from experiments.active.latent_pretraining.model import configure_precision
+        configure_precision()
+    if family == 'confidence':
+        from experiments.active.annotation_weighting.model import configure_precision
         configure_precision()
     if family == 'curve':
         from experiments.active.data_scaling.model import configure_precision
@@ -140,7 +143,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     if min(args.epochs, args.patience, args.batch_size) < 1 or args.lr <= 0 or args.num_workers < 0:
         parser.error("epochs, patience, batch size and learning rate must be positive; num-workers must be non-negative")
     jitter = 4 if args.model.endswith("-jitter") else 0
-    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl', 'noise','sam','curve') else {}
+    data_options = {'validation_fold':args.validation_fold} if family in ('quant', 'rank', 'ema', 'balance', 'head', 'context', 'combo', 'alias', 'depth', 'hz', 'asl', 'ssl', 'noise','sam','curve','confidence') else {}
     loaders, classes, manifest = (loader_builder or build_dataloaders)(
         args.data_dir, args.cache_dir, args.local_cache_dir, args.batch_size, args.seed,
         args.num_workers, uniform=args.model == "fusion-uniform", train_jitter=jitter, paired_train=paired, **data_options)
@@ -184,6 +187,9 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=.01)
     criterion = nn.BCEWithLogitsLoss()
     train_criterion = criterion
+    if family=='confidence':
+        from experiments.active.annotation_weighting.model import ConfidenceBCE
+        train_criterion=ConfidenceBCE()
     if family=='asl':
         from experiments.active.asymmetric_loss.model import AsymmetricLoss,MODEL_NAMES as ASL_NAMES
         if args.model==ASL_NAMES[1]:train_criterion=AsymmetricLoss()
@@ -227,7 +233,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
             components = {}
             train_loss = (training_epoch or epoch_loss)(model, loaders["train"], device, train_criterion, optimizer,
                                     progress, postfix, "train", consistency_weight, components, **rank_options)
-            if family=='asl':components.setdefault('train_supervised',components['train_bce'])
+            if family in ('asl','confidence'):components.setdefault('train_supervised',components['train_bce'])
             progress.set_description(f"{args.model} {epoch}/{args.epochs} val", refresh=False)
             val_loss = epoch_loss(model, loaders["val"], device, criterion,
                                   progress=progress, postfix=postfix)
@@ -257,7 +263,7 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
             postfix["best"] = f"{best_loss:.4f}@{best_epoch}"
             progress.set_postfix(postfix, refresh=False)
             detail = f"bce={components['train_bce']:.4f} js={components['train_js']:.4f} " if paired else ""
-            if family=='asl':detail+=f"supervised={components['train_supervised']:.4f} "
+            if family in ('asl','confidence'):detail+=f"supervised={components['train_supervised']:.4f} "
             if family == 'rank':
                 detail += f"rank={components['train_rank']:.4f} "
             if averages:
@@ -337,6 +343,8 @@ def main(model_class=ApproachAModel, model_names=MODEL_NAMES, family="a", pair_w
         assert not torch.backends.cudnn.allow_tf32 and not torch.backends.cuda.matmul.allow_tf32
         settings.update(resolution=resolution_settings(args.model),validation_split='fold8',
                         resolution_cache=loaders['train'].dataset.resolution_cache)
+    if family=='confidence':
+        settings.update(confidence_weights=loaders['train'].dataset.confidence_weights,validation_split='fold8')
     if family=='curve':
         settings.update(data_scaling=loaders['train'].dataset.scaling,validation_split='fold8')
     if family=='sam':

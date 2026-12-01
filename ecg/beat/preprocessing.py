@@ -41,6 +41,7 @@ class BeatDataset(Dataset):
             raise ValueError("Paired record crops replace independent beat jitter")
         self.paired = paired
         self.raw_transform = None
+        self.supervised_weights = None
 
     def __len__(self):
         return len(self.frame)
@@ -64,6 +65,8 @@ class BeatDataset(Dataset):
                 "beats": torch.from_numpy(token["beats"]), "timing": torch.from_numpy(token["timing"]),
                 "labels": torch.from_numpy(self.labels[index]), "ecg_id": ecg_id,
                 "source": record["source"]}
+        if self.supervised_weights is not None:
+            row['supervised_weights']=torch.from_numpy(self.supervised_weights[index])
         if self.paired:
             offsets = np.random.randint(-4, 5, size=2)
             for key, offset in zip(("beats", "beats2"), offsets):
@@ -92,6 +95,8 @@ def collate_records(records):
             "beats": beats, "timing": timing, "beat_mask": mask,
             "labels": torch.stack([row["labels"] for row in records]),
             "ecg_id": [row["ecg_id"] for row in records], "source": [row["source"] for row in records]}
+    if 'supervised_weights' in records[0]:
+        batch['supervised_weights']=torch.stack([row['supervised_weights'] for row in records])
     if "beats2" in records[0]:
         batch["beats2"] = torch.zeros_like(beats)
         for i, row in enumerate(records):

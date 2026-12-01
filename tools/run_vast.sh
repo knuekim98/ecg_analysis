@@ -31,6 +31,7 @@ case "${2:-pretrain}" in
     noise) study=signal_noise ;;
     sam) study=sharpness ;;
     curve) study=data_scaling ;;
+    confidence) study=annotation_weighting ;;
     *) echo 'Unknown study'; exit 2 ;;
 esac
 reuse_data="${3:-}"

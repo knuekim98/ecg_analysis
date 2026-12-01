@@ -1,0 +1,13 @@
+{
+  "checkpoint": "checkpoints/active/latent_pretraining/20261201T042903Z/ssl_beat-latent-control_qrs-v1_seed42.pt",
+  "checkpoint_sha256": "0f48264e7ee915820aab60e87bbc584b4b4c0bb414f66c69d843189dd258bc15",
+  "prediction_sha256": "87a65654c1226bcf64bb69e58cb4e20e4c40061219e9954b5511146c23a0d80d",
+  "metadata_sha256": "7600de9c1b27d181d850b3c6038a35d7c3ddb6bb33b702e3a20252a6859d216b",
+  "analyzed_waveforms": 17084,
+  "validation_records": 2129,
+  "validation_patients": 1854,
+  "duplicates": 0,
+  "cross_train_val_duplicates": 0,
+  "validation_fold": 8,
+  "inference": "CRV1 patient clusters; five primary BH; descriptive noncausal"
+}

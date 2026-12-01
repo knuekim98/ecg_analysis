@@ -81,6 +81,13 @@ def load_exports(folder, data_dir, stems, validation_fold=9):
         if run.get('family')=='curve':
             from experiments.active.data_scaling.data import validate_cohort
             validate_cohort(run,frame,labels)
+        if run.get('family')=='confidence':
+            from experiments.active.annotation_weighting.data import make_weights
+            train=frame.strat_fold.lt(8).to_numpy()
+            statements=pd.read_csv(Path(data_dir)/'scp_statements.csv',index_col=0)
+            _,expected=make_weights(frame.loc[train],labels[train],statements,run['model_name'])
+            if validation_fold!=8 or run['confidence_weights']!=expected:
+                raise ValueError('Annotation weights were not fitted to the expected training cohort')
         runs[name], frames[name] = run, pred
     reference = next(iter(runs))
     for name in runs:
