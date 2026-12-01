@@ -25,6 +25,8 @@ Primary는 각 matched 대조의 seed별 macro-AUROC 차이 평균이다. Macro-
 
 Online/EMA 파일의 시간은 동일 궤적의 공유 시간이며 두 번 합산하지 않는다. 이 시간에는 shadow update와 추가 validation이 포함되므로 다른 후보 대비 순수 online 학습 속도로 해석하지 않는다. Offset·합성잡음은 세 seed의 점 추정과 하락폭을 보조로 비교한다. 전체 파형 BiGRU의 QRS-offset은 해당 없음이다. A/BiGRU의 residual 상관과 고정 .5 판정 오류 교집합도 기록하지만 이 수치는 threshold에 의존하며 실제 앙상블 이득을 대신하지 않는다.
 
+합성잡음은 같은 ECG ID에 같은 오염을 적용하고 기존 clean QRS cache를 유지한다. QRS를 다시 검출한 end-to-end 잡음 검사가 아니며 실제 센서/기관 분포의 robustness로 일반화하지 않는다. Worst offset은 원래 모든 token 점수가 아니라 같은 안전 token 집합의 중앙 위치와 비교한다.
+
 다음 결합 단계의 **주 후보**에는 mean ΔAUROC>0 및 mean ΔAP≥0이고 두 지표가 각각2/3 이상 같은 방향인 요소를 우선한다. CI가0을 포함한다고 자동 제외하지 않는다. 평균 class AUROC 손실이.003 이상이고2/3 이상에서 같은 class 손실이 반복되면 주 후보 대신 제외/보조로 분류한다. 이.003은 이번 후보 선별의 실용적 guardrail이며 임상적 중요도나 유의성 기준이 아니다. 큰 추론/입력 비용의250 Hz는 이 조건 외에 mean AUROC +.0005 또는 AP +.002 이상의 신호가 있어야 주 후보로 남긴다.
 
 BiGRU는 기존 .2 버전을 기본 이질적 후보로 두며, .4가 위 방향/클래스 규칙을 만족할 때만 버전을 교체한다. A보다 낮아도 구조적 후보로 남길 수 있으나 실제 앙상블 이득은 아직 주장하지 않는다. Detrend 등의 class tradeoff는 평균 점수에 가려 버리지 않는다. 결과를 보고 규칙을 바꾸거나 primary를 AP로 교체하지 않는다. 규칙을 통과한 후보가 많으면 비용과 목적을 명시해 주 후보/보조 후보로 구분한다.

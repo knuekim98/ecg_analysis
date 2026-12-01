@@ -205,6 +205,8 @@ def main():
     frozen=dict(protocol=PROTOCOL,source_commit=record['git_commit'],analysis_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                 execution_environment={k:record[k] for k in ('torch','device','workers','precision')},
                 analysis_environment=analysis_environment,
+                cohort=dict(validation_fold=8,train_folds=list(range(1,8)),records=len(y0),
+                            patients=int(frame0.patient_id.nunique()),classes=CLASSES),
                 new_training=dict(trajectories=21,shared_seconds=float(new_trajectories.training_seconds.sum()),
                     reused_checkpoints=9,total_audited_checkpoints=33,ema_online_counted_once=True),
                 evidence_bundle=str(folder.relative_to(ROOT)),ensembles_evaluated=False,test_evaluated=False,
