@@ -19,11 +19,12 @@
 - [외부 동결 표현](../experiments/active/external_pretraining/RESULTS.md): ST-MEM pretrained .907877 대 random .780505로 표현 효과는 있으나 A .943000보다 낮음. 외부가중치 출처/입력/라이선스 검증범위를 명시했다.
 
 - [외부 마지막block 적응](../experiments/active/external_adaptation/RESULTS.md): 두 조건 모두 epoch0 선택, 현recipe 추가이득 없음. 계수·해제층 grid 중단.
+- [같은정보100→250 Hz](../experiments/active/sampling_grid/RESULTS.md): AUROC +.001592/AP +.005949/worst +.002394. AP 환자구간만 양수, 단일seed의 작은후보로 보존. 3.34배 학습비용과9.4%parameter 증가를 함께 기록.
 
 ## 현재 실행 순서
 
-1. [같은정보 표본격자](../experiments/active/sampling_grid/README.md): 원공식100 Hz 대 같은파형을250 Hz로 보간한CNN 경로를 실행 중이다. 새대역/source500 없이 남은250경로의 신호를 점검한다. 수용영역/최종20위치를 맞추되 필터계수 약9.4% 증가도 함께 공개한다.
-2. [느린 기저선 증강](../experiments/active/baseline_wander/README.md): 원100 Hz에서 peak.02mV/.1–.5Hz 기록 단위 사인 변동 대 matched zero-control을 준비했다. 두view는 같은 perturbation을 공유하며 파생사지유도 관계를 유지한다. 깨끗한validation 선택, 새QRS/cache 없음. 기존 Gaussian이나 다른 개선후보와 결합하지 않는다.
+1. [느린 기저선 증강](../experiments/active/baseline_wander/README.md): 원100 Hz에서 peak.02mV/.1–.5Hz 기록 단위 사인 변동 대 matched zero-control을 실행 중이다. 두view는 같은 perturbation을 공유하며 파생사지유도 관계를 유지한다. 깨끗한validation 선택, 새QRS/cache 없음. 기존 Gaussian이나 다른 개선후보와 결합하지 않는다.
+2. [100 Hz 용량 대조 계획](../experiments/active/sampling_grid/CAPACITY_PLAN.md): 원receptive field/격자를 유지한48/88/64channel의235,485parameter 조건을 계획했다. 완료250 Hz의235,685개와 근접한 예산으로 용량 설명을 검토한다. 아직 미구현·미학습이며 width grid가 아니다.
 
 이후 위 독립 실험 결과와 비용을 보고 남은 미탐색 방향을 결정한다. Gaussian .02의 3-seed는 구현만 준비했고 보류했다. 연구 구상의 모든 항목을 의무적으로 실행하거나 현재 결과에 맞춰 큰 grid를 만들지 않는다. 외부 source의 공개 cohort 확인과 개별 환자 중복 검증을 혼동하지 않는다.
 

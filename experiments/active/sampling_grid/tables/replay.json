@@ -1,0 +1,17 @@
+{
+  "split": "fold8",
+  "records": 2129,
+  "patients": 1854,
+  "checks": [
+    {
+      "model": "control",
+      "checkpoint_sha256": "8e5588a8f8312fb47a199e41bc40bc5c24e7a7462eff93d3a572ac5374522ec0",
+      "max_probability_error": 5.994757079630375e-07
+    },
+    {
+      "model": "interpolated",
+      "checkpoint_sha256": "8d83e6b7a44009501c9093deefdfcbaa7d1ec9493f54b7accbefc0288e0709e6",
+      "max_probability_error": 1.190857391364375e-06
+    }
+  ]
+}

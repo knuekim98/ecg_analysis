@@ -1,0 +1,4 @@
+contrast,metric,delta,ci95_low,ci95_high,replicates
+interpolated minus control,worst_offset_auroc,0.0023942388710890272,-0.0004048193230522856,0.00465641800816077,500
+interpolated minus control,mean_nonzero_offset_auroc,0.001703677429727768,-0.0005760338883021741,0.00411726731413953,500
+interpolated minus control,matched_zero_to_worst_drop,-0.0008642003781980101,-0.001967933101225422,0.0006858194614884543,500
