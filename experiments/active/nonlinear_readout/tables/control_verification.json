@@ -1,0 +1,23 @@
+{
+  "control_weights_history_metrics_exact": true,
+  "shared_base": {
+    "control": {
+      "shared_initial_sha256": "bc99afa539c3d43a2a59bdb81d436cf8c351dca95f79c845b73cee080f358022",
+      "history_epochs": 23,
+      "selected_epoch": 18,
+      "residual_final_abs_sum": 0
+    },
+    "affine": {
+      "shared_initial_sha256": "bc99afa539c3d43a2a59bdb81d436cf8c351dca95f79c845b73cee080f358022",
+      "history_epochs": 23,
+      "selected_epoch": 18,
+      "residual_final_abs_sum": 7.661086082458496
+    },
+    "gelu": {
+      "shared_initial_sha256": "bc99afa539c3d43a2a59bdb81d436cf8c351dca95f79c845b73cee080f358022",
+      "history_epochs": 23,
+      "selected_epoch": 18,
+      "residual_final_abs_sum": 8.45864188671112
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "primary_contrast": "gelu minus control",
+  "further_seed_candidate": false,
+  "checks": {
+    "auroc_ci_above_zero": false,
+    "ap_nonnegative": true,
+    "no_class_entire_ci_below_zero": true,
+    "worst_offset_not_entirely_below_zero": true
+  },
+  "nonlinearity_supported": false,
+  "validation_fold": 8,
+  "seed": 42,
+  "fold9_used": false,
+  "fold10_used": false
+}

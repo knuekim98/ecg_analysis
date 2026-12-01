@@ -1,5 +1,7 @@
 # Pooling 이후 비선형 readout 대조
 
+실행 완료: [결과와 후속 결정](RESULTS.md). GELU의 primary AUROC 차이와 GELU−affine 차이 구간에 0이 포함돼 기존 head를 유지한다. 두 residual 조건의 AP 개선 신호는 보존한다. 아래는 실행 전 고정한 설계다.
+
 2026-12-01 사전 설계. [직전 가중 BCE 실험](../class_balance/RESULTS.md)은 HYP 일부 오류를 줄였지만 전체 AUROC와 STTC/offset 성능에 손실을 줬다. 데이터 기여와 JS는 원래대로 유지하고, 이번에는 pooled feature를 진단으로 읽는 head만 바꾼다. 전체 모델은 이미 비선형이며 **추가적인 post-pooling 비선형성**의 이득이 가설이다. 기존 모델이 선형이거나 head가 병목이라는 결론은 아니다.
 
 ## 고정 대조

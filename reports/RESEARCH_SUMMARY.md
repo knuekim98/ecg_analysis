@@ -1,6 +1,6 @@
 # 연구 결과와 보고서 구성
 
-2026-12-01 갱신. [5-superclass 조합별 제한 가중 BCE 대조](../experiments/active/class_balance/RESULTS.md)를 완료했다. 내부 fold-8 seed-42 AUROC 0.943004→0.941124, AP 0.854634→0.855233이었다. HYP 단독 오류는 줄었지만 STTC·이동 후 절대 성능의 손실이 확인돼 채택 기준에 미달했다. 기존 JS를 유지한다. EMA 0.99의 부분적 성능·robustness 이득은 추후 조합 후보로 보존한다. 이번에는 EMA 조합·추가 seed·fold 9/10을 실행하지 않았다.
+2026-12-01 갱신. [기존 / affine / GELU readout 대조](../experiments/active/nonlinear_readout/RESULTS.md)를 완료했다. 내부 fold-8 seed-42 AUROC는 0.943004/0.943212/0.943496, AP는 0.854634/0.857617/0.856589였다. AP 개선 신호는 있지만 primary AUROC 및 GELU−affine 구간에 0이 포함돼 기존 JS/head를 유지한다. 다음 우선순위는 같은 1.2초 padded control 대 실제 확장 문맥의 추가 정보 대조다. EMA 0.99는 추후 조합 후보로 보존한다. 이번에는 EMA 조합·추가 seed·fold 9/10을 실행하지 않았다.
 
 ## 현재 근거가 있는 결론
 
@@ -13,6 +13,8 @@
 7. **Ranking 보조 손실은 작은 AP 개선 신호가 있지만 채택 근거가 부족하다.** Weight 0.1 고정 3-seed 평균 AUROC는 0.942976→0.943210, AP는 0.855514→0.856178이었다. AP가 세 seed 모두 높았으나 AUROC·robustness는 seed 43에서 낮았고 평균 차이의 구간도 0을 포함했다. 기준 모델은 JS로 유지한다. 이 내부 fold-8 결과를 fold-9 성능과 직접 비교하지 않으며 모든 ranking 방식이 무효라고 결론 내리지 않는다.
 8. **EMA의 내부 이득은 반복됐지만 fold-9 원래 위치 성능에서는 확정되지 않았다.** 같은 JS 경로의 내부 fold-8 평균 AUROC는 0.942974→0.944812, AP는 0.855512→0.860391로 세 seed 모두 높았다. 이후 고정 .99의 fold-9 AUROC는 0.932089→0.933316으로 높았지만 차이 구간에 0을 포함했고 AP는 0.826145→0.826186으로 거의 같았다. **Fold-9 최악 offset AUROC +0.001944 [0.000619,0.004089]의 robustness 이득은 남았다.** 내부 decay .9/.99/.999 중 .99가 세 seed 모두 AUROC/AP가 가장 높았지만 .9와 차이의 환자+seed 구간은 0을 포함했다. 느린 .999는 현재 조기 종료 예산에서 뒤처졌다. Weight/BN 동시 평균과 제한된 예산의 결과다. 기존 JS를 유지하고 추가 EMA 계수·epoch 탐색 없이 다른 주제로 전환한다.
 9. **일부 superclass 조합의 BCE 개선이 전체 순위 개선으로 이어지지는 않았다.** Train-only bounded weighting에서 HYP 단독 record BCE는 0.522990→0.392138로 줄었지만 NORM/STTC 단독은 높아졌다. Macro-AUROC 차이 −0.001880의 환자 구간은 0을 포함하며, STTC AUROC −0.004722 [−0.009241,−0.000809]와 최악 offset −0.002385 [−0.004969,−0.000106]는 낮았다. HYP AP의 점 개선은 보존하지만 이 가중 설정은 채택하지 않는다. HYP 전체 AUROC에는 서로 다른 STTC strata의 양성·음성 쌍도 포함돼 조건부 지표와 방향이 다를 수 있었다.
+
+10. **Post-pooling GELU의 추가 이득은 확정되지 않았다.** 같은 초기 출력·base weight·후보 파라미터 수를 맞춘 내부 대조에서 GELU−control AUROC는 +0.000492 [−0.000244,+0.001320], GELU−affine은 +0.000284 [−0.000242,+0.000889]였다. Affine/GELU AP는 +0.002984/+0.001956의 양의 구간이지만 다중 비교 보정 없는 단일 seed 신호이며 주로 HYP 점 변화에서 나왔다. 최악 offset 구간은 0을 포함한다. 새 control은 기존 JS의 weight/history/지표를 정확히 재현했고 세 조건 모두 best 18/종료 23 epoch였다. 작은 AP 신호를 보존하면서 head 미세 탐색은 확대하지 않는다.
 
 ![저장된 fold-9 결과와 crop 위치 민감도](figures/research_overview.png)
 
@@ -63,6 +65,7 @@
 | EMA fold-9 / decay 3-seed | Fold-9 AUROC/AP 차이 구간에 0 포함, JS 유지. 내부 .99가 .9/.999보다 AUROC/AP가 높음. 추가 EMA 탐색 정리 | [결과](../experiments/active/weight_averaging/FOLLOWUP_RESULTS.md). 새 공유 경로 4개/14 weights. 기존 3-seed와 같은 seed를 다시 썼으므로 6-seed로 합산하지 않음 |
 | 5-class 조합 균형 사전 분석 | Train NORM 단독 6,354건/HYP 단독 351건, HYP 단독 검증 BCE가 높음. 인과적 불균형 효과로 단정하지 않고 bounded-weight BCE 대조를 설계 | [분석·설계](../experiments/active/class_balance/README.md). 추가 subclass 없이 5개 출력 유지 |
 | 조합별 bounded BCE 대조 | 내부 AUROC −0.001880/AP +0.000599. HYP 단독 오류 감소와 NORM/STTC 손실이 동반, STTC·최악 offset 구간 음수. 채택하지 않음 | [결과](../experiments/active/class_balance/RESULTS.md). 동일 초기화 두 번 학습/422.61초, 새 control은 기존 JS를 정확히 재현 |
+| Post-pooling affine / GELU | 내부 GELU AUROC +0.000492이나 구간에 0 포함. Affine AP +0.002984, GELU +0.001956의 신호. 비선형성·robustness 이득 확정 불가, 기존 head 유지 | [결과](../experiments/active/nonlinear_readout/RESULTS.md). 같은 초기 출력, 후보 용량 일치, 3회/600.12초. 다음은 확장 문맥 정보 대조 |
 
 `reference` 안의 일부 성능이 낮은 모델은 비교 근거이므로 남겼다. `archive`에서도 설명력이 있는 negative control은 보고서에 인용한다. 과거 구상에서 언급한 하위 진단 학습은 채택하지 않았으며 현재 연구 목표는 계속 5 superclass다.
 

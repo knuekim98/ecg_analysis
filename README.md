@@ -2,7 +2,7 @@
 
 CD · HYP · MI · NORM · STTC의 다중 라벨 분류를 연구한다. 기본 비교는 공식 folds 1–8 학습 / fold 9 검증이며, 내부 후보 점검은 folds 1–7 학습 / fold 8 검증으로 별도 표시한다. 새로운 실험에서 fold 10은 사용하지 않는다.
 
-**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 [5-superclass 조합 가중 BCE 결과](experiments/active/class_balance/RESULTS.md)를 확인한다. 일부 HYP 조합 오류는 줄었지만 전체 AUROC·STTC·이동 후 성능의 기준을 충족하지 못해 기존 JS를 유지한다. [EMA 0.99](experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)는 추후 유망한 변경과 조합할 후보로 보존한다.**
+**처음에는 [연구 요약](reports/RESEARCH_SUMMARY.md)을 읽고, 최신 [비선형 readout 대조 결과](experiments/active/nonlinear_readout/RESULTS.md)를 확인한다. 두 residual head에서 AP는 높아졌지만 primary AUROC와 비선형성 자체의 이득은 확정되지 않아 기존 JS/head를 유지한다. 다음 우선순위는 padded control 대 실제 확장 문맥이다. [EMA 0.99](experiments/active/weight_averaging/FOLLOWUP_RESULTS.md)는 추후 조합 후보로 보존한다.**
 
 ## 파일을 찾는 기준
 
@@ -11,6 +11,7 @@ ecg/                          공통 데이터·모델·학습·평가 코드
   baseline/                   고정한 CNN / AE-Transformer baseline
   beat/                       beat encoder, pooling, 공통 실험 실행 코드
 experiments/
+  active/nonlinear_readout/   기존 / affine / GELU head 3조건 대조 완료
   active/class_balance/        조합 기여 가중 대조 완료, 오류·tradeoff 분석
   active/weight_averaging/     online / EMA 3-seed·fold-9·decay 대조 완료
   active/ranking_loss/         단일 seed 및 3-seed 대조 완료, 결과·재현 코드
