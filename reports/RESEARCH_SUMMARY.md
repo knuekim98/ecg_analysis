@@ -14,7 +14,7 @@
 | 추가 입력 대역 | 같은250 Hz에서 high−low AUROC −.000131/AP −.000362, 구간0 포함. 원100 Hz와의 점 차이를 대역 효과로 해석하지 않음 | [결과](../experiments/active/input_resolution/RESULTS.md) |
 | 두 affine 판별기 | Max−mean AUROC +.000155/AP +.000437, 구간0 포함. 양성expert 사용 편중, 낮은비용의 작은 신호로 보존 | [결과](../experiments/active/morphology_experts/RESULTS.md) |
 | 표현 공간 mixup | AUROC −.000749/AP +.000499, 구간0 포함. HYP −.006967의 구간 음수, 약1.31배 시간으로 현recipe 보류 | [결과](../experiments/active/representation_mixup/RESULTS.md) |
-| 고정 .5 pooling | 단일seed AUROC +.001299/AP +.004269, primary구간0 포함. MI개선/STTC손실과 실제weight 균등화 확인.3-seed 후속 | [결과](../experiments/active/pooling_shrinkage/RESULTS.md) |
+| 고정 .5 pooling3-seed | 평균 AUROC +.000005/AP +.000974, 공동구간0 포함·각1/3양수. 새두seed평균음수, MI AP개선/STTC AP손실 보존. 우선도 하향 | [반복 결과](../experiments/active/pooling_shrinkage/REPRO_RESULTS.md) |
 | 외부 ST-MEM 동결 표현 | Random .780505→pretrained .907877로 표현효과 확인, 현A 대체수준 미달. Head-only/마지막block 적응으로 분기 | [결과](../experiments/active/external_pretraining/RESULTS.md) |
 
 이 표의 새 점수는 내부 development fold8이다. 아래의 기존 fold9 대표 수치와 문헌 test 수치를 직접 순위화하지 않는다. 각 bootstrap은 반복 탐색의 선택 편향을 제거하지 않으며, 단일seed와 재현 확인 결과를 구분한다. [평가 절차](EVALUATION_PROTOCOL.md), [문헌 비교](LITERATURE_COMPARISON.md)를 따른다.

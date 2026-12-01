@@ -102,7 +102,7 @@ def main():
                 (loss*len(index)/group_size).backward();total+=float(loss.detach())*len(index);seen+=len(index)
                 if start+len(index)==len(order) or (start+len(index))%128==0:
                     torch.nn.utils.clip_grad_norm_(parameters,1.,error_if_nonfinite=True);optimizer.step();optimizer.zero_grad(set_to_none=True)
-                progress.set_postfix(bce=f'{total/seen:.4f}')
+                progress.set_postfix(bce=f'{total/seen:.4f}',refresh=False)
             val_loss,_,_=evaluate(model,signal,features,val_ids,y,args.num_workers,f'{name} {epoch}/10 val')
             history.append(dict(epoch=epoch,train_bce=total/seen,val_bce=val_loss))
             if val_loss<best-SETTINGS['min_delta']:best=val_loss;best_epoch=epoch;best_state=model.adapted_state();stale=0

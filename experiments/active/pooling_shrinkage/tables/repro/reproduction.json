@@ -1,0 +1,27 @@
+{
+  "protocol": "pool_fresh_repro_42_43_44_v1",
+  "study": "pool",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "validation_fold": 8,
+  "all_fresh": true,
+  "source_commit": "68769316bc581e512e915fa4d6abb025dbd17edd",
+  "original_seed42": "/workspace/ecg_checkpoints/active/pooling_shrinkage/20261201T062423Z",
+  "bridge": [
+    {
+      "model": "beat-pool-control",
+      "state_equal": true,
+      "history_equal": true,
+      "predictions_bytes_equal": true
+    },
+    {
+      "model": "beat-pool-half",
+      "state_equal": true,
+      "history_equal": true,
+      "predictions_bytes_equal": true
+    }
+  ]
+}

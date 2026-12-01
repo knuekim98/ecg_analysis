@@ -15,13 +15,13 @@
 - [같은100 Hz 가중치 입력 교체](../experiments/reference/input_source/RESULTS.md): 제공100→직접500/100에서 AUROC +.000120/AP +.000389, 구간0 포함. Source 차이만으로250 Hz 점수 신호를 설명하지 않음. 재학습 ablation과 구분.
 - [두 판별기](../experiments/active/morphology_experts/RESULTS.md): max−mean AUROC +.000155, 구간0 포함. 낮은비용의 작은 후보이나 positive expert 사용이 편중되어 미세grid는 보류.
 - [표현 보간](../experiments/active/representation_mixup/RESULTS.md): 전체 AUROC 이득 미확인과 HYP 손실. 현재recipe를 후순위로 두고 alpha grid 중단.
-- [Pooling 축소](../experiments/active/pooling_shrinkage/RESULTS.md): 단일seed AUROC +.001299/AP +.004269/worst +.001817, primary구간0 포함. MI 개선/STTC 손실을 보존해 고정설정 반복 확인.
+- [Pooling 축소3-seed](../experiments/active/pooling_shrinkage/REPRO_RESULTS.md): 평균 AUROC +.000005/AP +.000974, 각1/3만 양수. 새두seed 평균음수로 전체개선 신호 재현 실패. MI AP개선/STTC AP손실 보존, 우선도 하향.
 - [외부 동결 표현](../experiments/active/external_pretraining/RESULTS.md): ST-MEM pretrained .907877 대 random .780505로 표현 효과는 있으나 A .943000보다 낮음. 외부가중치 출처/입력/라이선스 검증범위를 명시했다.
 
 ## 현재 실행 순서
 
-1. [Pooling 고정 3-seed](../experiments/active/pooling_shrinkage/REPRO_PLAN.md): .5비율/원JS를 그대로 유지하고42/43/44 두조건씩 새로 실행 중이다. 먼저 원42의 정확한 기술적 재현을 확인하며,42를 독립적인 추가seed로 세지 않는다. 새43/44 평균과 class tradeoff도 확인한다.
-2. [외부 마지막 block 적응](../experiments/active/external_adaptation/README.md): 같은 pretrained probe 시작점에서 head-only 대 block11+norm+head를 비교하도록 준비했다. 중심9초 하나/동결train scaler/epoch0 포함 BCE선택/max10으로 고정한다. 원 A의 다른 후보와 조합하지 않는다.
+1. [외부 마지막 block 적응](../experiments/active/external_adaptation/README.md): 같은 pretrained probe 시작점에서 head-only 대 block11+norm+head를 실행 중이다. 중심9초 하나/동결train scaler/epoch0 포함 BCE선택/max10으로 고정한다. 원 A의 다른 후보와 조합하지 않는다.
+2. [같은정보 표본격자](../experiments/active/sampling_grid/README.md): 원공식100 Hz 대 같은파형을250 Hz로 보간한CNN 경로를 준비했다. 새대역/source500 없이 남은250경로의 신호를 점검한다. 수용영역/최종20위치를 맞추되 필터계수 약9.4% 증가도 함께 공개한다. 기존개선후보를 추가하지 않는다.
 
 이후 실제 적응 결과와 비용을 보고 남은 미탐색 방향을 결정한다. Gaussian .02의 3-seed는 구현만 준비했고 pooling 반복보다 후순위로 보류했다. 연구 구상의 모든 항목을 의무적으로 실행하거나 현재 결과에 맞춰 큰 grid를 만들지 않는다. 외부 source의 공개 cohort 확인과 개별 환자 중복 검증을 혼동하지 않는다.
 

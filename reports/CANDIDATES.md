@@ -16,7 +16,7 @@
 | Robustness 후보 | 고정 3-crop probability average | Linear EMA clean ΔAUROC −.000038/ΔAP −.000611, 미확정. 중심±20 ms 포함 worst +.000844의 양의 구간. Forward3회 비용과 제한된 이동 범위를 명시하고 clean 개선과 구분 |
 | 작은 신호, 단일 seed | Temporal encoder residual | Control 대비 AUROC +.000098/AP +.000958/worst +.000853, 모두 구간0 포함. 같은 parameter 수의 pointwise 대비 AUROC +.000226도 미확정. 조합 후보는 보존하되 폭/kernel grid는 보류 |
 | 작은 신호, 단일 seed | 기록 단위 Gaussian .02mV | Matched control 대비 AUROC +.000840/AP +.003357/worst +.001248, 구간0 포함. MI 신호와 STTC tradeoff. 고정잡음에서 절대점수는 높지만 하락폭 감소는 없어 잡음 특이 robustness로 채택하지 않음 |
-| 작은 신호, 반복 확인 중 | 고정 .5 mean/attention pooling | 단일seed AUROC +.001299/AP +.004269/worst +.001817. Primary구간0 포함/AP구간양수, MI개선·STTC손실. 같은encoder 규제이며 기존후보조합 아님. 비율grid 없이3-seed 확인 |
+| 전체 이득 재현 안 됨, class tradeoff 보존 | 고정 .5 mean/attention pooling | 3-seed AUROC +.000005/AP +.000974, 공동구간0 포함·각1/3 양수. 새두seed평균은두지표음수. MI AP3/3개선/STTC AP3/3손실은남아 있으나 전체개선 후보 우선도 하향. 비율grid·조합 보류 |
 | 표현 효과 확인, 대체 후보 미달 | 외부 ST-MEM 동결 probe | 같은 random frozen 대비 AUROC +.127373/AP +.223920의 양의구간. 절대 AUROC .907877/AP .774102로 현A보다낮고 큰85Mencoder. 마지막block 적응 대조를 별도로 검토 |
 | 작은 신호, 비용상 후순위 | SAM .05 + AdamW | AUROC +.000666/AP +.003838/worst +.000362, 모두 구간0 포함. HYP/MI 양의 방향과 STTC tradeoff. 두 gradient pass 및늦은종료로이전1-pass대비약2배시간. 조합·radius grid보류 |
 | 현재 추가 가치 작음 | Pointwise encoder residual | Control 대비 AUROC −.000127/AP +.000649/worst +.000100, 구간0 포함. 추가24,576개 parameter에 비해 작은·혼합된 신호 |

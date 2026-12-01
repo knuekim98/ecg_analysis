@@ -1,0 +1,9 @@
+{
+  "consistent_small_candidate": false,
+  "checks": {
+    "macro_auroc": false,
+    "macro_ap": false
+  },
+  "new_confirmation_or_combination_started": false,
+  "caveat": "Seed42 motivated selection; its exact rerun is counted once. Three-seed bootstrap is exploratory."
+}
