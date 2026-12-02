@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore how a 12-lead ECG moves through three neural networks and becomes five diagnostic probabilities.">
   <title>ECG Ensemble · Model Explorer</title>
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./demo-data.js"></script>
-  <script defer src="./app.js"></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script defer src="./demo-data.js?v=2"></script>
+  <script defer src="./app.js?v=2"></script>
 </head>
 <body>
   <header class="masthead">
@@ -54,7 +54,7 @@
           <p class="signal-spec meta">12 leads · 100 Hz · 10 seconds</p>
           <canvas id="waveform" role="img" aria-label="Twelve ECG leads over ten seconds"></canvas>
           <div class="signal-key"><span class="qrs-mark" aria-hidden="true"></span><span id="beats">QRS centers</span></div>
-          <div class="truth"><span>Dataset label</span><strong id="truth-label"></strong></div>
+          <div class="truth"><span>Dataset labels</span><strong id="truth-label"></strong></div>
         </section>
 
         <section class="pathways" aria-labelledby="paths-title">
@@ -85,6 +85,7 @@
             <div class="merge-lines" aria-hidden="true"></div>
             <span class="merge-mean" aria-hidden="true">Equal probability mean</span>
           </div>
+          <div class="prediction"><span>Predicted labels</span><strong id="predicted-labels" aria-live="polite">—</strong></div>
           <div id="results" class="results" role="group" aria-label="Diagnostic class probabilities"></div>
           <p id="output-status" class="output-status">Probabilities appear at the final step.</p>
           <div id="contributors" class="contributors" hidden></div>
@@ -94,7 +95,7 @@
     </section>
 
     <footer class="footnotes">
-      <p>Recorded checkpoint outputs. Feature colors scale per layer, with rust indicating negative activations. Feature views use one seed. Probabilities average nine checkpoints.</p>
+      <p>Examples selected to illustrate matching labels and predictions. Feature colors scale per layer, with rust indicating negative activations. Feature views use one seed. Probabilities average nine checkpoints.</p>
       <p>Waveforms from <a href="https://doi.org/10.13026/kfzx-aw45">Wagner et al., PTB-XL v1.0.3 (PhysioNet)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Displayed with vertical offsets and rounded to µV. Research examples.</p>
     </footer>
   </main>

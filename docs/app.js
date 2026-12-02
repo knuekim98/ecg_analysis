@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const { classes, leads, samples } = window.ECG_DEMO;
+  const { classes, cutoffs, leads, samples } = window.ECG_DEMO;
   const names = { CD: "Conduction disturbance", HYP: "Hypertrophy", MI: "Myocardial infarction", NORM: "Normal ECG", STTC: "ST/T change" };
   const shortNames = { CD: "Conduction", HYP: "Hypertrophy", MI: "Infarction", NORM: "Normal ECG", STTC: "ST/T change" };
   const beatPath = ["QRS crop", "Conv 1", "Conv 2", "Conv 3", "Embedding", "Attention", "Sigmoid"];
@@ -163,8 +163,10 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "sample";
-      button.innerHTML = `<span><span class="sample-code">${recording.label}</span><span class="sample-name">${shortNames[recording.label]}</span></span><canvas class="spark" aria-hidden="true"></canvas>`;
-      button.setAttribute("aria-label", `${names[recording.label]}, record ${recording.id}`);
+      const codes = recording.labels.join(" + ");
+      const name = recording.labels.length === 1 ? shortNames[recording.labels[0]] : "Multi-label ECG";
+      button.innerHTML = `<span><span class="sample-code">${codes}</span><span class="sample-name">${name}</span></span><canvas class="spark" aria-hidden="true"></canvas>`;
+      button.setAttribute("aria-label", `${recording.labels.map((code) => names[code]).join(" + ")}, record ${recording.id}`);
       button.addEventListener("click", () => selectRecord(recording, !reducedMotion.matches));
       $("sample-list").append(button);
       sampleNodes.push({ button, recording, spark: button.querySelector("canvas") });
@@ -216,7 +218,7 @@
     selectedClass = average.indexOf(Math.max(...average));
     sampleNodes.forEach(({ button, recording }) => button.setAttribute("aria-pressed", recording === sample));
     $("record-id").textContent = `Record ${sample.id}`;
-    $("truth-label").textContent = sample.label;
+    $("truth-label").textContent = sample.labels.join(" + ");
     $("beats").textContent = `${sample.qrs.length} usable QRS centers`;
     waveform.setAttribute("aria-label", `Record ${sample.id}, 12 leads over 10 seconds with ${sample.qrs.length} QRS centers`);
     for (const [arm, { layers, scroll }] of Object.entries(branchNodes)) {
@@ -274,7 +276,7 @@
     if (step === lastStep) {
       path.textContent = "ENSEMBLE";
       title.textContent = "Five independent probabilities";
-      details.textContent = "Each class combines the three model means with equal weight. Select a class to see its contributing scores.";
+      details.textContent = "Each class averages the three model means and applies its own cutoff. Several labels can be positive for the same ECG.";
       caption.textContent = classes.join(" · ");
       features.setAttribute("aria-label", classes.map((code, index) => `${code} ${percent(average[index])}`).join(", "));
       paintMatrix(features, scoreMatrix(average), [23, 100, 79], true);
@@ -297,18 +299,22 @@
   function renderResults() {
     const finished = step === lastStep;
     $("merge").dataset.state = finished ? "active" : "idle";
+    const positive = average.map((score, index) => score >= cutoffs[index]);
+    const predictedLabels = classes.filter((_, index) => positive[index]);
+    $("predicted-labels").textContent = finished ? predictedLabels.join(" + ") || "None" : "—";
     resultNodes.forEach(({ button, value, bar }, index) => {
       button.disabled = !finished;
+      button.dataset.positive = finished && positive[index];
       button.setAttribute("aria-pressed", finished && index === selectedClass);
       value.textContent = finished ? percent(average[index]) : "—";
       bar.style.width = finished ? `${average[index] * 100}%` : "0%";
     });
-    $("output-status").textContent = finished ? "Select a class to see its three model scores." : "Probabilities appear at the final step.";
+    $("output-status").textContent = finished ? "Class-specific cutoffs fitted on fold 9. Select a class for its model scores." : "Probabilities appear at the final step.";
     const members = $("contributors");
     members.hidden = !finished;
     if (finished) {
       const values = modelKeys.map((arm) => `<dt>${models[arm].short}</dt><dd>${percent(sample.members[arm].probabilities[selectedClass])}</dd>`);
-      members.innerHTML = `<strong>${classes[selectedClass]} · three model means</strong><dl>${values.join("")}</dl>`;
+      members.innerHTML = `<strong>${classes[selectedClass]} · three model means</strong><p>Cutoff ${percent(cutoffs[selectedClass])}</p><dl>${values.join("")}</dl>`;
     }
   }
 

@@ -62,7 +62,7 @@ data/                         metadata, 원본, packed cache (Git 제외)
 
 ## Ensemble 데모
 
-[데모 페이지](docs/index.html)는 PTB-XL fold 9에서 각 superclass의 기록 한 건을 사용한다. 각 모델의 layer를 클릭하거나 재생해 activation을 확인할 수 있으며, 최종 확률은 논문의 고정 checkpoint 9개를 평균한 값이다. 중간 activation은 각 모델에서 seed 42의 예를 보여준다.
+[데모 페이지](docs/index.html)는 PTB-XL fold 9에서 다섯 단일 라벨 기록과 `CD + MI` 다중 라벨 기록을 보여준다. Fold 9에서 정한 클래스별 threshold를 적용했을 때 정답과 예측이 일치한 예시를 골랐다. 중간 activation은 각 모델의 seed 42에서, 최종 확률은 논문의 고정 checkpoint 9개에서 추출한다.
 
 로컬에서는 `python -m http.server 8000 --directory docs` 실행 후 `http://localhost:8000`을 연다. GitHub Pages에서는 데모 파일을 올린 브랜치의 `/docs`를 배포 소스로 선택한다. [GitHub Pages 설정](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
