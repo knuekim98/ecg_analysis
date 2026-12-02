@@ -17,11 +17,11 @@ CLASSES = ["CD", "HYP", "MI", "NORM", "STTC"]
 PEAK_FILE = "ptbxl_qrs500_consensus_v1.json"
 
 
-def read_metadata(data_dir):
+def read_metadata(data_dir, *, folds=range(1, 10)):
     metadata = pd.read_csv(Path(data_dir) / "ptbxl_database.csv", index_col="ecg_id")
     statements = pd.read_csv(Path(data_dir) / "scp_statements.csv", index_col=0)
     mapping = statements.loc[statements.diagnostic.eq(1), "diagnostic_class"].dropna().to_dict()
-    frame = metadata.loc[metadata.strat_fold.between(1, 9)]
+    frame = metadata.loc[metadata.strat_fold.isin(folds)]
     labels = np.asarray([[float(c in {mapping.get(code) for code in ast.literal_eval(s)})
                           for c in CLASSES] for s in frame.scp_codes], dtype=np.float32)
     keep = labels.sum(axis=1) > 0
