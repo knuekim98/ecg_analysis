@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore how a 12-lead ECG moves through three neural networks and becomes five diagnostic probabilities.">
+  <title>ECG Ensemble · Model Explorer</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./demo-data.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span> ECG Ensemble</div>
+      <a class="source-link" href="https://physionet.org/content/ptb-xl/1.0.3/">PTB-XL dataset <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Inside the ECG ensemble<span>.</span></h1>
+      <p>Follow one recording through three model paths, from the 12-lead signal to five diagnostic probabilities.</p>
+    </section>
+
+    <section class="samples" aria-labelledby="sample-heading">
+      <div class="section-line">
+        <h2 id="sample-heading">Choose a recording</h2>
+        <span class="meta">PTB-XL <span aria-hidden="true">/</span> Validation fold 9</span>
+      </div>
+      <div id="sample-list" class="sample-list" role="group" aria-label="ECG recordings"></div>
+    </section>
+
+    <section class="workbench" aria-label="Ensemble forward pass">
+      <div class="transport">
+        <div class="playback" role="group" aria-label="Playback controls">
+          <button id="play" class="play" type="button"><span id="play-icon" aria-hidden="true">▶</span><span id="play-label">Run trace</span></button>
+          <button id="back" class="step-button" type="button" aria-label="Previous step">←</button>
+          <button id="next" class="step-button" type="button" aria-label="Next step">→</button>
+        </div>
+        <div class="timeline">
+          <div class="timeline-status" role="status"><span id="stage-name">Recording input</span><span id="stage-count">01 / 09</span></div>
+          <input type="range" min="0" max="8" value="0" id="progress" aria-label="Forward pass step">
+        </div>
+        <button id="skip" class="skip" type="button">Jump to output <span aria-hidden="true">↘</span></button>
+      </div>
+
+      <div class="workspace">
+        <section class="signal" aria-labelledby="signal-title">
+          <div class="signal-heading">
+            <div><h2 id="signal-title">Input ECG</h2><p id="record-id" class="meta"></p></div>
+            <span class="signal-dot" aria-hidden="true"></span>
+          </div>
+          <p class="signal-spec meta">12 leads · 100 Hz · 10 seconds</p>
+          <canvas id="waveform" role="img" aria-label="Twelve ECG leads over ten seconds"></canvas>
+          <div class="signal-key"><span class="qrs-mark" aria-hidden="true"></span><span id="beats">QRS centers</span></div>
+          <div class="truth"><span>Dataset label</span><strong id="truth-label"></strong></div>
+        </section>
+
+        <section class="pathways" aria-labelledby="paths-title">
+          <div class="section-line paths-heading">
+            <h2 id="paths-title">Model pathways</h2>
+            <span class="meta">Select a layer to inspect it</span>
+          </div>
+          <div id="branches" class="branches"></div>
+          <section class="inspector" aria-labelledby="layer-title">
+            <div class="inspect-copy">
+              <p id="layer-path" class="inspect-path meta">INPUT</p>
+              <h3 id="layer-title">12-lead waveform</h3>
+              <p id="layer-details"></p>
+            </div>
+            <figure class="inspect-figure">
+              <canvas id="features" role="img" aria-label="Current layer visualization"></canvas>
+              <figcaption id="feature-caption"></figcaption>
+            </figure>
+          </section>
+        </section>
+
+        <section class="output" aria-labelledby="output-title">
+          <div class="output-heading">
+            <h2 id="output-title">Ensemble output</h2>
+          </div>
+          <div class="merge" id="merge" aria-label="Equal mean of EMA Beat, Grid Beat, and CNN–BiGRU probabilities">
+            <div class="merge-inputs" aria-hidden="true"><span>EMA</span><span>Grid</span><span>BiGRU</span></div>
+            <div class="merge-lines" aria-hidden="true"></div>
+            <span class="merge-mean" aria-hidden="true">Equal probability mean</span>
+          </div>
+          <div id="results" class="results" role="group" aria-label="Diagnostic class probabilities"></div>
+          <p id="output-status" class="output-status">Probabilities appear at the final step.</p>
+          <div id="contributors" class="contributors" hidden></div>
+        </section>
+      </div>
+      <noscript>Enable JavaScript to replay the recorded activations.</noscript>
+    </section>
+
+    <footer class="footnotes">
+      <p>Recorded checkpoint outputs. Feature colors scale per layer, with rust indicating negative activations. Feature views use one seed. Probabilities average nine checkpoints.</p>
+      <p>Waveforms from <a href="https://doi.org/10.13026/kfzx-aw45">Wagner et al., PTB-XL v1.0.3 (PhysioNet)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Displayed with vertical offsets and rounded to µV. Research examples.</p>
+    </footer>
+  </main>
+</body>
+</html>

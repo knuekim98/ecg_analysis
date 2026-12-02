@@ -60,6 +60,14 @@ data/                         metadata, 원본, packed cache (Git 제외)
 - [후속 연구 구상과 누적 결정](reports/RESEARCH_PLAN.md)
 - [이전 경로 → 새 경로와 보존 규칙](reports/REORGANIZATION.md)
 
+## Ensemble 데모
+
+[데모 페이지](docs/index.html)는 PTB-XL fold 9에서 각 superclass의 기록 한 건을 사용한다. 각 모델의 layer를 클릭하거나 재생해 activation을 확인할 수 있으며, 최종 확률은 논문의 고정 checkpoint 9개를 평균한 값이다. 중간 activation은 각 모델에서 seed 42의 예를 보여준다.
+
+로컬에서는 `python -m http.server 8000 --directory docs` 실행 후 `http://localhost:8000`을 연다. GitHub Pages에서는 데모 파일을 올린 브랜치의 `/docs`를 배포 소스로 선택한다. [GitHub Pages 설정](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+데모 데이터 재생성에는 프로젝트의 캐시와 논문 checkpoint가 필요하다. 프로젝트 루트에서 `python tools/export_ensemble_demo.py`를 실행한다. 브라우저는 이 단계에서 저장한 결과를 재생한다.
+
 ## Vast 학습과 기존 Colab 재현
 
 Vast.ai는 **[자동 실행·상태 확인·다운로드 안내](tools/VAST.md)**를 사용한다. 현재 접속 정보는 로컬 `.ssh/vast.json`에 저장하며 기존 서버 캐시를 재사용한다.
