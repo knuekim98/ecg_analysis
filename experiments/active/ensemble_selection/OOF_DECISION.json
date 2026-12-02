@@ -1,0 +1,168 @@
+{
+  "protocol": "oof_ensemble_decision_v1",
+  "training_source": "3b8796a0a9650f86053ae53a11d56a274dd76999",
+  "evidence_bundle": "checkpoints/active/ensemble_selection/20261201T150024Z",
+  "analysis_source": "8c439b6caf0454505fdb2390d3b220403ede7553",
+  "analysis_environment": {
+    "python": "3.10.9",
+    "torch": "1.12.1",
+    "numpy": "1.23.5",
+    "scipy": "1.10.0",
+    "sklearn": "1.2.1"
+  },
+  "families": [
+    "ema",
+    "bigru",
+    "grid",
+    "detrend"
+  ],
+  "selection": {
+    "stage": "development8_screen_not_independent",
+    "families": [
+      "ema",
+      "bigru",
+      "grid",
+      "detrend"
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "rule": "EMA/BiGRU plus at most two eligible probability-pair gains ranked by AUROC",
+    "predeclared_minimum_pair_delta_auroc": 0.0005,
+    "test_used": false,
+    "fixed_epochs": {
+      "ema": 23,
+      "bigru": 9,
+      "grid": 19,
+      "detrend": 19
+    },
+    "base_reference_epochs": 18,
+    "epoch_policy": "previous_independent_3seed_median_best_epoch_fixed_before_OOF_and_fold9"
+  },
+  "default": "without_detrend",
+  "best_oof": "all_convex_class",
+  "candidates": [
+    {
+      "name": "without_detrend",
+      "recipe": {
+        "name": "without_detrend",
+        "families": [
+          "ema",
+          "bigru",
+          "grid"
+        ],
+        "method": "probability"
+      },
+      "combiner": {
+        "method": "probability",
+        "models": 3,
+        "ridge": 0.01,
+        "c": 0.1,
+        "thresholds": [
+          0.3384866066666667,
+          0.27674825333333336,
+          0.3667712466666666,
+          0.4226081666666666,
+          0.3546468766666666
+        ]
+      }
+    },
+    {
+      "name": "all_convex_class",
+      "recipe": {
+        "name": "all_convex_class",
+        "families": [
+          "ema",
+          "bigru",
+          "grid",
+          "detrend"
+        ],
+        "method": "convex_class"
+      },
+      "combiner": {
+        "method": "convex_class",
+        "models": 4,
+        "ridge": 0.01,
+        "c": 0.1,
+        "weights": [
+          [
+            0.3572702460410947,
+            0.3754804945000334,
+            0.41016663024490657,
+            0.39368074428306854,
+            0.2885924169772979
+          ],
+          [
+            0.15526151432871502,
+            0.1996130387071462,
+            0.1577725507504782,
+            0.21523133878529072,
+            0.2653958477396061
+          ],
+          [
+            0.37122709290937855,
+            0.32340397970333273,
+            0.3678901161591954,
+            0.2965687212748178,
+            0.33517422358138566
+          ],
+          [
+            0.11624114672081172,
+            0.10150248708948764,
+            0.06417070284541986,
+            0.09451919565682286,
+            0.11083751170171026
+          ]
+        ],
+        "thresholds": [
+          0.37562744331782705,
+          0.24993781083308442,
+          0.3593314810051096,
+          0.43252913005391785,
+          0.3932883347534776
+        ]
+      }
+    },
+    {
+      "name": "ema_reference",
+      "recipe": {
+        "name": "ema_reference",
+        "families": [
+          "ema"
+        ],
+        "method": "probability"
+      },
+      "combiner": {
+        "method": "probability",
+        "models": 1,
+        "ridge": 0.01,
+        "c": 0.1,
+        "thresholds": [
+          0.35950673,
+          0.25867423,
+          0.317884,
+          0.46955886,
+          0.32113317
+        ]
+      }
+    }
+  ],
+  "oof_records": 17084,
+  "oof_patients": 14823,
+  "oof_folds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "inference": "combine_families_within_each_seed_then_probability_average_seeds",
+  "fold9_opened": false,
+  "test_used": false,
+  "confirmation_rule": "ordered default, best_oof, EMA: first with AUROC>=EMA, AP>=EMA-.001 and every class AUROC>=EMA-.003; no new tuning"
+}
