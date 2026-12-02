@@ -14,6 +14,29 @@ from tools import start_vast
 
 
 class VastLauncherChecks(unittest.TestCase):
+    def test_parallel_transfer_reuses_only_verified_chunks(self):
+        payload=b'a'*1048576+b'b'*11
+        manifest=dict(size=len(payload),sha256=hashlib.sha256(payload).hexdigest(),
+                      parts=[hashlib.sha256(payload[:1048576]).hexdigest(),hashlib.sha256(payload[1048576:]).hexdigest()])
+        transfers=[]
+        def run(command,**kwargs):
+            if command[-1].startswith('dd '):
+                index=int(command[-1].split('skip=')[1].split()[0]);transfers.append(index)
+                kwargs['stdout'].write(payload[index*1048576:(index+1)*1048576])
+            return subprocess.CompletedProcess(command,0)
+        with tempfile.TemporaryDirectory() as tmp:
+            destination=Path(tmp)/'results.tar.gz'
+            with patch.object(start_vast.subprocess,'run',side_effect=run), \
+                 patch.object(start_vast.subprocess,'check_output',side_effect=lambda *a,**kw:json.dumps(manifest).encode()):
+                start_vast.download_parallel('/workspace/results/run',destination,['ssh'])
+                self.assertEqual(destination.read_bytes(),payload);self.assertCountEqual(transfers,[0,1])
+                transfers.clear();(Path(tmp)/'chunks/0001.bin').write_bytes(b'bad')
+                start_vast.download_parallel('/workspace/results/run',destination,['ssh'])
+                self.assertEqual(destination.read_bytes(),payload);self.assertEqual(transfers,[1])
+                manifest['sha256']='0'*64
+                with self.assertRaises(IOError):start_vast.download_parallel('/workspace/results/run',destination,['ssh'])
+                self.assertEqual(destination.read_bytes(),payload)
+
     def test_sftp_resumes_only_matching_archive_prefix(self):
         payload=b'complete verified archive bytes'
         for prefix in (payload[:7],b'corrupt'):

@@ -6,6 +6,7 @@
 python tools/start_vast.py --study ensemble       # 고정 44회: folds1–8 OOF 및 fold9 확인용
 python tools/start_vast.py --action status
 python tools/start_vast.py --action fetch --sftp  # 완료 후 원본 SHA와 대조하여 회수
+python tools/start_vast.py --action fetch --parallel  # 단일 연결이 불안정하면 검증된 조각별 재개
 ```
 
 회수 후 `experiments/active/ensemble_selection/analyze_oof.py --checkpoint-dir <회수경로>`를 먼저 실행한다. 생성된 `OOF_DECISION.json`을 커밋한 다음 같은 인자로 `confirm.py`를 실행한다. Fold9 확인 전에 결합 방법을 고정하기 위한 순서다.
@@ -40,6 +41,8 @@ python tools/start_vast.py --action fetch --run-dir /workspace/ecg_checkpoints/a
 실행 기록은 `outputs/_transfer/vast_last_run.json`에 저장한다. `status`/`fetch`는 이 기록의 마지막 작업을 대상으로 하며 연결 대상이 다르면 중단한다. `fetch`는 종료 코드 파일이 생긴 작업만 **한 개의 gzip tar 묶음으로 SSH 전송**하고, 모든 파일 목록과 SHA-256을 원격 원본과 대조한 뒤 `checkpoints/active/<실험>/<UTC 실행시각>/`로 옮긴다. 이미 있는 결과는 덮어쓰지 않는다. 실패한 작업도 로그 진단을 위해 받을 수 있으므로 종료 코드 `0`을 확인한다.
 
 이전 작업을 회수하면서 다음 작업을 학습할 때는 `--run-dir`로 승인된 인스턴스의 실제 결과 경로를 지정한다. 이 옵션은 status/fetch에만 적용한다. Native SSH archive 전송을 기본으로 사용한다. `--sftp`는 대체 경로이며 연결 환경에 따라 더 느리거나 중단될 수 있다. 어느 경로든 SHA 검증은 동일하다.
+
+`--parallel`은 네 개의 SSH 연결로1 MiB 조각을 받는다. 조각별 SHA·전체 archive SHA·해제 후 전체 파일 SHA를 모두 확인하며, 실패해도 검증된 조각은 재사용한다. 네트워크 상태에 따라 속도 개선은 달라지지만 연결이 끊겼을 때 전체 전송을 처음부터 반복하는 일을 줄인다. 새 공개 HTTP 포트나 host-key 확인 해제는 사용하지 않는다.
 
 새 인스턴스로 바꾸면 host/port/key를 갱신하고 `data_dir` 항목을 제거하여 최초 데이터 전송을 다시 한다. 같은 서버의 새 실험에도 캐시는 그대로 재사용한다. 이 도구는 인스턴스를 중지·삭제하지 않는다.
 

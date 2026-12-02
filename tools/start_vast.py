@@ -76,6 +76,44 @@ def pack_data(destination):
             archive.add(path, arcname=name, recursive=False)
 
 
+def download_parallel(remote,destination,ssh):
+    """Bounded SSH reads with per-chunk retry/cache and a complete archive hash."""
+    import hashlib
+    from concurrent.futures import ThreadPoolExecutor,as_completed
+    from tqdm.auto import tqdm
+    size=1048576;packed='/workspace/ecg_transfer/results_'+Path(remote).name+'.tar.gz'
+    subprocess.run([*ssh,f'tar -czf {packed} -C {remote} .'],check=True)
+    code=('import hashlib,json,pathlib; b=pathlib.Path('+repr(packed)+').read_bytes(); n=1048576; '
+          'print(json.dumps(dict(size=len(b),sha256=hashlib.sha256(b).hexdigest(),'
+          'parts=[hashlib.sha256(b[i:i+n]).hexdigest() for i in range(0,len(b),n)])))')
+    manifest=json.loads(subprocess.check_output([*ssh,'/venv/main/bin/python -c '+shlex.quote(code)]))
+    if (manifest['size']<=0 or len(manifest['parts'])!=(manifest['size']+size-1)//size
+            or any(not re.fullmatch('[0-9a-f]{64}',h) for h in [manifest['sha256'],*manifest['parts']])):
+        raise ValueError('Invalid remote chunk manifest')
+    parts=destination.parent/'chunks';parts.mkdir(exist_ok=True)
+    def fetch(index,digest):
+        path=parts/f'{index:04d}.bin';expected=min(size,manifest['size']-index*size)
+        def valid():return path.exists() and path.stat().st_size==expected and hashlib.sha256(path.read_bytes()).hexdigest()==digest
+        if valid():return expected
+        for _ in range(3):
+            try:
+                with path.open('wb') as output:
+                    result=subprocess.run([*ssh,f'dd if={packed} bs={size} skip={index} count=1 status=none'],
+                                          stdout=output,stderr=subprocess.PIPE,timeout=300)
+                if result.returncode==0 and valid():return expected
+            except subprocess.TimeoutExpired:pass
+        raise IOError(f'Chunk {index} failed; verified chunks are retained for retry')
+    with ThreadPoolExecutor(max_workers=4) as pool,tqdm(total=manifest['size'],unit='B',unit_scale=True,desc='Verified result chunks',mininterval=1) as bar:
+        jobs=[pool.submit(fetch,i,h) for i,h in enumerate(manifest['parts'])]
+        for job in as_completed(jobs):bar.update(job.result())
+    assembled=destination.with_suffix('.assembling')
+    with assembled.open('wb') as output:
+        for i in range(len(jobs)):output.write((parts/f'{i:04d}.bin').read_bytes())
+    if assembled.stat().st_size!=manifest['size'] or hashlib.sha256(assembled.read_bytes()).hexdigest()!=manifest['sha256']:
+        raise IOError('Assembled archive hash differs')
+    assembled.replace(destination)
+
+
 def main():
     config_file = ROOT / '.ssh/vast.json'
     config = json.loads(config_file.read_text()) if config_file.exists() else {}
@@ -85,7 +123,9 @@ def main():
     parser.add_argument('--user', default=config.get('user', 'root'))
     parser.add_argument('--identity', type=Path, default=config.get('identity'), help='Local private key; never uploaded')
     parser.add_argument('--action', choices=('run','status','fetch'), default='run')
-    parser.add_argument('--sftp',action='store_true',help='Fetch one archive using installed paramiko; retain SHA-256 checks')
+    transport=parser.add_mutually_exclusive_group()
+    transport.add_argument('--sftp',action='store_true',help='Fetch one archive using installed paramiko; retain SHA-256 checks')
+    transport.add_argument('--parallel',action='store_true',help='Fetch verified resumable chunks over four SSH connections')
     parser.add_argument('--run-dir',help='Status/fetch an explicit remote result folder instead of the latest receipt')
     parser.add_argument('--study', choices=('pretrain','template','quant','rank','rank-repro','ema','ema-repro','ema-followup','balance','head','context','combo','combo-repro','alias','depth','select','select-repro','hz','asl','ssl','noise','wander','noise-repro','sam','curve','confidence','experts','mix','pool','pool-repro','external','adapt','grid','width','global','norm','recurrent','finalize','ensemble','ensemble-final'), default='pretrain')
     parser.add_argument('--validation-fold', type=int, choices=(8,9), default=8, help='Quant/rank/EMA: internal 8 or confirmation 9')
@@ -94,8 +134,8 @@ def main():
     args = parser.parse_args()
     if args.action=='run' and args.study in ('grid','wander','width','global','norm','recurrent','finalize') and args.validation_fold!=8:
         parser.error('This study is fixed to internal fold8')
-    if args.sftp and args.action!='fetch':
-        parser.error('--sftp is only for --action fetch')
+    if (args.sftp or args.parallel) and args.action!='fetch':
+        parser.error('Transport options are only for --action fetch')
     if args.run_dir and args.action=='run':
         parser.error('--run-dir is only for status/fetch')
     if args.action=='run' and args.study in ('rank-repro','ema-repro','combo-repro','noise-repro','pool-repro'):
@@ -152,6 +192,8 @@ def main():
             archive_path = incoming/'results.tar.gz'
             if args.sftp:
                 download_sftp(remote,archive_path,args.host,args.port,args.user,path if args.identity else None)
+            elif args.parallel:
+                download_parallel(remote,archive_path,ssh)
             else:
                 with archive_path.open('wb') as output:
                     subprocess.run([*ssh,f'tar -czf - -C {remote} .'],stdout=output,check=True)
