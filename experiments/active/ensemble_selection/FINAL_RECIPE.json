@@ -1,0 +1,119 @@
+{
+  "protocol": "final_ensemble_recipe_v1",
+  "selected": "without_detrend",
+  "recipe": {
+    "name": "without_detrend",
+    "families": [
+      "ema",
+      "bigru",
+      "grid"
+    ],
+    "method": "probability"
+  },
+  "combiner": {
+    "method": "probability",
+    "models": 3,
+    "ridge": 0.01,
+    "c": 0.1,
+    "thresholds": [
+      0.3384866066666667,
+      0.24853143333333336,
+      0.3665594833333334,
+      0.4226081666666666,
+      0.39010445666666665
+    ]
+  },
+  "confirmation_source": "e3e28fb1bbdf9a33983d743d0fde74d090817e3b",
+  "confirmation_environment": {
+    "python": "3.10.9",
+    "torch": "1.12.1",
+    "numpy": "1.23.5",
+    "scipy": "1.10.0",
+    "sklearn": "1.2.1"
+  },
+  "ema_reference": {
+    "method": "probability",
+    "models": 1,
+    "ridge": 0.01,
+    "c": 0.1,
+    "thresholds": [
+      0.35950673,
+      0.22090532,
+      0.317884,
+      0.46955886,
+      0.32113317
+    ]
+  },
+  "base_reference": {
+    "method": "probability",
+    "models": 1,
+    "ridge": 0.01,
+    "c": 0.1,
+    "thresholds": [
+      0.33076942,
+      0.25462934,
+      0.36561608,
+      0.46945128,
+      0.34976324
+    ]
+  },
+  "selection": {
+    "stage": "development8_screen_not_independent",
+    "families": [
+      "ema",
+      "bigru",
+      "grid",
+      "detrend"
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "rule": "EMA/BiGRU plus at most two eligible probability-pair gains ranked by AUROC",
+    "predeclared_minimum_pair_delta_auroc": 0.0005,
+    "test_used": false,
+    "fixed_epochs": {
+      "ema": 23,
+      "bigru": 9,
+      "grid": 19,
+      "detrend": 19
+    },
+    "base_reference_epochs": 18,
+    "epoch_policy": "previous_independent_3seed_median_best_epoch_fixed_before_OOF_and_fold9"
+  },
+  "classes": [
+    "CD",
+    "HYP",
+    "MI",
+    "NORM",
+    "STTC"
+  ],
+  "evidence_bundle": "checkpoints/active/ensemble_selection/20261201T150024Z",
+  "decision_sha256": "336f19b2765303f5cd93465c880851272d41f7ad4e725d779df0ad3d6ab31dc1",
+  "final_train_folds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "meta_fit": "out_of_fold_base_predictions_1_to_9",
+  "meta_oof_train_sizes": "folds1-8 rows from7fold base fits; fold9 rows from8fold base fits; all seed42",
+  "meta_records": 19230,
+  "meta_patients": 16740,
+  "meta_ecg_sha256": "3998b775d4f04700cb6ba5f1a34a3c3412435db376aa07fabee3f25e389f53d0",
+  "inference": "combine_families_within_each_seed_then_probability_average_seeds",
+  "test_used": false,
+  "confirmation_rule": "ordered default, best_oof, EMA: first with AUROC>=EMA, AP>=EMA-.001 and every class AUROC>=EMA-.003; no new tuning",
+  "confirmation_scores_apply_to": "train1-8 weights and OOF1-8 combiner only"
+}

@@ -1,0 +1,137 @@
+[
+  {
+    "arm": "ema",
+    "seed": 42,
+    "sha256": "ad385664dffee1921b3e5f2e6a4577fa4669c7ac063e2433ada502b8c5645fa9",
+    "initial_sha256": "bc99afa539c3d43a2a59bdb81d436cf8c351dca95f79c845b73cee080f358022",
+    "max_probability_error": 1.6665052795517e-06,
+    "cpu_seconds": 7.1660727999405935,
+    "gpu_seconds": 1.1023924220353365
+  },
+  {
+    "arm": "base",
+    "seed": 42,
+    "sha256": "8bdaa15eb65a2960f327edb9007ed87cedaf5c7d3c8e503f7e351a1d9a5059ed",
+    "initial_sha256": "bc99afa539c3d43a2a59bdb81d436cf8c351dca95f79c845b73cee080f358022",
+    "max_probability_error": 1.1345355224179343e-06,
+    "cpu_seconds": 7.304360500071198,
+    "gpu_seconds": 0.9433899526484311
+  },
+  {
+    "arm": "bigru",
+    "seed": 42,
+    "sha256": "049cb2ce9b682b77da61884bae6f4229b13329efd995054f82e6e591f25a0049",
+    "initial_sha256": "3570da0275aa80b565f1ff6acfb68cef942956a70c170d776fbdf23937c57805",
+    "max_probability_error": 3.2509326171603625e-06,
+    "cpu_seconds": 19.73979160003364,
+    "gpu_seconds": 0.5098720360547304
+  },
+  {
+    "arm": "grid",
+    "seed": 42,
+    "sha256": "65be2dd66fa872375437c995d98aab23d3a9cc2ebd6df29f899366335e826a10",
+    "initial_sha256": "62d68130d1fbc9a78a493d88a0aa6bfca243ac63febf7e4a21a5737ea2643db7",
+    "max_probability_error": 6.574331664621624e-07,
+    "cpu_seconds": 10.91064389992971,
+    "gpu_seconds": 2.8806439070031047
+  },
+  {
+    "arm": "detrend",
+    "seed": 42,
+    "sha256": "1a542c1fd7fb977f15329aea44626ec7d18eac9bd608820e31398f0f8e71dc4b",
+    "initial_sha256": "bc99afa539c3d43a2a59bdb81d436cf8c351dca95f79c845b73cee080f358022",
+    "max_probability_error": 2.3805961608669435e-06,
+    "cpu_seconds": 8.612645999994129,
+    "gpu_seconds": 2.1637813742272556
+  },
+  {
+    "arm": "ema",
+    "seed": 43,
+    "sha256": "ca33afeefc2c3c861a7313b8bc2224aa420b3443bf14816dacf2489e4cdca5d0",
+    "initial_sha256": "b33f8bef4053520787759afd4f57cf09ee96456baf24459f261c8c12399a2118",
+    "max_probability_error": 1.5209898376333797e-06,
+    "cpu_seconds": 7.207138899946585,
+    "gpu_seconds": 0.9097364083863795
+  },
+  {
+    "arm": "base",
+    "seed": 43,
+    "sha256": "6e3f962f5a6d6b41583411cfa21ba4b7cf6dea1d4a0c89f086b39e24ba110b37",
+    "initial_sha256": "b33f8bef4053520787759afd4f57cf09ee96456baf24459f261c8c12399a2118",
+    "max_probability_error": 1.1071104430993017e-06,
+    "cpu_seconds": 7.132536999997683,
+    "gpu_seconds": 0.9296492547728121
+  },
+  {
+    "arm": "bigru",
+    "seed": 43,
+    "sha256": "c6e2060d3504d590ea8039d1eca3e52b536b3aa9e2c2315523d765201a6505c6",
+    "initial_sha256": "bf2f5abbd2241f95216ea79c26d5f19b29cdca12e9c385918fd3df7703adbd9a",
+    "max_probability_error": 3.3653228759256137e-06,
+    "cpu_seconds": 19.715384499984793,
+    "gpu_seconds": 0.5274484287947416
+  },
+  {
+    "arm": "grid",
+    "seed": 43,
+    "sha256": "6d412d9e6e87baa611267c1832bf682fcbd9b03debebe215dee4c8df8b151f2c",
+    "initial_sha256": "f7a5ff865172d7b91630886686e016833cbf6742cdffc30c986d97b9b1ddf815",
+    "max_probability_error": 8.973079681506846e-07,
+    "cpu_seconds": 11.56349979992956,
+    "gpu_seconds": 2.9647724269889295
+  },
+  {
+    "arm": "detrend",
+    "seed": 43,
+    "sha256": "204d4d8c9d49aae972c93e250fc538238da51b16b57c9b95bd5a3c730d513330",
+    "initial_sha256": "b33f8bef4053520787759afd4f57cf09ee96456baf24459f261c8c12399a2118",
+    "max_probability_error": 1.1836875914994494e-06,
+    "cpu_seconds": 8.613215900026262,
+    "gpu_seconds": 2.327727099880576
+  },
+  {
+    "arm": "ema",
+    "seed": 44,
+    "sha256": "a61d33a65cb1516e88be132ddcce0bd78ba62be1e7b04ab2a2c9cee513601d5e",
+    "initial_sha256": "d6fe33207524dd40af97fc6d1a866374c9425ef9030a6b3931cd37fc915b8fb4",
+    "max_probability_error": 7.253074646440538e-07,
+    "cpu_seconds": 7.264052500016987,
+    "gpu_seconds": 0.981623837724328
+  },
+  {
+    "arm": "base",
+    "seed": 44,
+    "sha256": "4901be8639b0d133a4fff1c4a28d2af5fddcc6613f027fe1553ddc9db69b3024",
+    "initial_sha256": "d6fe33207524dd40af97fc6d1a866374c9425ef9030a6b3931cd37fc915b8fb4",
+    "max_probability_error": 8.597706603885591e-07,
+    "cpu_seconds": 7.285756499972194,
+    "gpu_seconds": 0.9139159400947392
+  },
+  {
+    "arm": "bigru",
+    "seed": 44,
+    "sha256": "bfd2c44a15d71a9f53dd495eb0940d1678c856062417caeec042e2a30211e9f5",
+    "initial_sha256": "be68e2fadc8ab525287605713b6bf512f581ca62393d639be1a3b774e5fcc402",
+    "max_probability_error": 2.6145107269170964e-06,
+    "cpu_seconds": 19.638640000019222,
+    "gpu_seconds": 0.5009430679492652
+  },
+  {
+    "arm": "grid",
+    "seed": 44,
+    "sha256": "dedfd802ed5d363afa4f7012d18b047ebf2cf2fd00107ce4828283d98c61ade3",
+    "initial_sha256": "5d396c79e304b102567e40125a41b9d4e2063a62225878d6cebbc4d4974e9725",
+    "max_probability_error": 6.533790588569843e-07,
+    "cpu_seconds": 10.670176399988122,
+    "gpu_seconds": 3.09212946286425
+  },
+  {
+    "arm": "detrend",
+    "seed": 44,
+    "sha256": "53e049169192efbc1a0784fabfde2997321979ed3f614c317eec43f9ff9ccbff",
+    "initial_sha256": "d6fe33207524dd40af97fc6d1a866374c9425ef9030a6b3931cd37fc915b8fb4",
+    "max_probability_error": 8.129783630184129e-07,
+    "cpu_seconds": 8.759087699931115,
+    "gpu_seconds": 2.282415949739516
+  }
+]
