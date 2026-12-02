@@ -12,7 +12,7 @@
 
 논문의 버전별 table/학습 반복/CI 산출법은 최종 문헌 비교 때 원문과 대응해야 한다. 여러 논문의 숫자를 dataset version, label aggregation, split, pretraining, 입력 sampling rate, 평가 정의 확인 없이 순위로 합치지 않는다. 본 연구는 CD/HYP/MI/NORM/STTC 5-superclass multi-label이며 23/44/71-label 과제나 single-label accuracy와 구별한다.
 
-[공개 원문](https://arxiv.org/pdf/2004.13701)의 Section II-C/Appendix I도 확인했다. Fmax는 각 평가 set에서 단일 threshold를 최대화한 sample-centric 지표이며, 표의 괄호는 test bootstrap 1,000회의 구간에서 나온 최대 절대 편차다. 10-fold CV 표준편차로 해석하면 안 된다. 이 원문의 xresnet1d101 super-diag 수치는 100 Hz에서 AUROC .928/Fmax .815이고, 2.5초 sliding window와 test-time aggregation 등 우리 beat 구조와 입력·추론 조건도 다르다. 여기서는 비교 기준을 정리한 것이며 현재 fold-8 결과가 이 test 수치를 넘었다는 성능 주장은 하지 않는다. 최종 보고 시 출판본/코드 버전을 고정한다.
+[2021 출판본](https://smaeland.github.io/reference-manager/pdfs/Deep_Learning_for_ECG_Analysis_Benchmarks_and_Insights_from_PTB-XL.pdf) Table I은 macro-AUROC를 보고하고, 괄호는 test 10,000회 bootstrap 구간에서의 최대 절대 편차다. [공개 프리프린트](https://arxiv.org/pdf/2004.13701)의 Section II-C는 단일 임계값을 평가 데이터에서 순회한 sample-centric Fmax를 정의한다. Fmax를 포함하는 프리프린트 Table II에는 test 1,000회 bootstrap을 사용했다. 두 자료의 보고 단위를 구분한다.
 
 ## 제안 절차
 

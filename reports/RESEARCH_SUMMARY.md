@@ -1,5 +1,7 @@
 # 연구 결과와 보고서 구성
 
+2026-12-02. 공식 8/1/1 분할에서 EMA·BiGRU·grid 평균과 EMA 단독 계열의 fold 10 평가를 완료했다. 두 후보의 macro-AUROC는 0.93146 대 0.92974이며, 환자 단위 차이의 95% 구간은 [+0.00054, +0.00295]다. [1차 보고서](FOLD10_BENCHMARK.md)에 5-class 지표, 비용과 문헌 비교를 정리했다.
+
 2026-12-01 갱신. **조합 전 후보 확정을 완료했다.** 앞선 독립 탐색18회에 이어 이번에는 신규21개 학습 궤적/33개 checkpoint를 감사했다. 원 A를 기준으로 EMA .99, 같은정보250 Hz 경로, CNN–BiGRU dropout .2를 주 후보로 고정하고 Gaussian/선형 추세 제거/GELU/기저선 증강은 예비로 남겼다. [후보 확정 결과](../experiments/active/candidate_finalization/RESULTS.md)와 [정확한 recipe](../experiments/active/candidate_finalization/FROZEN_CANDIDATES.json)를 다음 단계의 기준으로 사용한다.
 
 Fold8/3-seed 평균 AUROC/AP: 원 A .942975/.855512, EMA .944811/.860387,250 Hz .944459/.859542, BiGRU .939181/.846867, detrend .943636/.857710. EMA 차이의 환자·seed 공동구간은 두 지표 모두 양수다. BiGRU dropout .4는 세 seed에서 .2보다 낮아 제외했고, detrend의 STTC 손실은 평균 −.002495로 예비 분류의 이유다. 새 앙상블·후보 조합·fold9/10은 아직 수행하지 않았다. 반복fold8의 탐색적 근거이며 test/SOTA 확인이 아니다. [NEXT_STUDY](NEXT_STUDY.md), [CANDIDATES](CANDIDATES.md)를 따른다.

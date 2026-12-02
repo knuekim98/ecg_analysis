@@ -1,0 +1,144 @@
+{
+  "source_bundle": "checkpoints/active/ensemble_selection/20261201T150024Z",
+  "source_commit": "3b8796a0a9650f86053ae53a11d56a274dd76999",
+  "checkpoints": {
+    "confirmation/fold9/seed42/ema/ema.pt": "ad385664dffee1921b3e5f2e6a4577fa4669c7ac063e2433ada502b8c5645fa9",
+    "confirmation/fold9/seed42/bigru/bigru.pt": "049cb2ce9b682b77da61884bae6f4229b13329efd995054f82e6e591f25a0049",
+    "confirmation/fold9/seed42/grid/grid.pt": "65be2dd66fa872375437c995d98aab23d3a9cc2ebd6df29f899366335e826a10",
+    "confirmation/fold9/seed43/ema/ema.pt": "ca33afeefc2c3c861a7313b8bc2224aa420b3443bf14816dacf2489e4cdca5d0",
+    "confirmation/fold9/seed43/bigru/bigru.pt": "c6e2060d3504d590ea8039d1eca3e52b536b3aa9e2c2315523d765201a6505c6",
+    "confirmation/fold9/seed43/grid/grid.pt": "6d412d9e6e87baa611267c1832bf682fcbd9b03debebe215dee4c8df8b151f2c",
+    "confirmation/fold9/seed44/ema/ema.pt": "a61d33a65cb1516e88be132ddcce0bd78ba62be1e7b04ab2a2c9cee513601d5e",
+    "confirmation/fold9/seed44/bigru/bigru.pt": "bfd2c44a15d71a9f53dd495eb0940d1678c856062417caeec042e2a30211e9f5",
+    "confirmation/fold9/seed44/grid/grid.pt": "dedfd802ed5d363afa4f7012d18b047ebf2cf2fd00107ce4828283d98c61ade3"
+  },
+  "train_folds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "validation_fold": 9,
+  "test_fold": 10,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "recipes": {
+    "ema_bigru_grid": [
+      "ema",
+      "bigru",
+      "grid"
+    ],
+    "ema_only": [
+      "ema"
+    ]
+  },
+  "epochs": {
+    "ema": 23,
+    "bigru": 9,
+    "grid": 19
+  },
+  "classes": [
+    "CD",
+    "HYP",
+    "MI",
+    "NORM",
+    "STTC"
+  ],
+  "n_train": 17084,
+  "n_validation": 2146,
+  "n_test": 2158,
+  "test_patients": 1877,
+  "test_support": {
+    "CD": 496,
+    "HYP": 262,
+    "MI": 550,
+    "NORM": 963,
+    "STTC": 521
+  },
+  "test_ids_sha256": "6d301c8a20ab02ba26f46bc23b36845c9fddb0bdd36eeffac2682590af3d0ccb",
+  "train_rms": {
+    "method": "train_rms_v1",
+    "scale_mv": 0.23222404730823704,
+    "fit_split": "ensemble_train_folds_1,2,3,4,5,6,7,8"
+  },
+  "qrs_version": "4.3.1",
+  "test_qrs_sha256": "4aec6b538ce35a2fffa50ee9e0f8bfb7d8acaf41e4dc45c37e1bcc7ea8f997c2",
+  "qrs_sources": {
+    "consensus": 2158
+  },
+  "no_complete_beats": 0,
+  "torch": "1.12.1",
+  "validation_thresholds": {
+    "ema_bigru_grid": [
+      0.3726699066666667,
+      0.21384810888888886,
+      0.37640809,
+      0.37933087555555556,
+      0.42195117555555556
+    ],
+    "ema_only": [
+      0.32750699666666666,
+      0.20905557666666666,
+      0.29647471666666664,
+      0.39950223666666673,
+      0.3533265433333333
+    ]
+  },
+  "metrics": [
+    {
+      "candidate": "ema_bigru_grid",
+      "forwards": 9,
+      "macro_auroc": 0.9314647919275101,
+      "macro_ap": 0.8349445232887666,
+      "bce": 0.26024120970249015,
+      "brier": 0.07950493069890645,
+      "CD_auroc": 0.9240870404875587,
+      "HYP_auroc": 0.9135926981672948,
+      "MI_auroc": 0.9299265038444142,
+      "NORM_auroc": 0.9486593933706122,
+      "STTC_auroc": 0.9410583237676712,
+      "CD_ap": 0.8555861230239691,
+      "HYP_ap": 0.6999786838120474,
+      "MI_ap": 0.8444301682261208,
+      "NORM_ap": 0.9324169161942937,
+      "STTC_ap": 0.8423107251874019,
+      "fmax": 0.8149447847702334,
+      "fmax_threshold": 0.2946912000576655,
+      "micro_f1": 0.7817534339494658,
+      "macro_f1": 0.7533539191540065,
+      "micro_precision": 0.7423510466988728,
+      "micro_recall": 0.8255730659025788
+    },
+    {
+      "candidate": "ema_only",
+      "forwards": 3,
+      "macro_auroc": 0.9297366563813524,
+      "macro_ap": 0.8305898607516703,
+      "bce": 0.26899330041771297,
+      "brier": 0.08201799202426092,
+      "CD_auroc": 0.9218246574278949,
+      "HYP_auroc": 0.9136389989370954,
+      "MI_auroc": 0.9272037539574854,
+      "NORM_auroc": 0.9467467858896319,
+      "STTC_auroc": 0.9392690856946547,
+      "CD_ap": 0.8511133720755621,
+      "HYP_ap": 0.6970582547924794,
+      "MI_ap": 0.8354421129368159,
+      "NORM_ap": 0.9304819940898216,
+      "STTC_ap": 0.8388535698636727,
+      "fmax": 0.8066364261462826,
+      "fmax_threshold": 0.2688293978571892,
+      "micro_f1": 0.7758245437803449,
+      "macro_f1": 0.746589270792429,
+      "micro_precision": 0.7283872995913235,
+      "micro_recall": 0.8298710601719198
+    }
+  ]
+}
